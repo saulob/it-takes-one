@@ -59,6 +59,14 @@ No Python or development tools are needed. The mod uses your existing game insta
 Get the `windows-x64.zip` file. Every version and its notes are on the [Releases](https://github.com/saulob/it-takes-one/releases)
 page. Download only from there.
 
+## Screenshots
+
+<img width="1578" height="886" alt="2026-12-24_19-23" src="https://github.com/user-attachments/assets/6ec3f6e0-2f4d-41df-8989-2c134a05ea59" />
+
+<img width="1582" height="890" alt="2026-12-24_19-24_1" src="https://github.com/user-attachments/assets/db2b19ea-d605-49b1-8efe-50249cf788a6" />
+
+<img width="1585" height="872" alt="2026-12-24_19-24" src="https://github.com/user-attachments/assets/c66bf8d3-42e0-413d-a4b8-cab59acbdd90" />
+
 ## Installing
 
 1. Extract the ZIP into a writable folder, outside the game folder and with a short path (64 characters at most). Do not use
