@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophoneEatPlayerCapability.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophoneEatPlayerCapability.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.Capabilities.MurderMicrophone;
+ import Vino.PlayerHealth.PlayerHealthComponent;
+ import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
+ 
+ enum EMurderMicrophoneEatState
+ {
+@@ -213,6 +215,11 @@
+ 
+ 	private void StartEatingPlayer()
+ 	{
++		if (ItoSparesCompanion())
++		{
++			ExitEatPlayer();
++			return;
++		}
+ 		EGodMode GodMode = GetGodMode(Player);
+ 
+ 		if(!IsGodMode())
+@@ -302,6 +309,15 @@
+ 		return GetGodMode(Player) != EGodMode::Mortal;
+ 	}
+ 
++	// Solo: the companion cannot die, so a swallow would leave it hidden in the head; it is spared like a god-mode player.
++	bool ItoSparesCompanion()
++	{
++		if (!ItoSolo::IsCompanion(Player) || !ItoSolo::ShouldAdapt(Snake, "CompanionHazardGuard"))
++			return false;
++		ItoLog::Info("CompanionHazardGuard", ItoLog::Describe(Snake) + " spared the companion " + ItoLog::PlayerName(Player) + " (it cannot die)");
++		return true;
++	}
++
+ 	UFUNCTION()
+ 	private void Handle_HidePlayer()
+ 	{

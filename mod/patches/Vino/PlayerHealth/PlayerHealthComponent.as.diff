@@ -1,0 +1,47 @@
+--- a/Vino/PlayerHealth/PlayerHealthComponent.as
++++ b/Vino/PlayerHealth/PlayerHealthComponent.as
+@@ -1,3 +1,5 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
+ import Vino.PlayerHealth.PlayerHealthSettings;
+ import Vino.PlayerHealth.PlayerGenericEffect;
+ 
+@@ -97,6 +99,15 @@
+ 
+ 	// Current health the player has at this time
+ 	float CurrentHealth = 1.f;
++	// It Takes One Infinite Health: health damage is combat or hazard damage, full-bar hits included, and leaves the solo
++	// human alive at ItoKeepAliveFloor. KillPlayer is not damage: designed deaths stay lethal unless ItoLethal spares a combat one.
++	bool bItoKeepAlive = false;
++	const float ItoKeepAliveFloor = 0.05f;
++
++	bool ItoKeepsAlive(float Amount)
++	{
++		return bItoKeepAlive && ItoSolo::IsHuman(Player);
++	}
+ 
+ 	// Amount of health that has been lost recently
+ 	float RecentlyLostHealth = 0.f;
+@@ -432,6 +443,8 @@
+ 			return false;
+ 		if (!CanDie())
+ 			return false;
++		if (ItoKeepsAlive(Amount))
++			return false;
+ 
+ 		return true;
+ 	}
+@@ -446,6 +459,13 @@
+ 
+ 		float PreviousHealth = CurrentHealth;
+ 		CurrentHealth = FMath::Clamp(CurrentHealth - Amount, 0.f, 1.f);
++		if (ItoKeepsAlive(Amount))
++		{
++			if (CurrentHealth <= 0.f)
++				ItoLog::Limited("lethal:damage", 1.f, "Health", ItoLog::PlayerName(Player) + " lethal damage " + FMath::RoundToInt(Amount * 100.f)
++					+ "% classified combat (health damage): kept alive by Infinite Health");
++			CurrentHealth = FMath::Max(CurrentHealth, FMath::Min(PreviousHealth, ItoKeepAliveFloor));
++		}
+ 
+ 		// If we healed this damage recently, remove the recent heal
+ 		float DamagedHealth = FMath::Min(PreviousHealth, Amount);

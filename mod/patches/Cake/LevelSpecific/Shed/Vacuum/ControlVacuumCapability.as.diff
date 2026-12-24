@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/ControlVacuumCapability.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/ControlVacuumCapability.as
+@@ -2,6 +2,7 @@
+ import Cake.LevelSpecific.Shed.Vacuum.ControlVacuumABP;
+ import Vino.Tutorial.TutorialStatics;
+ import Cake.LevelSpecific.Shed.VOBanks.VacuumVOBank;
++import ItTakesOne.ItoSolo;
+ 
+ UCLASS(Abstract)
+ class UControlVacuumCapability : UHazeCapability
+@@ -200,6 +201,8 @@
+ 		{
+ 			FVector2D CurrentInput = GetAttributeVector2D(AttributeVectorNames::LeftStickRaw);
+         	CurrentInput.Y = -CurrentInput.Y;
++			if (Hose.bItoAssistSteering && ItoSolo::IsCompanion(Player))
++				CurrentInput = Hose.ItoAssistStick;
+ 			Hose.UpdateForces(CurrentInput, MountLocation);
+ 
+ 			TargetBlendSpaceValue.X = CurrentInput.X;

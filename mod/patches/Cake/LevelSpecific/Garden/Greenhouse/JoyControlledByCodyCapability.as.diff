@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/Garden/Greenhouse/JoyControlledByCodyCapability.as
++++ b/Cake/LevelSpecific/Garden/Greenhouse/JoyControlledByCodyCapability.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.Garden.Greenhouse.Joy;
+ import Cake.LevelSpecific.Garden.Greenhouse.JoyWidget;
+ import Cake.LevelSpecific.Garden.Greenhouse.JoyButtonMashBlob;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ class JoyControlledByCodyCapability : UHazeCapability
+ {
+@@ -38,6 +40,8 @@
+ 	float ReplayVOLineTimerMayHitBlobPhaseThree = 0;
+ 
+ 	float ExtraButtonMashRateMultiplier = 1;
++	bool bItoPinnedMash = false;
++	const float ItoCompanionMashRate = 9.f;
+ 	
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -76,6 +80,7 @@
+ 	void OnActivated(FCapabilityActivationParams ActivationParams)
+ 	{
+ 		Joy = Cast<AJoy>(GetAttributeObject(n"Joy"));
++		bItoPinnedMash = ItoCoop::CompanionPartFor(Joy, MyPlayer.OtherPlayer, "GardenJoyMash", "the companion Cody mashes at a steady rate while the human May cuts the blob") == MyPlayer;
+ 		ButtonMashMeshRate = 0;
+ 		StickInputFloat = 0;
+ 		BurstCameraShakeFloat = 0;
+@@ -148,6 +153,9 @@
+ 	{
+ 		//PrintToScreen("ButtonMashMeshRate " + ButtonMashMeshRate);
+ 		float MashRate = ButtonMashHandleBlobDefault.MashRateControlSide;
++		bItoPinnedMash = ItoSolo::IsCompanion(MyPlayer) && ItoSolo::ShouldAdapt(Joy, "GardenJoyMash");
++		if (bItoPinnedMash)
++			MashRate = FMath::Max(MashRate, ItoCompanionMashRate);
+ 		if(ButtonMashMeshRate < 1)
+ 		{
+ 			if(Joy.IntButtonMash != 2)

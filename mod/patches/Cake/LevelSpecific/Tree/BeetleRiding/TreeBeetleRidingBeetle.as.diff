@@ -1,0 +1,46 @@
+--- a/Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingBeetle.as
++++ b/Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingBeetle.as
+@@ -1,4 +1,5 @@
+ import Vino.Interactions.DoubleInteractionJumpTo;
++import ItTakesOne.ItoVehicleHealth;
+ import Cake.LevelSpecific.SnowGlobe.Snowfolk.ConnectedHeightSplineFollowerComponent;
+ import Vino.Camera.Components.FocusTrackerComponent;
+ import Peanuts.Audio.AudioStatics;
+@@ -558,7 +559,8 @@
+ 	{
+ 		PrintScaled("Beetle Damage!", 1.f, FLinearColor::Green, 2.f);
+ 		float Damage = CrumbData.GetValue(n"Damage");
+-		Health -= Damage;
++		if (!ItoVehicleHealth::Absorbs(this, "beetle mount", Damage, Health))
++			Health -= Damage;
+ 		OnTakeDamage.Broadcast(Damage);
+ 
+ 		for (AHazePlayerCharacter Player : Game::GetPlayers())
+@@ -575,7 +577,8 @@
+ 	void Crumb_RemoteDamage(const FHazeDelegateCrumbData& CrumbData)
+ 	{
+ 		float Damage = CrumbData.GetValue(n"Damage");
+-		Health -= Damage;
++		if (!ItoVehicleHealth::Absorbs(this, "beetle mount", Damage, Health))
++			Health -= Damage;
+ 		OnTakeDamage.Broadcast(Damage);
+ 		PrintScaled("Beetle Remote Damage!", 1.f, FLinearColor::Green, 2.f);
+ 
+@@ -622,6 +625,8 @@
+ 	UFUNCTION()
+ 	void CrashInAir()
+ 	{		
++		if (ItoVehicleHealth::PreventsCrash(this, "beetle mount", "crash in the air"))
++			return;
+ 		if (HasControl())
+ 			CrumbComponent.LeaveAndTriggerDelegateCrumb(FHazeCrumbDelegate(this, n"Crumb_CrashInAir"), FHazeDelegateCrumbParams());					
+ 	}
+@@ -655,6 +660,8 @@
+ 	UFUNCTION()
+ 	void Fall()
+ 	{
++		if (ItoVehicleHealth::PreventsCrash(this, "beetle mount", "fall into a gap"))
++			return;
+ 		if (HasControl())
+ 		{
+ 			FHazeDelegateCrumbParams CrumbParams;

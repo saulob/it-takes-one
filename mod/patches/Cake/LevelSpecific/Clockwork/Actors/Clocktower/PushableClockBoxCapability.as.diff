@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBoxCapability.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBoxCapability.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.Clockwork.Actors.Clocktower.PushableClockBox;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoMovingWalls;
+ 
+ class UPushableClockBoxCapability : UHazeCapability
+ {
+@@ -118,6 +120,8 @@
+ 		if (HasControl())
+ 		{
+ 			FVector Input = GetAttributeVector(AttributeVectorNames::MovementRaw);
++			if (ItoSolo::IsCompanion(Player) && ItoMovingWalls::PushesLift(Player))
++				Input = FVector::ForwardVector;
+ 
+         	PushableBox.UpdatePushDirection(Input);
+ 

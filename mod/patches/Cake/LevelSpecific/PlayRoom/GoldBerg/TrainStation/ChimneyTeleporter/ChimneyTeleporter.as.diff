@@ -1,0 +1,44 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/TrainStation/ChimneyTeleporter/ChimneyTeleporter.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/TrainStation/ChimneyTeleporter/ChimneyTeleporter.as
+@@ -1,5 +1,7 @@
+ import Vino.Buttons.GroundPoundButton;
+ import Vino.Movement.Components.GroundPound.CharacterGroundPoundComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ class AChimneyteleporter : AGroundPoundButton
+ {
+@@ -129,6 +131,33 @@
+ 		TeleportlocationFX.Activate(true);
+ 		System::SetTimer(this, n"Reverse", 0.2f, false);
+ 		LinkedChimney.OpenForPlayer();
++		ItoQueueCompanion(Player);
++	}
++
++	AHazePlayerCharacter ItoTravellingCompanion;
++
++	// Only the pounder travels; the companion follows through the same exit once the human's launch has cleared it.
++	void ItoQueueCompanion(AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "ChimneyTeleporter", "the companion travels through the chimney with the human");
++		AActor Seat;
++		if (Companion == nullptr || !ItoCoop::SeatOf(Companion, Seat).IsEmpty())
++			return;
++		ItoTravellingCompanion = Companion;
++		System::SetTimer(this, n"ItoTeleportCompanion", 0.35f, false);
++	}
++
++	UFUNCTION()
++	void ItoTeleportCompanion()
++	{
++		AHazePlayerCharacter Companion = ItoTravellingCompanion;
++		ItoTravellingCompanion = nullptr;
++		if (Companion == nullptr || !ItoCoop::IsAvailable(Companion) || !ItoCoop::CanDoPart(Companion, this, "ChimneyTeleporter")
++			|| Companion.GetAttachParentActor() != nullptr || TeleportPosition == nullptr)
++			return;
++		ItoLog::MarkTeleport(Companion);
++		Companion.TeleportActor(TeleportPosition.ActorLocation, TeleportPosition.ActorRotation);
++		Companion.MovementComponent.AddImpulse(FVector::UpVector * 3000);
+ 	}
+ 
+ 	UFUNCTION()

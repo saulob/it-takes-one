@@ -1,0 +1,107 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantPlayerInputCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantPlayerInputCapability.as
+@@ -1,8 +1,12 @@
++import Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlant;
++import Cake.LevelSpecific.Garden.Sickle.Enemy.SickleEnemy;
+ import Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent;
+ import Cake.Weapons.Sap.SapWeaponCrosshairWidget;
+ import Cake.LevelSpecific.Garden.ControllablePlants.TurretPlant.TurretPlantTags;
+ import Vino.Camera.Components.CameraUserComponent;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ class UTurretPlantPlayerInputCapability : UHazeCapability
+ {
+@@ -44,6 +48,10 @@
+ 	void OnActivated(FCapabilityActivationParams ActivationParams)
+ 	{
+ 		TurretPlant = Cast<ATurretPlant>(PlantsComp.CurrentPlant);
++		ItoScan = 0.f;
++		ItoQuiet = 0.f;
++		bItoKilled = false;
++		TurretPlant.ItoTarget = nullptr;
+ 
+ 		Player.ShowCancelPrompt(this);
+ 
+@@ -88,6 +96,11 @@
+ 	{	
+ 		if(HasControl())
+ 		{
++			if (ItoSolo::IsCompanion(Player) && ItoCoopTask::CanAct(ItoSoil()))
++			{
++				ItoUseTurret(DeltaTime);
++				return;
++			}
+ 			const float ZoomAmount = TurretPlant.bIsExiting ? 0.0f : GetAttributeValue(AttributeNames::WeaponAimAxis);
+ 			const float FireRate = GetAttributeValue(AttributeNames::WeaponFireAxis);
+ 
+@@ -127,4 +140,68 @@
+ 		const float FOVFraction = 1.0f - (FOVCurrent / FOVMax);
+ 		return FOVFraction;
+ 	}
++
++	float ItoScan = 0.f;
++	float ItoQuiet = 0.f;
++	bool bItoKilled = false;
++	bool bItoAwaits = false;
++	// The next wave of an arena comes within this time.
++	const float ItoWaveGap = 6.f;
++
++	void ItoUseTurret(float DeltaTime)
++	{
++		ASickleEnemy Enemy = Cast<ASickleEnemy>(TurretPlant.ItoTarget);
++		if (System::IsValid(Enemy) && Enemy.SickleCuttableComp != nullptr && Enemy.SickleCuttableComp.bOwnerIsDead)
++		{
++			bItoKilled = true;
++			TurretPlant.ItoTarget = nullptr;
++			ItoScan = 0.f;
++		}
++		ItoScan -= DeltaTime;
++		if (ItoScan <= 0.f)
++		{
++			ItoScan = 0.25f;
++			TurretPlant.ItoTarget = nullptr;
++			TArray<AActor> Enemies;
++			Gameplay::GetAllActorsOfClass(ASickleEnemy::StaticClass(), Enemies);
++			float Best = 12500.f;
++			bItoAwaits = false;
++			for (AActor Found : Enemies)
++			{
++				ASickleEnemy Candidate = Cast<ASickleEnemy>(Found);
++				if (!System::IsValid(Candidate) || Candidate.IsActorBeingDestroyed() || Candidate.SickleCuttableComp == nullptr
++					|| Candidate.SickleCuttableComp.bOwnerIsDead || Candidate.SickleCuttableComp.Health <= 0)
++					continue;
++				const float Distance = Candidate.ActorCenterLocation.Distance(TurretPlant.ActorLocation);
++				bItoAwaits = bItoAwaits || Distance < 12500.f;
++				if (Distance >= Best)
++					continue;
++				TArray<AActor> Ignore;
++				Ignore.Add(TurretPlant);
++				Ignore.Add(Player);
++				FHitResult Hit;
++				if (!System::LineTraceSingle(TurretPlant.LeftProjectileSpawnPoint.WorldLocation, Candidate.ActorCenterLocation,
++					ETraceTypeQuery::Visibility, false, Ignore, EDrawDebugTrace::None, Hit, true) || Hit.Actor != Candidate)
++					continue;
++				Best = Distance;
++				TurretPlant.ItoTarget = Candidate;
++			}
++		}
++		const bool bTarget = System::IsValid(TurretPlant.ItoTarget);
++		ItoQuiet = bTarget || (bItoAwaits && Player.OtherPlayer.ActorLocation.Distance(TurretPlant.ActorLocation) < 4500.f) ? 0.f : ItoQuiet + DeltaTime;
++		const bool bFire = bTarget && FMath::Abs(TurretPlant.YawRotationDelta) < 5.f && TurretPlant.HasEnoughAmmoToShoot();
++		TurretPlant.UpdatePlayerInput(FVector2D::ZeroVector, bFire ? 1.f : 0.f, 0.f, !TurretPlant.HasEnoughAmmoToShoot(), false);
++		if (ItoQuiet > ItoWaveGap && TurretPlant.CanExitPlant() && (bItoKilled || Player.OtherPlayer.ActorLocation.Distance(TurretPlant.ActorLocation) > 4500.f))
++		{
++			if (bItoKilled)
++				ItoCoopTask::Confirm(ItoSoil(), "turret target defeated and firing lane clear");
++			TurretPlant.ExitPlant();
++		}
++	}
++
++	AActor ItoSoil() const
++	{
++		AControllablePlant Plant = TurretPlant;
++		return Plant == nullptr ? nullptr : Plant.ActivatingSoil;
++	}
+ }

@@ -1,0 +1,68 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleAbilityTutorialVolume.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleAbilityTutorialVolume.as
+@@ -1,5 +1,7 @@
+ import Peanuts.Triggers.PlayerTrigger;
+ import Vino.Interactions.InteractionComponent;
++import Vino.PressurePlate.PressurePlate;
++import ItTakesOne.ItoCoop;
+ 
+ class UCastleAbilityTutorialWidget : UHazeUserWidget
+ {
+@@ -30,12 +32,57 @@
+ 	UPROPERTY()
+ 	AHazeActor TutorialLocation;
+ 
++	const float ItoPlateReach = 2000.f;
++
++	// Solo: Cody's blink and May's dash cross bars and lava to a sticky plate that opens the way for the other player;
++	// while the human stands at the other character's crossing, the plate across is pressed for the companion.
++	UFUNCTION()
++	void ItoWatchCrossing()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "CastleAbilityCrossing");
++		if (Human == nullptr || Human.Player == PlayerColor || TutorialLocation == nullptr || !IsOverlappingActor(Human))
++			return;
++		APressurePlate Plate = ItoPlateAcross();
++		if (Plate == nullptr)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Human, "CastleAbilityCrossing", "the companion crosses to the plate");
++		if (Companion != nullptr)
++			Plate.ItoPressForCompanion(Companion);
++	}
++
++	APressurePlate ItoPlateAcross()
++	{
++		const FVector Target = TutorialLocation.ActorLocation;
++		const FVector Across = Target - ActorLocation;
++		TArray<AActor> Found;
++		Gameplay::GetAllActorsOfClass(APressurePlate::StaticClass(), Found);
++		APressurePlate Best;
++		float BestDistance = ItoPlateReach;
++		for (AActor Actor : Found)
++		{
++			APressurePlate Plate = Cast<APressurePlate>(Actor);
++			if (Plate == nullptr || !Plate.bSticky || Plate.IsPressed())
++				continue;
++			const FVector PlateLocation = Plate.ActorLocation;
++			const FVector ToPlate = PlateLocation - ActorLocation;
++			const float Distance = PlateLocation.Distance(Target);
++			if (ToPlate.DotProduct(Across) > 0.f && Distance < BestDistance)
++			{
++				Best = Plate;
++				BestDistance = Distance;
++			}
++		}
++		return Best;
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
+ 		OnPlayerEnter.AddUFunction(this, n"AddTutorial");
+ 		OnPlayerLeave.AddUFunction(this, n"RemoveTutorial");
+ 		Super::BeginPlay();
++		if (ActionName == n"MovementJump")
++			System::SetTimer(this, n"ItoWatchCrossing", 1.f, true);
+ 	}
+ 
+ 	UFUNCTION()

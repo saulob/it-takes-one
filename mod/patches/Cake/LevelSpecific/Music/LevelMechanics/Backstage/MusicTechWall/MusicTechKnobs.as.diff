@@ -1,0 +1,45 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechKnobs.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechKnobs.as
+@@ -1,5 +1,7 @@
+ import Vino.Tutorial.TutorialStatics;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.BackstageAudio.MusicTechKnobsAudioComponent;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ event void FMusicTechKnobsSignature(float LeftRotationRate, float RightRotationRate);
+ 
+ class AMusicTechKnobs : AHazeActor
+@@ -55,6 +57,11 @@
+ 
+ 	void UpdateInputs(FVector2D Inputs)
+ 	{		
++		if (ItoSolo::IsCompanion(Game::GetCody()) && ItoCoopTask::CanAct(this))
++		{
++			RotationRateUpdate.Broadcast(ItoRates.X, ItoRates.Y);
++			return;
++		}
+ 		RotationRateUpdate.Broadcast(Inputs.X, Inputs.Y);
+ 	}
+ 
+@@ -71,6 +78,8 @@
+ 	private void NetActivateTechKnobs()
+ 	{
+ 
++		bItoOperating = true;
++		ItoRates = FVector2D::ZeroVector;
+ 		AHazePlayerCharacter Player = Game::GetCody();	
+ 
+ 		Player.SetCapabilityActionState(n"ControllingMusicTechKnob", EHazeActionState::Active);
+@@ -94,9 +103,13 @@
+ 	UFUNCTION()
+ 	void StopInteractingWithKnobs()
+ 	{
++		bItoOperating = false;
+ 		Game::GetCody().SetCapabilityActionState(n"ControllingMusicTechKnob", EHazeActionState::Inactive);
+ 		LeftKnob.DetachFromActor(EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld);
+ 		RightKnob.DetachFromActor(EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld);
+ 	}
+ 
++
++	bool bItoOperating = false;
++	FVector2D ItoRates;
+ }

@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGroundPoundFlipBoard.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGroundPoundFlipBoard.as
+@@ -6,6 +6,7 @@
+ import Vino.Movement.Capabilities.GroundPound.CharacterGroundPoundStatics;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class ASpaceGroundPoundFlipBoard : AHazeActor
+@@ -121,6 +122,8 @@
+ 			UPrimitiveComponent DownHitComp = MoveComp.DownHit.Component;
+ 			if (DownHitComp == nullptr)
+ 				return;
++			if (!bTriggerFlip && IsCorrectPlayerOnCorrectPlatform(Player, DownHitComp) && ItoCoop::HumanCountsForBoth(this, Player, "SpaceFlipBoard"))
++				bTriggerFlip = true;
+ 
+ 			if (IsCorrectPlayerOnCorrectPlatform(Player, DownHitComp))
+ 			{

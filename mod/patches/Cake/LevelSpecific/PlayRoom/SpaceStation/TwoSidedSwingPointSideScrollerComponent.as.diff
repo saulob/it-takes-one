@@ -1,0 +1,66 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedSwingPointSideScrollerComponent.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedSwingPointSideScrollerComponent.as
+@@ -3,6 +3,7 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.TwoSidedSwingPointSideScrollerCapability;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
+ import Peanuts.Network.TransitionHelpers;
++import ItTakesOne.ItoCoop;
+ 
+ class UTwoSidedSwingPointSideScrollerComponent : USceneComponent
+ {
+@@ -31,6 +32,7 @@
+ 	bool bCodyLocked = false;
+ 
+ 	bool bMoving = false;
++	bool bItoHumanAlone = false;
+ 
+ 	FVector StartLocation;
+ 	UPROPERTY(meta = (MakeEditWidget))
+@@ -112,6 +114,11 @@
+ 	UFUNCTION(NetFunction)
+ 	void NetCheckIfOtherPlayerIsLocked(AHazePlayerCharacter Player)
+ 	{
++		if (ItoHumanHoldsForBoth(Player))
++		{
++			NetStartMoving();
++			return;
++		}
+ 		if (Player.IsCody())
+ 		{
+ 			if (Game::GetMay().HasControl())
+@@ -142,6 +149,22 @@
+ 		}
+ 	}
+ 
++	// The hook travels only with both sides held; the companion cannot swing, so the human's grab counts for both.
++	bool ItoHumanHoldsForBoth(AHazePlayerCharacter Player)
++	{
++		if (Player.IsCody() ? bMayAttached : bCodyAttached)
++			return false;
++		if (!ItoCoop::HumanCountsForBoth(Owner, Player, "TwoSidedSwing"))
++			return false;
++		bItoHumanAlone = true;
++		return true;
++	}
++
++	// The travel turns the world up of the riders; a companion left off the hook keeps its own.
++	bool ItoTakesWorldUp(AHazePlayerCharacter Player)
++	{
++		return !bItoHumanAlone || ItoCoop::HumanOf(Owner, "TwoSidedSwing") == Player;
++	}
+ 	UFUNCTION(NetFunction)
+ 	void NetUnlockPlayer(AHazePlayerCharacter Player)
+ 	{
+@@ -254,8 +277,10 @@
+ 
+ 		FVector CurWorldUp = ParentSwingPoint.BodyRoot.UpVector;
+ 
+-		Game::GetCody().ChangeActorWorldUp(CurWorldUp);
+-		Game::GetMay().ChangeActorWorldUp(-CurWorldUp);
++		if (ItoTakesWorldUp(Game::GetCody()))
++			Game::GetCody().ChangeActorWorldUp(CurWorldUp);
++		if (ItoTakesWorldUp(Game::GetMay()))
++			Game::GetMay().ChangeActorWorldUp(-CurWorldUp);
+ 	}
+ 
+ 	UFUNCTION()

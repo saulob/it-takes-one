@@ -1,0 +1,221 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/Forest/SymbolButtonsPuzzleManager.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/Forest/SymbolButtonsPuzzleManager.as
+@@ -1,5 +1,13 @@
+ import Cake.LevelSpecific.Clockwork.Actors.Forest.SymbolButtonsClockTarget;
+ import Peanuts.Triggers.PlayerTrigger;
++import Vino.Buttons.GroundPoundButton;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoCompanionMove;
++import ItTakesOne.ItoMechanisms;
++import ItTakesOne.ItoStation;
+ 
+ class ASymbolButtonsPuzzleManager : AHazeActor
+ {
+@@ -68,6 +76,8 @@
+ 				if(CheckNumber == CorrectOrder.Num())
+ 				{
+ 					bPuzzleDone = true;
++					ItoNoteProgress();
++					ItoStation::EndSeparate(this, "the clock symbols are solved (PuzzleDone opens the rock gates)");
+ 					PuzzleDone();
+ 					UHazeAkComponent::HazePostEventFireForget(PuzzleDoneEvent, Clocks[CheckNumber-1].GetActorTransform());
+ 					return;
+@@ -115,6 +125,195 @@
+ 		}
+ 	}
+ 
++	const FString ItoFamily = "ClockworkSymbolButtons";
++	const FString ItoMoveOwner = "SymbolButtons";
++	const float ItoTick = 0.1f;
++	// From the cooked clocks of Clockwork_Forest_RightPuzzle_BP: the clock room spans ~3740 uu around their centre, its
++	// door is ~5700 uu out and the symbol buttons ~14000 uu out.
++	const float ItoInsideScale = 1.85f;
++	const float ItoAreaScale = 4.5f;
++	const float ItoButtonArrive = 120.f;
++	const float ItoPoundArrive = 25.f;
++	const float ItoPressInterval = 3.f;
++	const float ItoPoundFallback = 2.5f;
++	const float ItoPressTimeout = 2.f;
++	FVector ItoCenter;
++	float ItoInside = 0.f;
++	float ItoArea = 0.f;
++	TArray<AGroundPoundButton> ItoButtons;
++	AGroundPoundButton ItoPressed;
++	int ItoSeenStep = 0;
++	float ItoPaceFrom = -100.f;
++	float ItoPoundAt = -1.f;
++	float ItoFallbackAt = -1.f;
++
++	UFUNCTION(BlueprintOverride)
++	void BeginPlay()
++	{
++		System::SetTimer(this, n"ItoTickSeparation", ItoTick, true);
++	}
++
++	// Solo, either role: one character reads the clock symbols in the room, the other pounds the buttons outside.
++	UFUNCTION()
++	void ItoTickSeparation()
++	{
++		if (!ItoSolo::IsSessionActive() || Clocks.Num() == 0)
++			return;
++		ItoNoteProgress();
++		if (bPuzzleDone)
++			return;
++		if (ItoInside <= 0.f)
++			ItoMeasure();
++		if (ItoInside <= 0.f)
++			return;
++		ItoStation::Separate(this, ItoFamily, "clock symbols (" + Name.ToString() + ")", ItoCenter, ItoInside, ItoArea);
++		ItoOperateButtons();
++	}
++
++	// CheckCorrectButton advances CheckNumber inside the press itself, so a press is confirmed by the change it leaves, whoever made it.
++	void ItoNoteProgress()
++	{
++		if (CheckNumber == ItoSeenStep)
++			return;
++		const int Before = ItoSeenStep;
++		ItoSeenStep = CheckNumber;
++		const FString By = ItoPressed != nullptr ? "the companion's press of " + ItoPressed.Name.ToString() : "a press by the human";
++		if (CheckNumber > Before)
++		{
++			ItoPaceFrom = Time::GetRealTimeSeconds();
++			if (ItoPressed != nullptr)
++				ItoCoopTask::Confirm(ItoPressed, "symbol " + CheckNumber + " of " + CorrectOrder.Num() + " accepted by " + Name.ToString());
++			ItoLog::Info("Puzzle", Name.ToString() + ": symbol " + CheckNumber + " of " + CorrectOrder.Num() + " accepted after " + By);
++		}
++		else
++		{
++			if (ItoPressed != nullptr)
++				ItoCoopTask::Fail(ItoPressed.Name.ToString() + " reset the order to " + CheckNumber);
++			ItoLog::Info("Puzzle", Name.ToString() + ": the order went back from " + Before + " to " + CheckNumber + " after " + By);
++		}
++		ItoEndPress("the manager answered the press");
++	}
++
++	void ItoEndPress(FString Why)
++	{
++		if (ItoPressed == nullptr)
++			return;
++		ItoCompanionMove::Release(ItoMoveOwner, Why);
++		ItoPressed = nullptr;
++		ItoPoundAt = -1.f;
++		ItoFallbackAt = -1.f;
++	}
++
++	void ItoMeasure()
++	{
++		FVector Sum = FVector::ZeroVector;
++		int Count = 0;
++		for (AActor Clock : Clocks)
++		{
++			if (Clock == nullptr)
++				continue;
++			Sum += Clock.ActorLocation;
++			Count++;
++		}
++		if (Count == 0)
++			return;
++		ItoCenter = Sum / Count;
++		float Radius = 0.f;
++		for (AActor Spread : Clocks)
++		{
++			if (Spread != nullptr)
++				Radius = FMath::Max(Radius, Math::ConstrainVectorToPlane(Spread.ActorLocation - ItoCenter, FVector::UpVector).Size());
++		}
++		ItoInside = Radius * ItoInsideScale;
++		ItoArea = Radius * ItoAreaScale;
++		// ButtonIndex lives in the button Blueprint; these are the placed buttons for indices 1 to 6.
++		TArray<FString> Names;
++		Names.Add("BP_GroundPoundButton4_2");
++		Names.Add("BP_GroundPoundButton5");
++		Names.Add("BP_GroundPoundButton6");
++		Names.Add("BP_GroundPoundButton7");
++		Names.Add("BP_GroundPoundButton8");
++		Names.Add("BP_GroundPoundButton9");
++		for (FString ButtonName : Names)
++		{
++			AGroundPoundButton Button = Cast<AGroundPoundButton>(ItoMechanisms::LevelActor(this, ButtonName));
++			if (Button != nullptr)
++				ItoButtons.Add(Button);
++		}
++		ItoLog::Info("Station", ItoLog::Describe(this) + ": clock room " + int(ItoInside) + " uu around " + ItoLog::Location(ItoCenter) + ", area " + int(ItoArea)
++			+ " uu, " + ItoButtons.Num() + " of 6 symbol buttons found" + (ItoButtons.Num() == 6 ? "" : "; the companion only waits outside"));
++	}
++
++	// The companion outside walks to the button the manager expects next and pounds it about 3 s after the previous
++	// acceptance, while the human reads the clocks inside; with Automatic Companion off it only waits and the player switches.
++	void ItoOperateButtons()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr || ItoButtons.Num() != 6 || !ItoConfig::IsOn(ItoConfig::AutoCompanion)
++			|| ItoStation::Flat(Human, ItoCenter) >= ItoInside || ItoStation::Flat(Companion, ItoCenter) < ItoInside)
++		{
++			ItoEndPress("the human left the clock room or the companion is not outside");
++			return;
++		}
++		if (CheckNumber >= CorrectOrder.Num())
++			return;
++		const int Index = CorrectOrder[CheckNumber] - 1;
++		if (Index < 0 || Index >= ItoButtons.Num())
++			return;
++		AGroundPoundButton Button = ItoButtons[Index];
++		if (ItoPressed != nullptr && ItoPressed != Button)
++			ItoEndPress("the expected symbol changed");
++		const bool bPounding = ItoPressed == Button;
++		const FString Goal = "Operating Buttons: pound " + Button.Name.ToString() + " (symbol " + (CheckNumber + 1) + " of " + CorrectOrder.Num() + ")";
++		const bool bAtButton = ItoCoopTask::Post(Button, ItoFamily, "read the clock symbols inside", Goal, "the clock for this symbol lights",
++			Button.ActorLocation, ItoButtonArrive, true, 30, bPounding);
++		if (!bAtButton || !ItoCoopTask::CanAct(Button))
++		{
++			if (bPounding && !ItoCoopTask::IsActive(Button))
++				ItoEndPress("the task lease ended");
++			return;
++		}
++		const float Now = Time::GetRealTimeSeconds();
++		const bool bStart = !bPounding;
++		if (bStart)
++		{
++			if (Now - ItoPaceFrom < ItoPressInterval)
++				return;
++			ItoPressed = Button;
++			ItoPoundAt = Now;
++			ItoLog::Info("Puzzle", ItoLog::PlayerName(Companion) + " ground-pounds " + Button.Name.ToString() + " for symbol " + (CheckNumber + 1) + " of "
++				+ CorrectOrder.Num() + (ItoPaceFrom < 0.f ? "" : ", " + int(Now - ItoPaceFrom) + " s after the previous answer"));
++		}
++		ItoPoundButton(Companion, Button, Now, bStart);
++	}
++
++	// The original ground pound first; the button's own press path only when no pound reached it.
++	void ItoPoundButton(AHazePlayerCharacter Companion, AGroundPoundButton Button, float Now, bool bStart)
++	{
++		if (ItoFallbackAt < 0.f && Now - ItoPoundAt < ItoPoundFallback)
++		{
++			ItoCompanionMove::MoveToward(ItoMoveOwner, "ground pound " + Button.Name.ToString(), Button.ActorLocation, false, ItoPoundArrive);
++			if (bStart)
++				ItoCompanionMove::Pound(ItoMoveOwner, "symbol button " + Button.Name.ToString());
++			return;
++		}
++		if (ItoFallbackAt < 0.f)
++		{
++			ItoFallbackAt = Now;
++			ItoCompanionMove::Release(ItoMoveOwner, "no ground pound reached " + Button.Name.ToString());
++			const bool bPressed = Button.ItoCanBePressedForCompanion() && Button.ItoPressForCompanion(Companion);
++			ItoLog::Info("Puzzle", Button.Name.ToString() + ": no ground pound landed in " + ItoPoundFallback + " s; "
++				+ (bPressed ? "pressed through its own pound path" : "not pressable now (" + Button.ItoState() + ")"));
++			return;
++		}
++		if (Now - ItoFallbackAt < ItoPressTimeout)
++			return;
++		ItoCoopTask::Fail(Button.Name.ToString() + " did not advance the symbols");
++		ItoPaceFrom = Now;
++		ItoEndPress("no answer from the manager");
++	}
++
+ 	UFUNCTION(BlueprintEvent)
+ 	void PuzzleDone()
+ 	{

@@ -1,0 +1,78 @@
+diff --git a/include/trg/launcher.h b/include/trg/launcher.h
+index 3a68806..7367225 100644
+--- a/include/trg/launcher.h
++++ b/include/trg/launcher.h
+@@ -233,6 +233,8 @@ struct LauncherConfig {
+   std::string hints = "Enter  Play        Esc  Quit        Ctrl+S  Save";
+   std::string note = "Settings are saved when you press Play.";
+   bool save_on_play = true;
++  bool save_button = true;           // the Save button and Ctrl+S
++  std::function<bool()> show_play;   // default: always
+ };
+ 
+ // --------------------------------------------------------------------- ui ---
+@@ -391,6 +393,7 @@ class Launcher {
+   void OutlinePanel(ImVec2 size);
+   void DrawFooter(ImVec2 origin, float w, float h);
+   void DrawPlayButton(ImVec2 size, bool can_play);
++  bool PlayShown() const { return !config_.show_play || config_.show_play(); }
+   void HandleHotkeys();
+   void DrawPrompt();
+   Result TryPlay();
+diff --git a/src/launcher.cpp b/src/launcher.cpp
+index 13b0441..f10c796 100644
+--- a/src/launcher.cpp
++++ b/src/launcher.cpp
+@@ -1310,6 +1310,10 @@ Result Launcher::Frame() {
+   if (portrait) {  // one column: the pages are behind the bottom bar
+     ImGui::SetCursorPos(ImVec2(margin, body_top));
+     DrawContent(ImVec2(w - margin * 2, body_h));
++  } else if (config_.pages.size() <= 1) {  // nothing to switch to
++    sheet_ = -1;
++    ImGui::SetCursorPos(ImVec2(margin, body_top));
++    DrawContent(ImVec2(w - margin * 2, body_h));
+   } else {
+     sheet_ = -1;
+     const float sidebar_w = layout::SidebarWidth(w, s_);
+@@ -1355,6 +1359,7 @@ Result Launcher::Frame() {
+   }
+   if (want_play_) {
+     want_play_ = false;
++    if (!PlayShown()) return Result::kNone;
+     return TryPlay();
+   }
+   return Result::kNone;
+@@ -1654,7 +1659,8 @@ void Launcher::DrawFooter(ImVec2 origin, float w, float h) {
+     note_w = std::max(note_w, fonts.regular->CalcTextSizeA(help_size, FLT_MAX, 0.0f, line.data(), line.data() + line.size()).x);
+ 
+   const float right = origin.x + w;
+-  const float quit_x = right - play_w - bw * 2 - gap * 2;
++  const bool play_shown = PlayShown();
++  const float quit_x = right - bw - (config_.save_button ? bw + gap : 0.0f) - (play_shown ? play_w + gap : 0.0f);
+   float left_end = quit_x;
+   const SponsorLink& sponsor = config_.sponsor;
+   if (!sponsor.url.empty() && !config_.mobile.enabled) {
+@@ -1699,9 +1705,12 @@ void Launcher::DrawFooter(ImVec2 origin, float w, float h) {
+   ImGui::SetCursorScreenPos(ImVec2(quit_x, cy - bh * 0.5f));
+   ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 12 * s_);
+   if (ImGui::Button(T("Quit"), ImVec2(bw, bh))) want_quit_ = true;
+-  ImGui::SameLine(0, gap);
+-  if (ImGui::Button(T("Save"), ImVec2(bw, bh))) Save();
++  if (config_.save_button) {
++    ImGui::SameLine(0, gap);
++    if (ImGui::Button(T("Save"), ImVec2(bw, bh))) Save();
++  }
+   ImGui::PopStyleVar();
++  if (!play_shown) return;
+   const PlayCheck check = config_.can_play ? config_.can_play() : PlayCheck{};
+   ImGui::SetCursorScreenPos(ImVec2(right - play_w, cy - play_h * 0.5f));
+   DrawPlayButton(ImVec2(play_w, play_h), check.ok);
+@@ -1926,7 +1935,7 @@ void Launcher::HandleHotkeys() {
+     if (!io.NavVisible && !ImGui::IsAnyItemActive()) want_play_ = true;
+   } else if (ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
+     want_quit_ = true;
+-  } else if (io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) {
++  } else if (config_.save_button && io.KeyCtrl && ImGui::IsKeyPressed(ImGuiKey_S, false)) {
+     Save();
+   }
+ }

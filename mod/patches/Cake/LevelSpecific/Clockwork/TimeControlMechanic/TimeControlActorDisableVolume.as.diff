@@ -1,0 +1,45 @@
+--- a/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorDisableVolume.as
++++ b/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorDisableVolume.as
+@@ -1,4 +1,7 @@
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ /*
+ 	When a player is inside this volume, the targeted time control actors
+@@ -18,6 +21,8 @@
+ 	{
+ 		if (Cast<AHazePlayerCharacter>(OtherActor) == nullptr)
+ 			return;
++		if (ItoIgnoresCompanion(OtherActor))
++			return;
+ 
+ 		BlockingActors.Add(OtherActor);
+ 		if (!bIsBlocking)
+@@ -36,6 +41,8 @@
+ 	{
+ 		if (Cast<AHazePlayerCharacter>(OtherActor) == nullptr)
+ 			return;
++		if (!BlockingActors.Contains(OtherActor) && ItoIgnoresCompanion(OtherActor))
++			return;
+ 
+ 		BlockingActors.Remove(OtherActor);
+ 		if (bIsBlocking && BlockingActors.Num() == 0)
+@@ -48,4 +55,15 @@
+ 			bIsBlocking = false;
+ 		}
+ 	}
++
++	// Solo: the companion follows the human and would freeze the objects the human needs scrubbed.
++	private bool ItoIgnoresCompanion(AActor OtherActor)
++	{
++		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(OtherActor);
++		if (!ItoSolo::IsCompanion(Player) || !ItoSolo::ShouldAdapt(this, "ClockworkCompanionHazard"))
++			return false;
++		ItoAssist::ReportMechanism(this, "ClockworkCompanionHazard", "ClockworkCompanionHazard", "the companion does not disable the listed time objects");
++		ItoLog::Limited("timedisable:" + System::GetPathName(this), 10.f, "Adaptation", "companion ignored by " + ItoLog::Describe(this));
++		return true;
++	}
+ };
+\ No newline at end of file

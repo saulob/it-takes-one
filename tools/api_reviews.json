@@ -1,0 +1,860 @@
+{
+  "reviews": [
+    {
+      "module": "ItoLog.as",
+      "receiver": "(\"\"+Sequence)",
+      "member": "Right",
+      "kind": "call",
+      "argc": 1,
+      "source": "const FString Prefix = \"itp_\" + (\"00000\" + Sequence).Right(5) + \"_\";",
+      "evidence": "engine:it_takes_one_011.log",
+      "why": "No original calls FString.Right. This line is unchanged since 9ce1d84 and session 011 wrote its itp_ event files, so the engine compiled it."
+    },
+    {
+      "module": "ItoLog.as",
+      "receiver": "(\"\"+Parts.Num())",
+      "member": "Right",
+      "kind": "call",
+      "argc": 1,
+      "source": "const FString Total = (\"00\" + Parts.Num()).Right(2);",
+      "evidence": "engine:it_takes_one_011.log",
+      "why": "Same FString.Right as the event prefix, unchanged since 9ce1d84 and compiled in session 011."
+    },
+    {
+      "module": "ItoLog.as",
+      "receiver": "(\"\"+(Part+1))",
+      "member": "Right",
+      "kind": "call",
+      "argc": 1,
+      "source": "FString Slot = Prefix + (\"00\" + (Part + 1)).Right(2) + \"_\" + Total + \"_\" + Category(CategoryName) + \"_\" + Parts[Part];",
+      "evidence": "engine:it_takes_one_011.log",
+      "why": "Same FString.Right as the event prefix, unchanged since 9ce1d84 and compiled in session 011."
+    },
+    {
+      "module": "ItoSolo.as",
+      "receiver": "Identity.Name",
+      "member": "ToString",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Identity.Name.ToString();",
+      "evidence": "Peanuts/Foghorn/FoghornStatics.as:262",
+      "why": "VOBankDataAsset is a UDataAsset, not an actor, so Name is the UObject member that UHazePlayerIdentity inherits too; ToString on it gives the FString."
+    },
+    {
+      "module": "ItoCheatsCapability.as",
+      "receiver": "UCharacterJumpSettings",
+      "member": "SetFloorJumpImpulse",
+      "kind": "static",
+      "argc": 4,
+      "source": "UCharacterJumpSettings::SetFloorJumpImpulse(Player, Value, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/Greenhouse/BossControllablePlant/BossPaintableGroudPlayerCapability.as:230",
+      "why": "The same generated setter of the composable UCharacterJumpSettings on a player; the extra priority argument is the one UMovementSettings::SetMoveSpeed takes in MoleStealthPlayerCapability.as:63."
+    },
+    {
+      "module": "ItoCheatsCapability.as",
+      "receiver": "USprintSettings",
+      "member": "SetMoveSpeed",
+      "kind": "static",
+      "argc": 4,
+      "source": "USprintSettings::SetMoveSpeed(Player, Value, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as:484",
+      "why": "The same generated setter of the composable USprintSettings on a player; the extra priority argument is the one UMovementSettings::SetMoveSpeed takes in MoleStealthPlayerCapability.as:63."
+    },
+    {
+      "module": "ItoCompanionMove.as",
+      "receiver": "USprintSettings",
+      "member": "SetMoveSpeed",
+      "kind": "static",
+      "argc": 4,
+      "source": "USprintSettings::SetMoveSpeed(Player, SprintWritten, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as:484",
+      "why": "The same generated setter reviewed for ItoCheatsCapability: a player, a number, the capability and a priority."
+    },
+    {
+      "module": "ItoCheatsCapability.as",
+      "receiver": "UCharacterJumpSettings",
+      "member": "SetAirJumpImpulse",
+      "kind": "static",
+      "argc": 4,
+      "source": "UCharacterJumpSettings::SetAirJumpImpulse(Player, Value, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "cache:PrecompiledScript.Cache",
+      "why": "Generated setter of the UPROPERTY AirJumpImpulse in CharacterJumpSettings.as; the compiled cache declares it next to SetFloorJumpImpulse on the same class."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnMassAdded",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response != nullptr && (Response.OnMassAdded.IsBound() || Response.OnMassRemoved.IsBound());",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnMassRemoved",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response != nullptr && (Response.OnMassAdded.IsBound() || Response.OnMassRemoved.IsBound());",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnSapExploded",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response.OnSapExploded.IsBound() || Response.OnSapExplodedProximity.IsBound();",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnSapExplodedProximity",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response.OnSapExploded.IsBound() || Response.OnSapExplodedProximity.IsBound();",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Sap.OnSapConsumed",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return ConsumeComponent(Actor) != nullptr || (Sap.OnSapConsumed.IsBound() && Match.OnConsumed.IsBound());",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Match.OnConsumed",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return ConsumeComponent(Actor) != nullptr || (Sap.OnSapConsumed.IsBound() && Match.OnConsumed.IsBound());",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the MatchHitResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnStickyHit",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response.OnStickyHit.IsBound() || Response.OnNonStickyHit.IsBound() || Response.OnOverlap.IsBound() || IsNamedMatchMechanism(Actor, \"\");",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the MatchHitResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnNonStickyHit",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response.OnStickyHit.IsBound() || Response.OnNonStickyHit.IsBound() || Response.OnOverlap.IsBound() || IsNamedMatchMechanism(Actor, \"\");",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the MatchHitResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "receiver": "Response.OnOverlap",
+      "member": "IsBound",
+      "kind": "call",
+      "argc": 0,
+      "source": "return Response.OnStickyHit.IsBound() || Response.OnNonStickyHit.IsBound() || Response.OnOverlap.IsBound() || IsNamedMatchMechanism(Actor, \"\");",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the MatchHitResponseComponent events."
+    },
+    {
+      "module": "ClockworkBullBossChargeCapability.as",
+      "receiver": "BullOwner.OnChargeImpact",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 1,
+      "source": "BullOwner.OnChargeImpact.Broadcast(Game::GetCody());",
+      "evidence": "Cake/LevelSpecific/Clockwork/BullMiniBoss/CapabilityBull/ClockworkBullBossChargeCapability.as:423",
+      "why": "The original broadcasts the same OnChargeImpact (AActor ImpactOnActor) with a player, Game::GetMay(); this passes Game::GetCody()."
+    },
+    {
+      "module": "MoleChaseManager.as",
+      "receiver": "Cody",
+      "member": "IsPlayerDead",
+      "kind": "call",
+      "argc": 0,
+      "source": "const bool bCodyIsDead = Cody.IsPlayerDead() || ItoOutOfRace(Game::GetCody());",
+      "evidence": "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as:352",
+      "why": "The original line calls IsPlayerDead on the same `auto Cody = Game::Cody;` local; the patch only adds ItoOutOfRace after it."
+    },
+    {
+      "module": "MoleChaseManager.as",
+      "receiver": "May",
+      "member": "IsPlayerDead",
+      "kind": "call",
+      "argc": 0,
+      "source": "const bool bMayIsDead = May.IsPlayerDead() || ItoOutOfRace(Game::GetMay());",
+      "evidence": "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as:353",
+      "why": "The original line calls IsPlayerDead on the same `auto May = Game::May;` local; the patch only adds ItoOutOfRace after it."
+    },
+    {
+      "module": "SongOfLifeCapability.as",
+      "receiver": "ActionNames",
+      "member": "SongOfLife",
+      "kind": "static",
+      "argc": 0,
+      "source": "Player.SetCapabilityActionState(ActionNames::SongOfLife, Needed != nullptr ? EHazeActionState::Active : EHazeActionState::Inactive);",
+      "evidence": "Cake/LevelSpecific/Music/Singing/SongOfLife/SongOfLifeCapability.as:99",
+      "why": "The same capability reads ActionNames::SongOfLife in its original ShouldActivate; the patch sets that action state."
+    },
+    {
+      "module": "FlyingMachineFlakProjectile.as",
+      "receiver": "Hittable.OnHit",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 2,
+      "source": "Hittable.OnHit.Broadcast(this, HitComponent);",
+      "evidence": "Cake/FlyingMachine/FlyingMachineFlakProjectile.as:128",
+      "why": "The original NetTriggerHit makes this exact call on the same component; the patch repeats it for the extra damage hits."
+    },
+    {
+      "module": "FlyingBombExplodeCapability.as",
+      "receiver": "ResponseComp.OnHitByFlingBomb",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 2,
+      "source": "ResponseComp.OnHitByFlingBomb.Broadcast(Bomb.ActorLocation, Bomb.LastHeldPlayer);",
+      "evidence": "Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombExplodeCapability.as:71",
+      "why": "The original explosion makes this exact call on the same response component; the patch repeats it for the extra damage hits."
+    },
+    {
+      "module": "MusicTechKnobs.as",
+      "receiver": "RotationRateUpdate",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 2,
+      "source": "RotationRateUpdate.Broadcast(ItoRates.X, ItoRates.Y);",
+      "evidence": "Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechKnobs.as:58",
+      "why": "The original broadcasts the same FMusicTechKnobsSignature (float LeftRotationRate, float RightRotationRate) with the two floats of an FVector2D; this passes the two floats of the companion's rates (FVector2D ItoRates)."
+    },
+    {
+      "module": "TwoSidedGroundPoundPlatform.as",
+      "receiver": "OnGroundPounded",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 0,
+      "source": "OnGroundPounded.Broadcast();",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedGroundPoundPlatform.as:191",
+      "why": "The original GroundPounded broadcasts the same parameterless FTwoSidedGroundPoundPlatformEvent when a pound moves the platform; ItoMove repeats that exact call for the move the solo pound starts."
+    },
+    {
+      "module": "TractorBeamTerminal.as",
+      "receiver": "OnTractorBeamDeactivated",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 0,
+      "source": "OnTractorBeamDeactivated.Broadcast();",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as:239",
+      "why": "The original DeactivateTractorBeam broadcasts the same parameterless FOnTractorBeamDeactivated when the beam switches off; ItoStopAuto repeats that exact call when the beam that operated itself lets go."
+    },
+    {
+      "module": "TractorBeamTerminal.as",
+      "receiver": "OnTractorBeamActivated",
+      "member": "Broadcast",
+      "kind": "call",
+      "argc": 0,
+      "source": "OnTractorBeamActivated.Broadcast();",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as:231",
+      "why": "The original ActivateTractorBeam broadcasts the same parameterless FOnTractorBeamActivated when the beam switches on; ItoStartAuto repeats that exact call without enabling the capsule."
+    },
+    {
+      "module": "ItoNightclub.as",
+      "receiver": "Each.OnTempoSuccess",
+      "member": "AddUFunction",
+      "kind": "call",
+      "argc": 2,
+      "source": "Each.OnTempoSuccess.AddUFunction(this, n\"StepLanded\");",
+      "evidence": "Cake/LevelSpecific/Music/NightClub/DJDanceRevolutionManager.as:158",
+      "why": "Script-declared event like ARhythmActor.OnStopDancing, which the original binds with AddUFunction; StepLanded takes the FRhythmTempoInfo of FOnRhythmTempoSuccess."
+    }
+  ],
+  "calls": [
+    {
+      "module": "ItoNightclub.as",
+      "name": "FindObject",
+      "source": "Club = Cast<ADJDanceRevolutionManager>(FindObject(nullptr, ItoMechanisms::PlacedPath(ClubLevel, \"BP_DanceRevolutionManager_2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoNightclub.as",
+      "name": "AddUFunction",
+      "source": "Each.OnTempoSuccess.AddUFunction(this, n\"StepLanded\");",
+      "evidence": "Cake/LevelSpecific/Music/NightClub/DJDanceRevolutionManager.as:158",
+      "why": "Script-declared event like ARhythmActor.OnStopDancing; StepLanded takes the FRhythmTempoInfo of FOnRhythmTempoSuccess."
+    },
+    {
+      "module": "ItoNightclub.as",
+      "name": "AddUFunction",
+      "source": "Each.OnRhythmHitFailed.AddUFunction(this, n\"StepMissed\");",
+      "evidence": "Cake/LevelSpecific/Music/NightClub/DJDanceRevolutionManager.as:158",
+      "why": "Script-declared event like ARhythmActor.OnStopDancing; StepMissed takes the URhythmComponent of FOnRhythmHitFail."
+    },
+    {
+      "module": "ItoAtticPassage.as",
+      "name": "FindObject",
+      "source": "AActor Found = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Level, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoAtticCapability.as",
+      "name": "FindObject",
+      "source": "AActor Found = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Level, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoAtticCapability.as",
+      "name": "AddUFunction",
+      "source": "Impact.OnCymbalHit.AddUFunction(this, n\"CymbalLanded\");",
+      "evidence": "Cake/LevelSpecific/Music/Cymbal/CymbalReceptacle.as:40",
+      "why": "The original binds UCymbalImpactComponent.OnCymbalHit to a method that takes FCymbalHitInfo, as CymbalLanded does."
+    },
+    {
+      "module": "ItoCraneCapability.as",
+      "name": "ApplySettings",
+      "source": "Character.ApplySettings(ItoCraneSlideSettings, this);",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/ChangeSize/CharacterSmallSizeCapability.as:257",
+      "why": "A settings asset and the capability as instigator in the same order; line 246 applies a settings block for the same UWallSlideDynamicSettings to a player."
+    },
+    {
+      "module": "ItoCheatsCapability.as",
+      "name": "SetHorizontalAirSpeed",
+      "source": "UMovementSettings::SetHorizontalAirSpeed(Player, Value, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/MoleStealth/MoleStealthPlayerCapability.as:64",
+      "why": "Settings setters are generated binds; this original passes a player, a number, the capability and a priority."
+    },
+    {
+      "module": "ItoCheatsCapability.as",
+      "name": "SetStartSpeed",
+      "source": "UCharacterAirDashSettings::SetStartSpeed(Player, Value, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/MoleStealth/MoleStealthPlayerCapability.as:65",
+      "why": "Settings setters are generated binds; this original passes a player, a number, the capability and a priority."
+    },
+    {
+      "module": "ItoCheatsCapability.as",
+      "name": "SetEndSpeed",
+      "source": "UCharacterAirDashSettings::SetEndSpeed(Player, Value, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/MoleStealth/MoleStealthPlayerCapability.as:66",
+      "why": "Settings setters are generated binds; this original passes a player, a number, the capability and a priority."
+    },
+    {
+      "module": "ItoCompanionMove.as",
+      "name": "SetMoveSpeed",
+      "source": "USprintSettings::SetMoveSpeed(Player, SprintWritten, this, EHazeSettingsPriority::Defaults);",
+      "evidence": "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as:484",
+      "why": "The same generated setter reviewed for ItoCheatsCapability: a player, a number, the capability and a priority."
+    },
+    {
+      "module": "ItoCompanionCapability.as",
+      "name": "float",
+      "source": "const float MaxDistance = FMath::Max(float(CVar_ItoCompanionFollow.GetInt()), 1500.f);",
+      "evidence": "engine:it_takes_one_025.log",
+      "why": "Unchanged since a build that ran: session 025 loaded this module. FConsoleVariable.GetInt is not in Binds.Cache."
+    },
+    {
+      "module": "ItoHammerNail.as",
+      "name": "GetComponentsByClass",
+      "source": "Actor.GetComponentsByClass(Targets);",
+      "evidence": "Cake/Environment/Breakable.as:25",
+      "why": "The original fills a TArray of a derived component class: the out-array form is generic and not in Binds.Cache."
+    },
+    {
+      "module": "ItoHammerNail.as",
+      "name": "FindObject",
+      "source": "AActor Actor = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Row.Level, Row.Actor)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoMechanisms.as",
+      "name": "FindObject",
+      "source": "AActor Actor = Cast<AActor>(FindObject(nullptr, PlacedPath(Row.Level, Row.Actor)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed catalog lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoMechanisms.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, Prefix + Name));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoCastleDoors.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, DungeonActors + ActorName));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoClockBoss.as",
+      "name": "FindObject",
+      "source": "State.Exit = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(ItoClockBoss::BossLevel, ItoClockBoss::ExitTrigger)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoHammerNail and ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoClockBoss.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(ItoClockBoss::BossLevel, Placed)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoHammerNail and ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoClockGate.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Level, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoHammerNail and ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoSwingAssist.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Level, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoClockGate lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoMagnetCoop.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, Level + SiblingName));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoMechanisms lookups; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoMagnetCoop.as",
+      "name": "GetComponentsByClass",
+      "source": "Mechanism.GetComponentsByClass(Rotors);",
+      "evidence": "Cake/Environment/Breakable.as:25",
+      "why": "Same out-array form as the reviewed ItoHammerNail call: a TArray of a derived component class."
+    },
+    {
+      "module": "ItoMagnetCoop.as",
+      "name": "GetComponentsByClass",
+      "source": "Mechanism.GetComponentsByClass(Magnets);",
+      "evidence": "Cake/Environment/Breakable.as:25",
+      "why": "Same out-array form as the reviewed ItoHammerNail call: a TArray of a derived component class."
+    },
+    {
+      "module": "ItoMagnetCoopCapability.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Level, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoClockGate lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoCrane.as",
+      "name": "FindObject",
+      "source": "State.Crane = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_SnowGlobe_Crane_2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoCrane.as",
+      "name": "FindObject",
+      "source": "State.Pad = Cast<AMagnetBasePad>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_PerchAndBoostPlatform_2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoCrane.as",
+      "name": "FindObject",
+      "source": "State.Bell = Cast<ATownBell>(FindObject(nullptr, ItoMechanisms::PlacedPath(Town, \"TownBell_Crane\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoSaw.as",
+      "name": "FindObject",
+      "source": "State.Tree = Cast<ASnowGlobeForestSawTree>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_SnowGlobeForestSawTree_2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoStation.as",
+      "name": "FindObject",
+      "source": "return Slash >= 0 && FindObject(nullptr, Package + \".\" + Package.RightChop(Slash + 1)) != nullptr;",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoMechanisms lookups, on the world asset of a loaded sublevel; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoLog.as",
+      "name": "CreateSaveGameObject",
+      "source": "USaveGame Event = Gameplay::CreateSaveGameObject(UItoEventSave::StaticClass());",
+      "evidence": "engine:it_takes_one_011.log",
+      "why": "Unchanged since 9ce1d84 and session 011 wrote its itp_ event files."
+    },
+    {
+      "module": "ItoSolo.as",
+      "name": "IdentityName",
+      "source": "+ \", primary \" + IdentityName(Online::PrimaryIdentity) + \", stored companion \" + IdentityName(State.CompanionIdentity));",
+      "evidence": "engine:it_takes_one_025.log",
+      "why": "Unchanged since a build that ran: session 025 loaded this module. Online::PrimaryIdentity has no listed type."
+    },
+    {
+      "module": "ItoText.as",
+      "name": "Asset",
+      "source": "UFont GameFont = Asset(\"/Game/GUI/Fonts/Poppins.Poppins\");",
+      "evidence": "Cake/Environment/BreakableComponent.as:166",
+      "why": "Same asset-path form; Asset is not in Binds.Cache."
+    },
+    {
+      "module": "ItoText.as",
+      "name": "Asset",
+      "source": "UFont EngineFont = Asset(\"/Engine/EngineFonts/Roboto.Roboto\");",
+      "evidence": "Cake/Environment/BreakableComponent.as:166",
+      "why": "Same asset-path form; Asset is not in Binds.Cache."
+    },
+    {
+      "module": "ItoMechanisms.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, PlacedPath(Row.Level, Row.Mechanism)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the existing LevelActor lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoToolboxBoss.as",
+      "name": "AddUFunction",
+      "source": "Hammerable.OnHammered.AddUFunction(State, n\"ItoOnHammered\");",
+      "evidence": "Cake/LevelSpecific/Shed/NailMine/PlayerHammeredCapability.as:34",
+      "why": "The original binds a UHammerableComponent.OnHammered delegate to a capability method with the same FHammeredEventSignature."
+    },
+    {
+      "module": "GrindingInteractionRegion.as",
+      "name": "GetComponentsByClass",
+      "source": "GetOwner().GetComponentsByClass(Regions);",
+      "evidence": "Cake/Weapons/Hammer/HammerableStatics.as:243",
+      "why": "The original fills a TArray of a derived component class; the out-array form is generic and not in Binds.Cache."
+    },
+    {
+      "module": "GrindingInteractionRegion.as",
+      "name": "GetComponentsByClass",
+      "source": "PartnerOwner.GetComponentsByClass(Regions);",
+      "evidence": "Cake/Weapons/Hammer/HammerableStatics.as:243",
+      "why": "The same out-array form on an actor returned by the catalog."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "IsBound",
+      "source": "return Response != nullptr && (Response.OnMassAdded.IsBound() || Response.OnMassRemoved.IsBound());",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "IsBound",
+      "source": "return Response != nullptr && (Response.OnMassAdded.IsBound() || Response.OnMassRemoved.IsBound());",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "IsBound",
+      "source": "return Response.OnSapExploded.IsBound() || Response.OnSapExplodedProximity.IsBound();",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "IsBound",
+      "source": "return Response.OnSapExploded.IsBound() || Response.OnSapExplodedProximity.IsBound();",
+      "evidence": "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as:790",
+      "why": "IsBound on a script-declared event; the original calls it on OnPlantedPercentageChange, an `event void` declared the same way as the SapResponseComponent events."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "AddUFunction",
+      "source": "USapResponseComponent::Get(Actor).OnSapConsumed.AddUFunction(State, n\"ItoOnSapConsumed\");",
+      "evidence": "Cake/LevelSpecific/Tree/Boat/TreeWaterImpactManager.as:40",
+      "why": "The original binds OnSapConsumed to a method with the FOnSapConsumed signature (FSapAttachTarget, float), as ItoOnSapConsumed does."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "AddUFunction",
+      "source": "UMatchHitResponseComponent::Get(Actor).OnConsumed.AddUFunction(State, n\"ItoOnMatchConsumed\");",
+      "evidence": "Cake/LevelSpecific/Tree/Boat/TreeWaterImpactManager.as:41",
+      "why": "The original binds OnConsumed to a method with the FHitByMatchConsumed signature (AActor, UPrimitiveComponent, FHitResult), as ItoOnMatchConsumed does."
+    },
+    {
+      "module": "ItoFlight.as",
+      "name": "AddUFunction",
+      "source": "Hittable.OnHit.AddUFunction(this, n\"ItoOnFlakHit\");",
+      "evidence": "Cake/LevelSpecific/Tree/GliderSquirrel/GliderSquirrel.as:79",
+      "why": "The original binds the FlakHittable OnHit event to a method with the OnFlakHittableHit signature (AFlyingMachineFlakProjectile, UPrimitiveComponent), as ItoOnFlakHit does."
+    },
+    {
+      "module": "PushableClockBox.as",
+      "name": "RemovePlayerCapabilityRequest",
+      "source": "Capability::RemovePlayerCapabilityRequest(PushCapability.Get(), EHazeSelectPlayer::Cody);",
+      "evidence": "Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBox.as:80",
+      "why": "The original removes the same PushCapability.Get() request for May; the patch does it for Cody."
+    },
+    {
+      "module": "PushableClockBox.as",
+      "name": "AddPlayerCapabilityRequest",
+      "source": "Capability::AddPlayerCapabilityRequest(PushCapability.Get(), EHazeSelectPlayer::Cody);",
+      "evidence": "Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBox.as:71",
+      "why": "The original adds the same PushCapability.Get() request for May; the patch does it for Cody."
+    },
+    {
+      "module": "WindWalkDoublePullStartTrigger.as",
+      "name": "AddUFunction",
+      "source": "DoublePullComponent.OnEnterDoublePull.AddUFunction(this, n\"ItoOnEnterDoublePull\");",
+      "evidence": "Vino/DoublePull/DoublePullActor.as:52",
+      "why": "The original binds the same FOnEnterDoublePull of a UDoublePullComponent to a method taking AHazePlayerCharacter, as ItoOnEnterDoublePull does."
+    },
+    {
+      "module": "ItoSapMatch.as",
+      "name": "AddUFunction",
+      "source": "Response.OnNonStickyHit.AddUFunction(State, n\"ItoOnMatchHit\");",
+      "evidence": "Cake/LevelSpecific/Tree/Wasps/WaspCommon.as:49",
+      "why": "The original binds OnNonStickyHit to a method with the FHitByMatchNonSticky signature (AActor, UPrimitiveComponent, FHitResult), as ItoOnMatchHit does."
+    },
+    {
+      "module": "FlyingMachineFlakProjectile.as",
+      "name": "Broadcast",
+      "source": "Hittable.OnHit.Broadcast(this, HitComponent);",
+      "evidence": "Cake/FlyingMachine/FlyingMachineFlakProjectile.as:128",
+      "why": "Same call and argument types as the original line (OnFlakHittableHit: AFlyingMachineFlakProjectile, UPrimitiveComponent)."
+    },
+    {
+      "module": "FlyingBombExplodeCapability.as",
+      "name": "Broadcast",
+      "source": "ResponseComp.OnHitByFlingBomb.Broadcast(Bomb.ActorLocation, Bomb.LastHeldPlayer);",
+      "evidence": "Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombExplodeCapability.as:71",
+      "why": "Same call and argument types as the original line (FOnHitByFlyingBomb: FVector, AHazePlayerCharacter)."
+    },
+    {
+      "module": "MusicTechKnobs.as",
+      "name": "Broadcast",
+      "source": "RotationRateUpdate.Broadcast(ItoRates.X, ItoRates.Y);",
+      "evidence": "Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechKnobs.as:58",
+      "why": "The original broadcasts the same FMusicTechKnobsSignature (float LeftRotationRate, float RightRotationRate) with the two floats of an FVector2D; this passes the two floats of the companion's rates (FVector2D ItoRates)."
+    },
+    {
+      "module": "TwoSidedGroundPoundPlatform.as",
+      "name": "Broadcast",
+      "source": "OnGroundPounded.Broadcast();",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedGroundPoundPlatform.as:191",
+      "why": "The original GroundPounded broadcasts the same parameterless FTwoSidedGroundPoundPlatformEvent when a pound moves the platform; ItoMove repeats that exact call for the move the solo pound starts."
+    },
+    {
+      "module": "PlasmaBall.as",
+      "name": "AddUFunction",
+      "source": "ItoTrailButton.OnButtonPressed.AddUFunction(this, n\"ItoDropTrail\");",
+      "evidence": "Cake/LevelSpecific/Clockwork/Actors/ClockworkOneShotButton.as:16",
+      "why": "The original binds the same parameterless FButtonPressed delegate of an AOneShotButton to a method of an actor; ItoDropTrail takes no parameters."
+    },
+    {
+      "module": "TractorBeamTerminal.as",
+      "name": "Broadcast",
+      "source": "OnTractorBeamDeactivated.Broadcast();",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as:239",
+      "why": "The original DeactivateTractorBeam broadcasts the same parameterless FOnTractorBeamDeactivated when the beam switches off; ItoStopAuto repeats that exact call when the beam that operated itself lets go."
+    },
+    {
+      "module": "TractorBeamTerminal.as",
+      "name": "Broadcast",
+      "source": "OnTractorBeamActivated.Broadcast();",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as:231",
+      "why": "The original ActivateTractorBeam broadcasts the same parameterless FOnTractorBeamActivated; ItoStartAuto repeats that exact call."
+    },
+    {
+      "module": "ItoSnowCannon.as",
+      "name": "FindObject",
+      "source": "State.Cannon = Cast<ASnowCannonActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_SnowCannon9\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoSnowCannon.as",
+      "name": "FindObject",
+      "source": "State.StartPad = Cast<AMagnetBasePad>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_PerchAndBoostPlatform5\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoSnowCannon.as",
+      "name": "FindObject",
+      "source": "State.Bell = Cast<ATownBell>(FindObject(nullptr, ItoMechanisms::PlacedPath(ItoCrane::Town, \"TownBell_IceWall\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoBigWheel.as",
+      "name": "FindObject",
+      "source": "State.Wheel = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_SnowGlobe_BigWheel_Wheel_Red\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoBigWheel.as",
+      "name": "FindObject",
+      "source": "State.LowerLever = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_SnowGlobe_BigWheel_Lever2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoBigWheel.as",
+      "name": "FindObject",
+      "source": "State.UpperLever = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_SnowGlobe_BigWheel_Lever_5\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoBigWheel.as",
+      "name": "FindObject",
+      "source": "State.BluePad = Cast<AMagnetBasePad>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_PerchAndBoostPlatform10\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoBigWheel.as",
+      "name": "FindObject",
+      "source": "State.RedPad = Cast<AMagnetBasePad>(FindObject(nullptr, ItoMechanisms::PlacedPath(Package, \"BP_PerchAndBoostPlatform11\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoSecondHand.as",
+      "name": "FindObject",
+      "source": "State.Bridge = Cast<AGyroBridge>(FindObject(nullptr, ItoMechanisms::PlacedPath(CoreLevel, \"BP_SnowGlobe_GyroBridge_2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoSecondHand.as",
+      "name": "FindObject",
+      "source": "State.Button = Cast<AGroundPoundButton>(FindObject(nullptr, ItoMechanisms::PlacedPath(CoreLevel, \"GroundPoundButton_1\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoRailHooks.as",
+      "name": "FindObject",
+      "source": "AActor First = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Cave, \"BP_SwingPulley3\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoRailHooks.as",
+      "name": "FindObject",
+      "source": "AActor Second = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Cave, \"BP_SwingPulley_2\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoWallClimbCapability.as",
+      "name": "ApplySettings",
+      "source": "Character.ApplySettings(ItoShaftSlideSettings, this);",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/ChangeSize/CharacterSmallSizeCapability.as:257",
+      "why": "Same form as the reviewed ItoCraneCapability call: a UWallSlideDynamicSettings asset and the capability as instigator."
+    },
+    {
+      "module": "ItoMovingWallsCapability.as",
+      "name": "ApplySettings",
+      "source": "May.ApplySettings(ItoMovingWallSlideSettings, this);",
+      "evidence": "Cake/LevelSpecific/PlayRoom/SpaceStation/ChangeSize/CharacterSmallSizeCapability.as:257",
+      "why": "Same form as the reviewed ItoWallClimbCapability call: a UWallSlideDynamicSettings asset and the capability as instigator."
+    },
+    {
+      "module": "ItoPassage.as",
+      "name": "FindObject",
+      "source": "return Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Forest, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoPassage.as",
+      "name": "GetComponentsByClass",
+      "source": "Mechanism.GetComponentsByClass(Leaves);",
+      "evidence": "Cake/Environment/Breakable.as:25",
+      "why": "Same out-array form as the reviewed ItoHammerNail call: a TArray of a derived component class."
+    },
+    {
+      "module": "ItoIceMeet.as",
+      "name": "FindObject",
+      "source": "State.CaveGoal = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Cave, GoalName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoIceMeet.as",
+      "name": "FindObject",
+      "source": "State.SummitGoal = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Climb, EndName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoWindWalk.as",
+      "name": "FindObject",
+      "source": "State.Goal = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Climb, StartName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoIceRun.as",
+      "name": "FindObject",
+      "source": "State.Volume = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Slope, VolumeName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoIceRun.as",
+      "name": "FindObject",
+      "source": "State.Landing = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Slope, LandingName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoIceRun.as",
+      "name": "FindObject",
+      "source": "State.CaveSlope = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Cave, \"PP_Checkpoint_2_CaveSkating\")));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoMechanisms.as",
+      "name": "FindObject",
+      "source": "AActor Anchor = Cast<AActor>(FindObject(nullptr, PlacedPath(Level, ActorName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoSwingAssist lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoGardenPlant.as",
+      "name": "FindObject",
+      "source": "AWateringPlantActor Flower = Cast<AWateringPlantActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(Patch, GateFlower)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoWindWalk lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "ItoLeafWalkCapability.as",
+      "name": "FindObject",
+      "source": "AActor Flower = Cast<AActor>(FindObject(nullptr, ItoMechanisms::PlacedPath(ItoGardenPlant::Patch, HookName)));",
+      "evidence": "Vino/MinigameScore/MinigameCharacter.as:157",
+      "why": "Same (nullptr, path) form as the reviewed ItoWindWalk lookup; FindObject is not in Binds.Cache."
+    },
+    {
+      "module": "MoleChaseManager.as",
+      "name": "SetHorizontalAirSpeed",
+      "source": "UMovementSettings::SetHorizontalAirSpeed(Companion, Speed, this);",
+      "evidence": "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as:485",
+      "why": "The original line of the same class passes a player, a number and this; the patch calls it for the companion."
+    }
+  ]
+}

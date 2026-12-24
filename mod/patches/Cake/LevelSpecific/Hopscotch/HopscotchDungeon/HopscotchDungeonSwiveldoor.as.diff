@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonSwiveldoor.as
++++ b/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonSwiveldoor.as
+@@ -2,6 +2,7 @@
+ import Vino.Interactions.DoubleInteractComponent;
+ import void SetNewSwivelDoor(AHazePlayerCharacter, AHopscotchDungeonSwivelDoor) from "Cake.LevelSpecific.Hopscotch.HopscotchDungeon.HopscotchDungeonSwiverDoorComponent";
+ import Peanuts.AutoMove.CharacterAutoMoveComponent;
++import ItTakesOne.ItoCoop;
+ 
+ event void FDoorRotationEvent();
+ 
+@@ -194,9 +195,21 @@
+ 	UFUNCTION()
+ 	void OnInteracted(UInteractionComponent Component, AHazePlayerCharacter Player)
+ 	{
++		ItoSeatCompanion(Player);
+ 		DoubleInteractComp.StartInteracting(Player);
+ 		Component.Disable(n"PlayerInteracted");
+ 		SetNewSwivelDoor(Player, this);
++	}
++
++	// The door turns only with both on it; the companion takes its placement through OnInteracted before the human's start,
++	// so it is attached and carried through like a second player instead of being left behind.
++	void ItoSeatCompanion(AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "SwivelDoor", "the companion takes its side of the door");
++		if (Companion == nullptr || DoubleInteractComp.IsPlayerInteracting(Companion) || DoubleInteractComp.IsPlayerInteracting(Player))
++			return;
++		OnInteracted(Companion.IsCody() ? CodyInteraction : MayInteraction, Companion);
++		ItoCoop::EnterSeat(Companion, this, "swivel door", true);
+ 	}
+ 
+ 	UFUNCTION()

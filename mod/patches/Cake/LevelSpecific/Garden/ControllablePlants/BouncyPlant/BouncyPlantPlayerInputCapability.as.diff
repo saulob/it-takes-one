@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlantPlayerInputCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlantPlayerInputCapability.as
+@@ -2,6 +2,8 @@
+ import Vino.Camera.Components.CameraUserComponent;
+ import Vino.Tutorial.TutorialStatics;
+ import Cake.LevelSpecific.Garden.ControllablePlants.BouncyPlant.BouncyPlant;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenForms;
+ 
+ class UBouncyPlantPlayerInputCapability : UHazeCapability
+ {
+@@ -113,5 +115,8 @@
+ 		}
+ 
+ 		CurrentBouncyPlant.UpdatePlayerInput(PlayerInput, FireRate);
++		float ItoFire = 0.f;
++		if (ItoSolo::IsCompanion(Player) && ItoGardenForms::DriveBounce(Player, CurrentBouncyPlant, ItoFire))
++			CurrentBouncyPlant.UpdatePlayerInput(FVector2D::ZeroVector, ItoFire);
+ 	}
+ }

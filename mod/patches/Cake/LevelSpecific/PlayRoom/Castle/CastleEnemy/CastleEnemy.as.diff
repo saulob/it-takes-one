@@ -1,0 +1,33 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemy.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemy.as
+@@ -11,6 +11,8 @@
+ import void UnregisterEnemy(ACastleEnemy) from "Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.CastleEnemyList";
+ import const TArray<ACastleEnemy>& GetAllCastleEnemies() from "Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.CastleEnemyList";
+ import bool IsPlayerHiddenFromEnemies(AHazePlayerCharacter) from "Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.CastleComponent";
++import ItTakesOne.ItoDamage;
++import ItTakesOne.ItoCastleDoors;
+ 
+ const float LINE_OF_SIGHT_RECALC_INTERVAL = 1.f;
+ 
+@@ -496,6 +498,7 @@
+         if (bKilled)
+             return;
+         bKilled = true;
++		ItoCastleDoors::NoteKilled(this);
+ 		KillDirection = OverrideKillDirection;
+         OnKilled.Broadcast(this, bKilledByDamage);
+ 		UnregisterEnemy(this);
+@@ -532,10 +535,13 @@
+ 			return false;
+ 		if (bUnhittable)
+ 			return false;
++		ItoCastleDoors::NoteHit(this, Event.DamageSource);
+ 
+         PreviousDamageEvent = Event;
+ 		if (bInvulnerable)
+ 			PreviousDamageEvent.DamageDealt = 0;
++		if (PreviousDamageEvent.DamageType != ECastleEnemyDamageType::Mirror)
++			PreviousDamageEvent.DamageDealt = FMath::RoundToInt(ItoDamage::Scale(float(PreviousDamageEvent.DamageDealt), this, float(Health), "CastleEnemy"));
+ 
+         // If no specific damage direction was passed, calculate an approximation
+         PreviousDamageEvent.DamageDirection = ComputeDamageDirection(PreviousDamageEvent.DamageDirection, Event.DamageLocation);

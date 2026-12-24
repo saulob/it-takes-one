@@ -1,0 +1,71 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeSwingCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeSwingCapability.as
+@@ -1,6 +1,9 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.Trapeze.TrapezeActor;
+ import Peanuts.Network.MeshPhysicsReplicationComponent;
+ import Vino.Pickups.PickupActor;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
+ 
+ // Handle player-positioning in swing in a different capability;
+ // TrapezeSwingPostPhysicsCapability takes care of this
+@@ -67,6 +70,7 @@
+ 		// Get player's system input's magnitude
+ 		if(HasControl())
+ 			SwingForceMagnitudeSyncComponent.Value = GetNormalCameraTrapezeInput();
++		ItoCompanionSwing();
+ 
+ 		// Request locomotion
+ 		TrapezeComponent.RequestTrapezeLocomotion(Trapeze.AnimationDataComponent, GetBlendSpaceValue());
+@@ -119,6 +123,9 @@
+ 		if(Trapeze.bTrapezeSectionCleared && Trapeze.GetAbsoluteAmplitude() < 10.f)
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 
++		if (ItoHumanLeftTrapezes())
++			return EHazeNetworkDeactivation::DeactivateFromControl;
++
+ 		return EHazeNetworkDeactivation::DontDeactivate;
+ 	}
+ 
+@@ -140,6 +147,40 @@
+ 		}
+ 	}
+ 
++	// The companion has no stick. Following the mirror of the human's trapeze, both swing toward each other together so a
++	// throw meets the catcher's hands; pumping along its own travel, it reaches the dispenser range or its platform's marble.
++	void ItoCompanionSwing()
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || Trapeze == nullptr || Trapeze.OtherTrapeze == nullptr || !ItoSolo::ShouldAdapt(Trapeze, "TrapezeRelay"))
++			return;
++		FVector Axis = Trapeze.OtherTrapeze.ActorLocation - Trapeze.ActorLocation;
++		Axis = Axis.GetSafeNormal();
++		const float Facing = PlayerOwner.ActorForwardVector.DotProduct(Axis) < 0.f ? -1.f : 1.f;
++		const FVector Offset = Trapeze.SwingMesh.WorldLocation - Trapeze.ActorLocation;
++		const float Disp = Offset.DotProduct(Axis);
++		const float Vel = Trapeze.SwingMesh.ComponentVelocity.DotProduct(Axis);
++		ATrapezeActor Human = Trapeze.OtherTrapeze;
++		if (!ItoCircus::MirrorSwing(Trapeze.bIsCatchingEnd, TrapezeComponent.PlayerHasMarble(), Human.PlayerOnSwing == PlayerOwner.OtherPlayer))
++		{
++			SwingForceMagnitudeSyncComponent.Value = ItoCircus::PumpInput(Vel) * Facing;
++			return;
++		}
++		FVector HumanAxis = Trapeze.ActorLocation - Human.ActorLocation;
++		HumanAxis = HumanAxis.GetSafeNormal();
++		const FVector HumanOffset = Human.SwingMesh.WorldLocation - Human.ActorLocation;
++		const float HumanDisp = HumanOffset.DotProduct(HumanAxis);
++		const float HumanVel = Human.SwingMesh.ComponentVelocity.DotProduct(HumanAxis);
++		SwingForceMagnitudeSyncComponent.Value = ItoCircus::SwingInput(Disp, Vel, HumanDisp, HumanVel) * Facing;
++	}
++
++	// A companion gets off when the human is on neither trapeze any more, instead of hanging there alone.
++	bool ItoHumanLeftTrapezes() const
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || !ItoSolo::ShouldAdapt(Trapeze, "TrapezeRelay"))
++			return false;
++		return !PlayerOwner.OtherPlayer.IsAnyCapabilityActive(TrapezeTags::Trapeze);
++	}
++
+ 	float GetBlendSpaceValue()
+ 	{
+ 		if(TrapezeComponent.ShouldReachForMarble(Trapeze.Marble, Trapeze.bIsCatchingEnd))

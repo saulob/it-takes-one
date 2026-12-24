@@ -1,0 +1,68 @@
+--- a/Cake/LevelSpecific/Music/Smooch/SmoochHoldCapability.as
++++ b/Cake/LevelSpecific/Music/Smooch/SmoochHoldCapability.as
+@@ -1,5 +1,10 @@
+ import Cake.LevelSpecific.Music.Smooch.Smooch;
+ import Cake.LevelSpecific.Music.Smooch.SmoochNames;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoAttic;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ class USmoochHoldCapability : UHazeCapability
+ {
+@@ -21,7 +26,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkActivation ShouldActivate() const
+ 	{
+-		if (!IsActioning(ActionNames::InteractionTrigger))
++		if ((!IsActioning(ActionNames::InteractionTrigger) || ItoSolo::IsCompanion(Player)) && !bItoHumanHolds)
+ 	        return EHazeNetworkActivation::DontActivate;
+ 
+ 		if (HoldTime < 0.3f)
+@@ -33,7 +38,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkDeactivation ShouldDeactivate() const
+ 	{
+-		if (!IsActioning(ActionNames::InteractionTrigger))
++		if ((!IsActioning(ActionNames::InteractionTrigger) || ItoSolo::IsCompanion(Player)) && !bItoHumanHolds)
+ 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 
+ 		return EHazeNetworkDeactivation::DontDeactivate;
+@@ -58,9 +63,35 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void PreTick(float DeltaTime)
+ 	{
+-		if (IsActioning(ActionNames::InteractionTrigger))
++		if (ItoSolo::IsCompanion(Player) || bItoHumanHolds)
++			ItoUpdateHumanHolds();
++		if ((IsActioning(ActionNames::InteractionTrigger) && !ItoSolo::IsCompanion(Player)) || bItoHumanHolds)
+ 			HoldTime += DeltaTime;
+ 		else
+ 			HoldTime = 0.f;
++		ItoAttic::NoteDuet(Player, HoldTime > 0.f, SmoochComp.bIsHolding, SmoochComp.bHasFinished, SmoochComp.Progress, DeltaTime);
++	}
++
++	bool bItoHumanHolds = false;
++
++	// Solo: the companion holds while the human holds, so the original "both players holding" checks see two players.
++	void ItoUpdateHumanHolds()
++	{
++		AHazePlayerCharacter Human = Player.OtherPlayer;
++		bool bHumanHolds = false;
++		if (ItoSolo::IsCompanion(Player) && Human != nullptr)
++		{
++			USmoochUserComponent HumanComp = USmoochUserComponent::Get(Human);
++			bHumanHolds = HumanComp != nullptr && HumanComp.bIsHolding;
++		}
++		if (bHumanHolds && !bItoHumanHolds)
++		{
++			// Any other companion task may still be open here and must not block the kiss.
++			if (!ItoCoop::Simplifies(Owner, "SmoochHold"))
++				return;
++			ItoAssist::ReportMechanism(Owner, "SmoochHold", "SmoochHold", "both players hold; the companion holds while the human holds");
++			ItoLog::Info("Smooch", "companion holds with the human");
++		}
++		bItoHumanHolds = bHumanHolds;
+ 	}
+ }

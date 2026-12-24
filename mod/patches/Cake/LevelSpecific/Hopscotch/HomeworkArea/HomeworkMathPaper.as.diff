@@ -1,0 +1,180 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkMathPaper.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkMathPaper.as
+@@ -1,4 +1,8 @@
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkChallengeMath;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoHopscotch;
+ 
+ UCLASS(Abstract, HideCategories = "Cooking Replication Input Actor Capability LOD")
+ class AHomeworkMathPaper : AHazeActor
+@@ -122,6 +126,7 @@
+ 		if (HomeworkChallengeMath.bTimerIsActive)
+ 		{
+ 			CheckIfBoxesOverlapping();
++			ItoGuideCompanion(DeltaTime);
+ 			
+ 			SetRing01Location();
+ 			SetRing02Location();
+@@ -256,4 +261,158 @@
+ 	{
+ 
+ 	}
+-}
+\ No newline at end of file
++
++	int ItoQuestion = -1;
++	int ItoStaleBox = -1;
++	int ItoCandidate = -1;
++	int ItoPicked = -1;
++	float ItoDwell = 0.f;
++	float ItoOffBoxes = 0.f;
++	FString ItoNoted = "";
++
++	// Solo: the human chooses a number by standing on it; the companion then walks to the box that completes the sum and the
++	// original loop counts both players by where they really stand. A box the human already stood on when the question began
++	// is not a choice until the human has left it and come back.
++	void ItoGuideCompanion(float DeltaTime)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "HomeworkMath");
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr || !ItoCoop::IsAvailable(Companion))
++			return;
++		int HumanBox = -1;
++		bool bCompanionOnBox = false;
++		for (int i = 0; i < BoxArray.Num(); i++)
++		{
++			if (BoxArray[i].IsOverlappingActor(Human))
++				HumanBox = i;
++			if (BoxArray[i].IsOverlappingActor(Companion))
++				bCompanionOnBox = true;
++		}
++		const int Question = int(HomeworkChallengeMath.CurrentMathChallenge) * 100 + HomeworkChallengeMath.Answer;
++		if (Question != ItoQuestion)
++		{
++			ItoQuestion = Question;
++			ItoStaleBox = HumanBox;
++			ItoCandidate = -1;
++			ItoPicked = -1;
++			ItoDwell = 0.f;
++			ItoOffBoxes = 0.f;
++			ItoNoted = "";
++			if (HumanBox >= 0)
++				ItoLog::Info("Hopscotch", "Math desk: question " + (int(HomeworkChallengeMath.CurrentMathChallenge) + 1) + " of 3 starts with the human on "
++					+ (HumanBox + 1) + "; a new choice means leaving it and coming back");
++		}
++		ItoStaleBox = ItoHopscotch::MathStale(HumanBox, ItoStaleBox);
++		const int Pick = ItoHopscotch::MathPick(HumanBox, ItoStaleBox);
++		if (Pick != ItoCandidate)
++		{
++			ItoCandidate = Pick;
++			ItoDwell = 0.f;
++		}
++		else
++			ItoDwell += DeltaTime;
++		if (Pick >= 0)
++			ItoOffBoxes = 0.f;
++		else
++			ItoOffBoxes += DeltaTime;
++		if (Pick >= 0 && ItoPicked != Pick && ItoHopscotch::MathPickSettled(ItoDwell))
++		{
++			ItoPicked = Pick;
++			ItoCoop::CompanionPartFor(this, Human, "HomeworkMath", "the companion stands on the box that completes the sum");
++		}
++		else if (Pick < 0 && ItoPicked >= 0 && ItoHopscotch::MathPickLapsed(ItoOffBoxes))
++			ItoPicked = -1;
++		const int Picked = ItoPicked + 1;
++		const int Needed = ItoHopscotch::MathComplement(HomeworkChallengeMath.Answer, Picked);
++		FVector Target;
++		FString Where = "";
++		bool bWalk = false;
++		if (Needed > 0)
++		{
++			Target = BoxArray[Needed - 1].WorldLocation;
++			Where = "box " + Needed;
++			bWalk = true;
++		}
++		else if (bCompanionOnBox && ItoParkSpot(Human, Target))
++		{
++			Where = "a free spot beside the numbers";
++			bWalk = true;
++		}
++		bool bThere = !bWalk;
++		if (bWalk)
++		{
++			float Reach = ItoHopscotch::ParkReach;
++			if (Needed > 0)
++				Reach = ItoHopscotch::BoxReach;
++			bThere = ItoHopscotch::WalkCompanion("math " + Where, "walk to " + Where, Target, Reach);
++		}
++		bool bStanding = false;
++		if (Needed > 0)
++			bStanding = bThere && BoxArray[Needed - 1].IsOverlappingActor(Companion);
++		const EItoMathStage Stage = ItoHopscotch::MathStage(Picked, Needed, bStanding);
++		HomeworkChallengeMath.ItoPicked = Picked;
++		HomeworkChallengeMath.ItoNeeded = Needed;
++		HomeworkChallengeMath.ItoStage = Stage;
++		ItoLogStage(Companion, Stage, Picked, Needed);
++	}
++
++	void ItoLogStage(AHazePlayerCharacter Companion, EItoMathStage Stage, int Picked, int Needed)
++	{
++		const FString Sum = "question " + (int(HomeworkChallengeMath.CurrentMathChallenge) + 1) + " of 3, sum " + HomeworkChallengeMath.Answer;
++		FString Line = "";
++		if (Stage == EItoMathStage::Walking)
++			Line = "the human chose " + Picked + " (" + Sum + "); complement " + Needed + "; companion " + ItoLog::PlayerName(Companion) + " walks to box " + Needed;
++		else if (Stage == EItoMathStage::Standing)
++			Line = "companion " + ItoLog::PlayerName(Companion) + " stands on box " + Needed + " (" + Picked + " + " + Needed + " = " + HomeworkChallengeMath.Answer
++				+ "); the original check confirms the sum";
++		else if (Stage == EItoMathStage::NoBox)
++			Line = "the human chose " + Picked + " (" + Sum + "); no other box completes it";
++		if (!Line.IsEmpty() && ItoHopscotch::DeskChanged(ItoNoted, Line))
++			ItoLog::Info("Hopscotch", "Math desk: " + Line);
++	}
++
++	// A spot beside the numbers, on the desk, where the companion neither stands on a box nor crowds the human.
++	bool ItoParkSpot(AHazePlayerCharacter Human, FVector& OutSpot)
++	{
++		float MinX = 0.f;
++		float MaxX = 0.f;
++		float MinY = 0.f;
++		float MaxY = 0.f;
++		for (UBoxComponent Box : BoxArray)
++		{
++			const FVector Centre = Box.RelativeLocation;
++			const FVector Extent = Box.BoxExtent;
++			MinX = FMath::Min(MinX, Centre.X - Extent.X);
++			MaxX = FMath::Max(MaxX, Centre.X + Extent.X);
++			MinY = FMath::Min(MinY, Centre.Y - Extent.Y);
++			MaxY = FMath::Max(MaxY, Centre.Y + Extent.Y);
++		}
++		const FVector Origin = ActorLocation;
++		TArray<FVector> Candidates;
++		Candidates.Add(ActorLocation + ActorRightVector * (MaxY + 150.f));
++		Candidates.Add(ActorLocation + ActorRightVector * (MinY - 150.f));
++		Candidates.Add(ActorLocation + ActorForwardVector * (MaxX + 150.f));
++		Candidates.Add(ActorLocation + ActorForwardVector * (MinX - 150.f));
++		TArray<AActor> Ignore;
++		Ignore.Add(Human);
++		Ignore.Add(Human.OtherPlayer);
++		float BestDistance = -1.f;
++		bool bFound = false;
++		for (FVector Candidate : Candidates)
++		{
++			FHitResult Floor;
++			System::LineTraceSingle(Candidate + FVector(0.f, 0.f, 200.f), Candidate - FVector(0.f, 0.f, 300.f), ETraceTypeQuery::Visibility, false, Ignore,
++				EDrawDebugTrace::None, Floor, true);
++			if (!Floor.bBlockingHit || FMath::Abs(Floor.ImpactPoint.Z - Origin.Z) > 120.f)
++				continue;
++			const float Away = Floor.ImpactPoint.Distance(Human.ActorLocation);
++			if (Away > BestDistance)
++			{
++				BestDistance = Away;
++				OutSpot = Floor.ImpactPoint;
++				bFound = true;
++			}
++		}
++		return bFound;
++	}
++}

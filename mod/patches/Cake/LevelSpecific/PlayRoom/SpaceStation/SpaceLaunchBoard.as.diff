@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceLaunchBoard.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceLaunchBoard.as
+@@ -5,6 +5,7 @@
+ import Peanuts.Audio.AudioStatics;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
+ import Peanuts.Triggers.SquishTriggerBox;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class ASpaceLaunchBoard : AHazeActor
+@@ -145,7 +146,23 @@
+             Player.SetCapabilityAttributeObject(n"SpaceLaunchBoard", this);
+             Player.SetCapabilityActionState(n"LaunchBoardImpact", EHazeActionState::Active);;
+         }
+-    }
++		ItoLaunchHuman(Player);
++    }
++
++	// One player waits on the launch side for the other's large ground pound; in solo the human's pound there stands in
++	// for the partner's, through the board's own impact path and its large-impact force.
++	void ItoLaunchHuman(AHazePlayerCharacter Player)
++	{
++		if (bRotating || !Player.HasControl())
++			return;
++		TArray<AActor> Waiting;
++		LaunchTrigger.GetOverlappingActors(Waiting, AHazePlayerCharacter::StaticClass());
++		if (!Waiting.Contains(Player))
++			return;
++		if (ItoCoop::CompanionPartFor(this, Player, "SpaceLaunchBoard", "the companion's large ground pound launches the human") == nullptr)
++			return;
++		TriggerImpact(nullptr);
++	}
+ 
+ 	UFUNCTION(NetFunction)
+     void TriggerImpact(AHazePlayerCharacter Player)

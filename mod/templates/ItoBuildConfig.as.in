@@ -1,0 +1,45 @@
+const FConsoleVariable CVar_ItoSolo("ItTakesOne.Solo", {{SOLO}}, "0=off, 1=solo in local sessions, 2=force solo with the lobby owner as the human");
+const FConsoleVariable CVar_ItoScope("ItTakesOne.Scope", {{SCOPE}}, "0=adapt The Shed only, 1=adapt every level");
+const FConsoleVariable CVar_ItoPreferredCharacter("ItTakesOne.PreferredCharacter", {{PREFERRED}}, "0=none, 1=May, 2=Cody");
+const FConsoleVariable CVar_ItoCompanionFollow("ItTakesOne.CompanionFollow", {{FOLLOW}}, "0=off, otherwise the distance at which the companion is brought back");
+const FConsoleVariable CVar_ItoInfiniteJump("ItTakesOne.InfiniteJump", {{INFINITE_JUMP}}, "0=off, 1=each new jump press in the air gives the solo human one more air jump");
+const FConsoleVariable CVar_ItoJumpHeight("ItTakesOne.JumpHeight", {{JUMP_HEIGHT}}, "1-5: jump height multiplier of the solo human");
+const FConsoleVariable CVar_ItoAirDash("ItTakesOne.AirDash", {{AIR_DASH}}, "1-4: air dash speed multiplier of the solo human");
+const FConsoleVariable CVar_ItoMoveSpeed("ItTakesOne.MoveSpeed", {{MOVE_SPEED}}, "100, 150, 200 or 300: movement speed of the solo human in percent");
+const FConsoleVariable CVar_ItoNoclip("ItTakesOne.Noclip", 0, "0=off, 1=the solo human walks through walls on the floor with gravity and movement unchanged (always off at start)");
+const FConsoleVariable CVar_ItoInfiniteSpinnerFlight("ItTakesOne.InfiniteSpinnerFlight", 0, "0=off, 1=the solo human's fidget spinner flight holds its altitude, jump climbs and crouch descends (always off at start)");
+const FConsoleVariable CVar_ItoDisableMoleDetection("ItTakesOne.DisableMoleDetection", 0, "0=off, 1=the solo human makes no noise in the Garden mole tunnels (always off at start)");
+const FConsoleVariable CVar_ItoNoSpellCooldown("ItTakesOne.NoSpellCooldown", 0, "0=off, 1=the solo human's Dungeon Crawler abilities have no cooldown (always off at start)");
+const FConsoleVariable CVar_ItoFastUltimateRecharge("ItTakesOne.FastUltimateRecharge", 0, "0=off, 1=the solo human's Dungeon Crawler ultimate recharges in about one second after use (always off at start)");
+const FConsoleVariable CVar_ItoInfiniteHealth("ItTakesOne.InfiniteHealth", {{INFINITE_HEALTH}}, "0=off, 1=the solo human takes no damage");
+const FConsoleVariable CVar_ItoDevAutomation("ItTakesOne.DevAutomation", 0, "Development and diagnostics only: 1 makes the two variables below count; otherwise the companion's automation is always on");
+const FConsoleVariable CVar_ItoAutoCompanion("ItTakesOne.AutoCompanion", 1, "With DevAutomation 1: 0=the companion only follows and obeys, 1=it also starts co-op tasks");
+const FConsoleVariable CVar_ItoSmartFollow("ItTakesOne.SmartFollow", 1, "With DevAutomation 1: 0=recall and regroup only, 1=the companion walks and jumps along the human's path");
+const FConsoleVariable CVar_ItoDamageMultiplier("ItTakesOne.DamageMultiplier", {{DAMAGE_MULTIPLIER}}, "1, 2, 3, 5, 10, 20, 50 or 100: damage the solo players deal to enemies, applied once per hit");
+const FConsoleVariable CVar_ItoDebugHud("ItTakesOne.DebugHud", {{DEBUG_HUD}}, "0=off, 1=the debug overlay shows the puzzle, task and report context (development; F5 reports show it regardless)");
+const FConsoleVariable CVar_ItoSession("ItTakesOne.Session", 0, "Set by the menu when the solo companion joined the lobby");
+const FConsoleVariable CVar_ItoCompanionSlot("ItTakesOne.CompanionSlot", -1, "Set by the menu: lobby slot of the solo companion identity");
+const FConsoleVariable CVar_ItoCutsceneSkip("ItTakesOne.CutsceneSkip", {{CUTSCENE_SKIP}}, "0=both players must confirm, 1=the solo human confirms for both");
+const FConsoleVariable CVar_ItoCoopBypassHold("ItTakesOne.CoopBypassHold", 3, "0=off, otherwise seconds that Find Other Player and Crouch are held together to ask for the cooperative puzzle bypass");
+const FConsoleVariable CVar_ItoSwitchCharacter("ItTakesOne.SwitchCharacter", 1, "0=off, 1=the View button switches the controller between Cody and May in a solo session");
+const FConsoleVariable CVar_ItoRemoteControl("ItTakesOne.RemoteControl", 1, "0=off, 1=the D-pad steers the mechanism the companion operates");
+const FConsoleVariable CVar_ItoCompanionCommandKey("ItTakesOne.CompanionCommandKey", 1, "0=off, 1=LB, 2=RB, 3=left stick click: tap returns the companion's task to automatic, hold 1 s releases what it holds");
+const FConsoleVariable CVar_ItoVerbose("ItTakesOne.Verbose", {{VERBOSE}});
+
+namespace ItoBuildConfig
+{
+	FString ModVersion()
+	{
+		return "{{MOD_VERSION}}";
+	}
+
+	FString GameProfile()
+	{
+		return "{{PROFILE}}";
+	}
+
+	FString ScriptOrigin()
+	{
+		return "source";
+	}
+}

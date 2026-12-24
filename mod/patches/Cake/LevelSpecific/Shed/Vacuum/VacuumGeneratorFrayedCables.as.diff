@@ -1,0 +1,34 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCables.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCables.as
+@@ -1,4 +1,6 @@
+ import Vino.Interactions.ThreeShotInteraction;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FFrayedCableEvent(AHazePlayerCharacter Player);
+ 
+@@ -77,6 +79,14 @@
+ 
+ 	void ElectricChargePassedThrough()
+ 	{
++		if (ActivePlayer == nullptr && ItoSolo::ShouldAdapt(this, "FrayedCableBridge"))
++		{
++			ElectrifiedPlayer = nullptr;
++			DisableInteraction(n"Electrified");
++			ItoLog::Info("Adaptation", "charge carried across the unheld " + ItoLog::Describe(this));
++			return;
++		}
++
+ 		ElectrifiedPlayer = ActivePlayer;
+ 
+ 		DisableInteraction(n"Electrified");
+@@ -114,6 +124,9 @@
+ 	void ReleaseElectrifiedPlayer()
+ 	{
+ 		EnableInteraction(n"Electrified");
++		if (ElectrifiedPlayer == nullptr)
++			return;
++
+ 		ElectrifiedPlayer.StopAnimation();
+ 		ElectrifiedPlayer.StopAllCameraShakes();
+ 		ElectrifiedPlayer.StopForceFeedback(ElectrifiedPassiveRumble, n"ElectrifiedPassive");

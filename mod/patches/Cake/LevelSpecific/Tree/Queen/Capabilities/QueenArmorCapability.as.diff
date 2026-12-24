@@ -1,0 +1,23 @@
+--- a/Cake/LevelSpecific/Tree/Queen/Capabilities/QueenArmorCapability.as
++++ b/Cake/LevelSpecific/Tree/Queen/Capabilities/QueenArmorCapability.as
+@@ -1,6 +1,7 @@
+ import Cake.LevelSpecific.Tree.Queen.Capabilities.QueenBaseCapability;
+ import Cake.LevelSpecific.Tree.Queen.QueenArmorComponentHandler;
+ import Peanuts.DamageFlash.DamageFlashStatics;
++import ItTakesOne.ItoDamage;
+ 
+ class UQueenArmorCapability : UQueenBaseCapability 
+ {
+@@ -89,7 +90,11 @@
+ 			{
+ 				if (!Component.IgnoreDamage)
+ 				{
+-					NetHandleArmorDamageTaken(HitLocation, HitComponent, HitSocket, DamageTaken, Component);
++					const float ScaledDamage = ItoDamage::Scale(DamageTaken, Queen, Component.HP, "Queen armor " + Component.GetName());
++					if (ScaledDamage == DamageTaken)
++						NetHandleArmorDamageTaken(HitLocation, HitComponent, HitSocket, DamageTaken, Component);
++					else
++						NetHandleArmorDamageTaken(HitLocation, HitComponent, HitSocket, ScaledDamage, Component);
+ 				}
+ 				
+ 				return;

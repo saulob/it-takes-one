@@ -1,0 +1,92 @@
+--- a/Vino/MinigameScore/MinigameComp.as
++++ b/Vino/MinigameScore/MinigameComp.as
+@@ -9,6 +9,9 @@
+ import Vino.MinigameScore.PlayerMinigameComponent;
+ import Vino.Interactions.DoubleInteractComponent;
+ import Peanuts.Foghorn.FoghornStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoMinigames;
++import ItTakesOne.ItoLog;
+ 
+ const FConsoleVariable CVar_DebugDesyncMinigameData("Haze.DebugDesyncMinigameData", 0);
+ 
+@@ -405,6 +408,11 @@
+ 	void BeginPlay()
+ 	{
+ 		Capability::AddPlayerCapabilitySheetRequest(MinigameReactionCapabilitySheet);
++		if (ItoSolo::IsSessionActive())
++		{
++			ItoMinigames::Register(this);
++			ItoMinigames::RegisterAreas(this, EnterMinigameAreaVolumes);
++		}
+ 		
+ 		PlayerMinigameComps[0] = UPlayerMinigameComponent::Get(Game::May); 
+ 		PlayerMinigameComps[1] = UPlayerMinigameComponent::Get(Game::Cody); 
+@@ -485,6 +493,7 @@
+ 		Capability::RemovePlayerCapabilitySheetRequest(MinigameReactionCapabilitySheet);
+ 
+ 		bTambourineExiting = false;
++		ItoMinigames::EndSession(this, "minigame unloaded");
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -883,6 +892,7 @@
+ 
+ 		bLeaveTriggerFired = true;
+ 		OnMinigamePlayerLeftEvent.Broadcast(LeavingPlayer);
++		ItoMinigames::EndSession(this, "player left the minigame area");
+ 	}
+ 
+ 	//*** These are be used for keeping track of when a player is within range of the minigame area via volumes ***//
+@@ -1642,6 +1652,7 @@
+ 	void WinnerEventCall()
+ 	{
+ 		OnMinigameVictoryScreenFinished.Broadcast();
++		ItoMinigames::EndSession(this, "result screen finished");
+ 	}
+ 
+ 	UFUNCTION()
+@@ -1918,6 +1929,7 @@
+ 
+ 		BlockObjectivesHUD(Game::May, this);
+ 		BlockObjectivesHUD(Game::Cody, this);
++		ItoMinigames::BeginSession(this);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -1953,6 +1965,7 @@
+ 	UFUNCTION()
+ 	void PlayerCheckTutorialReady(AHazePlayerCharacter Player)
+ 	{
++		ItoReadyCompanionWith(Player);
+ 		if (Player == Game::May)
+ 		{
+ 			ScoreHud.PlayerReadyMay();
+@@ -1978,6 +1991,19 @@
+ 				bMayReady = false;
+ 			}
+ 		}
++	}
++
++	// Solo: the companion confirms the tutorial sheet together with the human; the human's cancel still leaves for both.
++	private void ItoReadyCompanionWith(AHazePlayerCharacter Player)
++	{
++		if (!bEnteredTutorialMode || !ItoSolo::IsHuman(Player) || Player.OtherPlayer == nullptr)
++			return;
++		const bool bCompanionReady = Player.OtherPlayer == Game::May ? bMayReady : bCodyReady;
++		if (bCompanionReady)
++			return;
++		ItoLog::Info("Minigame", "companion " + ItoLog::PlayerName(Player.OtherPlayer) + " confirms the tutorial of " + ItoLog::Describe(Owner)
++			+ " with the human");
++		PlayerCheckTutorialReady(Player.OtherPlayer);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -2025,6 +2051,7 @@
+ 
+ 		UnblockObjectivesHUD(Game::May, this);
+ 		UnblockObjectivesHUD(Game::Cody, this);
++		ItoMinigames::EndSession(this, ItoLog::PlayerName(Player) + " canceled the tutorial");
+ 	}
+ 
+ 	UFUNCTION(NetFunction)

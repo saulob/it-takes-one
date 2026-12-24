@@ -1,0 +1,58 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophone.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophone.as
+@@ -7,6 +7,10 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.MurderMicrophoneDeathEffect;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.Capabilities.MurderMicrophoneMovementComponent;
+ import Vino.Camera.Components.WorldCameraShakeComponent;
++import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ bool ShouldEnterHypnosis(AActor SnakeActor)
+ {
+@@ -741,6 +745,8 @@
+ 			if(CurrentState == EMurderMicrophoneHeadState::Hypnosis && !IsSnakeInsideCoreRevealRadius() && !bWeakPointRevealed)
+ 			{
+ 				RevealWeakPoint();
++				if (ItoSolo::IsHuman(Game::GetMay()))
++					ItoScheduleCompanionCoreHit();
+ 			}
+ 			else if(bWeakPointRevealed && (CurrentState != EMurderMicrophoneHeadState::Hypnosis || IsSnakeInsideCoreRevealRadius()))
+ 			{
+@@ -824,6 +830,35 @@
+ 	private void Crumb_DestroyMurderMicrophone(FHazeDelegateCrumbData CrumbData)
+ 	{
+ 		Internal_DestroyMurderMicrophone();
++	}
++
++	// Solo: once the human May has the snake hypnotised and its core revealed, the companion Cody's cymbal hits the core
++	// through the original impact; DestroyMurderMicrophone keeps its own checks.
++	void ItoScheduleCompanionCoreHit()
++	{
++		if (ItoCoop::CompanionFor(this, Game::GetMay(), "MurderMicrophoneCore", "May hypnotises and Cody's cymbal hits the core; the companion hits the revealed core", true) == nullptr)
++			return;
++		System::SetTimer(this, n"ItoCompanionHitsCore", 0.6f, false);
++	}
++
++	UFUNCTION()
++	void ItoCompanionHitsCore()
++	{
++		AHazePlayerCharacter Cody = Game::GetCody();
++		if (!bWeakPointRevealed || bIsDestroyed || !ItoSolo::IsCompanion(Cody) || !ItoCoop::CanDrive(Cody, this, "MurderMicrophoneCore"))
++			return;
++		UCymbalComponent CymbalComp = UCymbalComponent::Get(Cody);
++		if (CymbalComp == nullptr || CymbalComp.CymbalActor == nullptr)
++			return;
++		FCymbalHitInfo HitInfo;
++		HitInfo.Owner = CymbalComp.CymbalActor;
++		HitInfo.Instigator = Cody;
++		HitInfo.HitLocation = CymbalImpact.WorldLocation;
++		const FVector ToCore = CymbalImpact.WorldLocation - Cody.ActorLocation;
++		HitInfo.DeltaMovement = ToCore.GetSafeNormal();
++		HitInfo.bAutoAimHit = true;
++		ItoLog::Info("MurderMicrophone", ItoLog::Describe(this) + ": the companion's cymbal hits the revealed core");
++		CymbalImpact.CymbalHit(HitInfo);
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)

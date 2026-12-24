@@ -1,0 +1,19 @@
+--- a/Cake/Weapons/Hammer/HammerableComponent.as
++++ b/Cake/Weapons/Hammer/HammerableComponent.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ 
+ /**
+@@ -32,6 +35,9 @@
+ 	void PushHammeredEvent(AActor ActorDoingTheHammering, AActor ActorBeingHammered, TArray<UPrimitiveComponent> ComponentsBeingHammered)
+ 	{
+  		OnHammered.Broadcast(ActorDoingTheHammering, ActorBeingHammered, FComponentsBeingHammered(ComponentsBeingHammered));
++		if (ItoSolo::IsCompanion(Cast<AHazePlayerCharacter>(ActorDoingTheHammering)) && ItoAssist::CurrentFamily() == "WeaponAssist"
++			&& ComponentsBeingHammered.Num() > 0 && ItoCoopTask::CanAct(ActorBeingHammered))
++			ItoCoopTask::Confirm(ActorBeingHammered, "hammer impact on " + ComponentsBeingHammered[0].GetName());
+ 	}
+ }
+ 

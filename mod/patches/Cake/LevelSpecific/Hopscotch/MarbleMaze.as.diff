@@ -1,0 +1,77 @@
+--- a/Cake/LevelSpecific/Hopscotch/MarbleMaze.as
++++ b/Cake/LevelSpecific/Hopscotch/MarbleMaze.as
+@@ -9,6 +9,9 @@
+ import Cake.LevelSpecific.Hopscotch.MarbleMazeMouse;
+ import Peanuts.Triggers.ActorTrigger;
+ import Cake.LevelSpecific.Hopscotch.MarbleMazeButton;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
++import ItTakesOne.ItoLog;
+ 
+ event void FMarbleMazeSignature();
+ event void FMarbleRoomCleared();
+@@ -315,6 +318,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoSoloTilt();
+ 		// From -10 to 10
+ 		AudioMarbleMazeX = MazeOuterMeshRoot.RelativeRotation.Roll * 2.f;
+ 		HazeAkComp.SetRTPCValue("Rtpc_Playroom_Hopscotch_Platform_MarbleMaze_X", AudioMarbleMazeX);
+@@ -489,6 +493,8 @@
+ 		Ball.TriggerMovementTransition(this, n"MarbleBallGoalAttach");
+ 		GoalReachedEvent.Broadcast();
+ 		bReachedGoal = true;
++		if (ItoCoop::HumanOf(this, "MarbleMaze") != nullptr)
++			ItoHopscotch::EndTask("Marble maze", "the ball reached the goal of " + Name.ToString() + " (GoalReachedEvent)");
+ 		AttachBallToComp(EMazeCompToMove::End);
+ 		bMarbleMazeActive = false;
+ 		SetBlockingVolumesActive(false);
+@@ -563,4 +569,47 @@
+ 			BallFail.BallFailed();
+ 		}
+ 	}
++
++	bool bItoNoted = false;
++
++	// Each player's position on the board adds to both tilt axes, and a start button's rotation lock lasts until that player
++	// lands on the board. In solo the companion's weight and lock are left out, so the human's position alone tilts both axes
++	// over their full range.
++	void ItoSoloTilt()
++	{
++		if (!bMarbleMazeActive || bMarbleMazeCurrentlyFrozen)
++			return;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "MarbleMaze");
++		if (Human == nullptr || !ItoCoop::Simplifies(this, "MarbleMaze"))
++			return;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		const bool bInner = ItoDropCompanion(InnerTiltComp, Companion);
++		const bool bOuter = ItoDropCompanion(OuterTiltComp, Companion);
++		if ((bInner || bOuter) && !bItoNoted)
++		{
++			bItoNoted = true;
++			ItoLog::Info("Hopscotch", "marble maze " + Name.ToString() + ": companion " + ItoLog::PlayerName(Companion)
++				+ "'s weight and button lock left out of both tilt axes; the human's position tilts the board");
++		}
++		ItoHopscotch::PostTask("Marble maze", "tilting", "walks on the board to tilt both axes", "stays off the board",
++			"Maze: the human's position controls both tilt axes; the companion's weight is left out.", "the ball rolls into the goal",
++			"GoalReachedEvent of " + Name.ToString());
++	}
++
++	bool ItoDropCompanion(UTiltComponent Tilt, AHazePlayerCharacter Companion)
++	{
++		bool bDropped = false;
++		if (Tilt.PlayerArray.Contains(Companion))
++		{
++			Tilt.LeaveTiltActor(Companion);
++			bDropped = true;
++		}
++		const bool bLocked = Companion.IsCody() ? Tilt.CodyRotationLock.bLocked : Tilt.MayRotationLock.bLocked;
++		if (bLocked)
++		{
++			Tilt.ClearRotationLockFromPlayer(Companion);
++			bDropped = true;
++		}
++		return bDropped;
++	}
+ }

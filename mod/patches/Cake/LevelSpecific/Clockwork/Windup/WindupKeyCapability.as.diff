@@ -1,0 +1,49 @@
+--- a/Cake/LevelSpecific/Clockwork/Windup/WindupKeyCapability.as
++++ b/Cake/LevelSpecific/Clockwork/Windup/WindupKeyCapability.as
+@@ -2,6 +2,7 @@
+ import Cake.Interactions.Windup.WindupActor;
+ import Cake.LevelSpecific.Clockwork.Windup.WindupKeyActor;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
+ 
+ class UWindupKeyCapability : UWindupCapability
+ {
+@@ -223,6 +224,13 @@
+ 
+ 	void UpdateControlSide(float DeltaTime)
+ 	{
++		EWindupInputDirection Mirrored = EWindupInputDirection::None;
++		if (ItoMirrorsHuman(Mirrored))
++		{
++			if (Mirrored != LastInputType)
++				NetReplicateInput(Mirrored);
++			return;
++		}
+ 		const FVector ActorForward = PlayerOwner.GetActorForwardVector();
+ 
+ 		float CurrentValidInput = 0;
+@@ -277,6 +285,24 @@
+ 		}
+ 	}
+ 	
++	// Solo: the companion has no stick input, so while the human winds this key its handle winds the same way. The key turns
++	// only while both handles agree, at its own speed, so the companion adds no force.
++	bool ItoMirrorsHuman(EWindupInputDirection& OutDirection)
++	{
++		OutDirection = EWindupInputDirection::None;
++		if (!ItoSolo::IsCompanion(PlayerOwner) || !ItoSolo::ShouldAdapt(WindupActor, "WindupKey"))
++			return false;
++		AHazePlayerCharacter Human = PlayerOwner.OtherPlayer;
++		if (Human == nullptr || Human.GetAttachParentActor() != WindupActor)
++			return false;
++		const EWindupInputActorDirection Wanted = WindupActor.GetInputType(Human);
++		if (Wanted == EWindupInputActorDirection::None)
++			return true;
++		const bool bForward = Wanted == EWindupInputActorDirection::Forward;
++		OutDirection = bForward == Interaction.HasTag(n"Push") ? EWindupInputDirection::Push : EWindupInputDirection::Pull;
++		return true;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetReplicateInput(EWindupInputDirection ReplicatedDirection)
+ 	{

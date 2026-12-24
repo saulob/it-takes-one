@@ -1,0 +1,80 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControlPlayerCapability.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControlPlayerCapability.as
+@@ -2,6 +2,10 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.MassiveSpeaker.MassiveSpeakerVolumeControlPlayerAnimationComp;
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAttic;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoCoop;
+ 
+ class UMassiveSpeakerVolumeControlPlayerCapability : UHazeCapability
+ {
+@@ -48,6 +52,10 @@
+ 		{
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 		}
++		else if (ItoCompanionReleases())
++		{
++			return EHazeNetworkDeactivation::DeactivateFromControl;
++		}
+ 		else
+ 		{
+ 			return EHazeNetworkDeactivation::DontDeactivate;
+@@ -81,6 +89,8 @@
+ 		VolumeController.SetCapabilityActionState(n"IsInteracting", EHazeActionState::Inactive);
+ 		VolumeController.Interaction.Enable(n"IsInteractedWith");
+ 		VolumeController.Speaker.InteractionComponent.Enable(n"PushingVolumeControl");
++		if (VolumeController.bSent90PercentEvent && ItoCoopTask::CanAct(VolumeController))
++			ItoCoopTask::Confirm(VolumeController, "volume passed 90 percent before release");
+ 		VolumeController.OnEndedInteract.Broadcast();
+ 		
+ 		VolumeController.PushingPlayer = nullptr;
+@@ -91,6 +101,8 @@
+ 		Player.UnblockCapabilities(n"GroundMovement", this);
+ 		Player.UnblockCapabilities(n"SprintMovement", this);
+ 		Player.UnblockCapabilities(CapabilityTags::LevelSpecific, this);
++		if (ItoSolo::IsCompanion(Player))
++			ItoCoop::LeaveSeat(Player);
+ 
+ 		RemoveCancelPromptByInstigator(Player,this);
+ 		ConsumeAction(n"ForceExit");
+@@ -102,6 +114,8 @@
+ 		if (HasControl())
+ 		{
+ 			FVector MoveVector = GetAttributeVector(AttributeVectorNames::MovementDirection);
++			MoveVector = ItoCompanionPush(MoveVector);
++			VolumeController.ItoCompanionSings(Player);
+ 			VolumeController.SetCapabilityAttributeVector(n"MoveVector", MoveVector);
+ 			float Dot = MoveVector.GetSafeNormal().DotProduct(VolumeController.ActorForwardVector);
+ 			
+@@ -117,6 +131,28 @@
+ 		}
+ 	}
+ 
++	// Solo: a companion seated at the volume pushes it fully forward, so it stays up against the speaker's push-backs.
++	FVector ItoCompanionPush(FVector MoveVector)
++	{
++		if (!ItoSolo::IsCompanion(Player) || !ItoSolo::ShouldAdapt(VolumeController, "MassiveSpeakerVolume"))
++			return MoveVector;
++		if (!ItoCoopTask::Drive(VolumeController, "MassiveSpeakerVolume", "sings into the microphone",
++			"pushes against the speaker", "the 90 percent signal and song", 45))
++			return MoveVector;
++		return VolumeController.ActorForwardVector;
++	}
++
++	// Solo: the companion lets go when the human is gone (dead or far), so it never stays parked at the volume.
++	bool ItoCompanionReleases() const
++	{
++		if (!ItoSolo::IsCompanion(Player) || VolumeController == nullptr || !ItoSolo::IsSessionActive())
++			return false;
++		AHazePlayerCharacter Human = Player.OtherPlayer;
++		if (ItoAttic::IsWorking(ItoAttic::AmplifierPuzzle))
++			return !ItoCoop::IsAvailable(Human);
++		return !ItoCoop::IsAvailable(Human) || Human.ActorLocation.Distance(VolumeController.ActorLocation) > 6000.f;
++	}
++
+ 	void PlayAnimations(float Value)
+ 	{
+ 		AnimComp.Input = Value;

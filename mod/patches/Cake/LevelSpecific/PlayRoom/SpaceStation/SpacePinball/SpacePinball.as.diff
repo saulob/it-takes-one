@@ -1,0 +1,268 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinball.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinball.as
+@@ -5,6 +5,10 @@
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.SpacePinball.SpacePinballToggleableWall;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ 
+ event void FOnSpacePinballCrashed();
+ 
+@@ -120,6 +124,12 @@
+ 
+ 	bool bDeathByToggleableWall = false;
+ 
++	TArray<AActor> ItoPassed;
++	float ItoProgress = 0.f;
++	float ItoStalledFor = 0.f;
++	bool bItoEntryPending = false;
++	bool bItoShrunk = false;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
+@@ -160,6 +170,8 @@
+ 	void EnterBall(UPrimitiveComponent OverlappedComponent, AActor OtherActor, UPrimitiveComponent OtherComponent, int OtherBodyIndex, bool bFromSweep, FHitResult& Hit)
+ 	{
+ 		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(OtherActor);
++		if (Player != nullptr && Player == Game::GetCody() && Player.HasControl() && !bControlled && ItoWaitsForSmall(Player))
++			return;
+ 		if (Player != nullptr && Player == Game::GetCody() && Player.HasControl() && !bControlled)
+ 			NetPutCodyInBall();
+ 	}
+@@ -168,6 +180,7 @@
+ 	void SetPinballCompleted()
+ 	{
+ 		bCompleted = true;
++		ItoNote("SUCCESS CONFIRMED", "the level marked the pinball completed after its success sequence; the exit door is open and the hatch stays shut");
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)
+@@ -235,6 +248,10 @@
+ 		DetachFromActor(EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld);
+ 		CurrentSpeed = MaxSpeed;
+ 		bMoving = true;
++		ItoProgress = 0.f;
++		ItoStalledFor = 0.f;
++		ItoNote("LAUNCHED", "the spring released the ball" + (bControlled ? " with " + ItoLog::PlayerName(Game::GetCody()) + " inside" : " empty")
++			+ (SuccessTrigger != nullptr ? "; receiver " + SuccessTrigger.Name.ToString() + " at " + ItoLog::Location(SuccessTrigger.ActorLocation) : ""));
+ 
+ 		FTutorialPrompt MoveTutorial;
+ 		MoveTutorial.Action = AttributeVectorNames::MovementRaw;
+@@ -252,6 +269,8 @@
+ 		bMoving = false;
+ 		bControlled = false;
+ 		bCrashed = false;
++		ItoClearPassed();
++		ItoNote("RESET", "the ball is back on the spring" + (bCompleted ? " after the completed run" : " for another run"));
+ 		AttachToSpring();
+ 		SetActorHiddenInGame(false);
+ 		RespawnEffectComp.Activate(true);
+@@ -269,9 +288,159 @@
+ 		CurrentSideInput = Input;
+ 	}
+ 
++	// Success and failure are told apart by the ball's own events, never by the rider's respawn that follows both.
++	void ItoNote(FString Event, FString Detail)
++	{
++		if (ItoSolo::IsSessionActive())
++			ItoLog::Info("Pinball", "PINBALL " + Event + ": " + Detail);
++	}
++
++	// Solo: the ball runs the track by itself toward the original receiver and passes through what stands in its way, so
++	// nobody steers it or toggles the walls.
++	bool ItoAutoRun()
++	{
++		return bControlled && SuccessTrigger != nullptr && ItoCoop::Simplifies(this, "Pinball");
++	}
++
++	float ItoSteer()
++	{
++		const FVector ToGoal = SuccessTrigger.ActorLocation - ActorLocation;
++		return FMath::Clamp(ToGoal.DotProduct(ActorRightVector) / 150.f, -1.f, 1.f);
++	}
++
++	bool ItoStalled(float DeltaTime)
++	{
++		if (!ItoAutoRun())
++			return false;
++		const FVector Here = ActorLocation;
++		const FVector Travel = Here - StartLocation;
++		const float Progress = Travel.DotProduct(ActorForwardVector);
++		if (Progress > ItoProgress + 25.f)
++		{
++			ItoProgress = Progress;
++			ItoStalledFor = 0.f;
++		}
++		else
++			ItoStalledFor += DeltaTime;
++		if (ItoStalledFor < 2.f && Here.Z > StartLocation.Z - 1500.f)
++			return false;
++		ItoLog::Warning("Pinball", "the solo ball " + (ItoStalledFor >= 2.f ? "stopped" : "fell") + " short of " + ItoLog::Describe(SuccessTrigger)
++			+ " after " + int(ItoProgress) + " uu; the original crash reset starts it over");
++		return true;
++	}
++
++	bool ItoPassThrough(AActor Obstacle, float DeltaTime)
++	{
++		if (!ItoAutoRun() || Obstacle == nullptr || ItoStalled(DeltaTime))
++			return false;
++		// The floor under the ball keeps blocking it.
++		if (MoveComp.DownHit.bBlockingHit && MoveComp.DownHit.Actor == Obstacle)
++			return false;
++		MoveComp.StartIgnoringActor(Obstacle);
++		ItoPassed.AddUnique(Obstacle);
++		ItoLog::Info("Pinball", "the solo ball passes through " + ItoLog::Describe(Obstacle) + " (" + ItoPassed.Num() + " obstacle(s) this run)");
++		return true;
++	}
++
++	void ItoClearPassed()
++	{
++		for (AActor Obstacle : ItoPassed)
++		{
++			if (Obstacle != nullptr)
++				MoveComp.StopIgnoringActor(Obstacle);
++		}
++		ItoPassed.Empty();
++	}
++
++	// Human May at the spring: the companion Cody takes the seat in the parked ball instead of walking through the size door.
++	void ItoSeatCody()
++	{
++		if (bControlled || bMoving || bCompleted || bCrashed || !HasControl() || OpenHatchTimeLike.IsPlaying())
++			return;
++		if (GetAttachParentActor() != TargetSpring || !TargetSpring.bParkedAtStart || TargetSpring.bBallOccupied)
++			return;
++		AHazePlayerCharacter May = ItoCoop::HumanOf(this, "Pinball");
++		if (May == nullptr || !May.IsMay() || May.ActorLocation.Distance(TargetSpring.ActorLocation) > 2500.f)
++			return;
++		AHazePlayerCharacter Cody = May.OtherPlayer;
++		if (Cody.GetAttachParentActor() != nullptr || ItoCoop::CompanionFor(this, May, "Pinball", "Cody takes the seat in the ball", false) != Cody)
++			return;
++		if (ItoWaitsForSmall(Cody))
++			return;
++		NetPutCodyInBall();
++		ItoNote("SEATED", "Cody is Small (size confirmed) and sits in the parked ball; the hatch closes");
++	}
++
++	// The ball is built for a Small Cody: the original ForceSmallSize state shrinks him with its own transition, and the seat
++	// is taken only once the size component reports Small with no change in progress. A medium Cody never sits in the ball.
++	bool ItoWaitsForSmall(AHazePlayerCharacter Cody)
++	{
++		if (!ItoCoop::Simplifies(this, "Pinball"))
++			return false;
++		UCharacterChangeSizeComponent Size = UCharacterChangeSizeComponent::Get(Cody);
++		if (Size == nullptr || (Size.CurrentSize == ECharacterSize::Small && !Size.bChangingSize))
++		{
++			if (bItoEntryPending)
++				ItoNote("SIZE CONFIRMED", "Cody is Small; the entry goes on");
++			bItoEntryPending = false;
++			return false;
++		}
++		if (!bItoEntryPending)
++		{
++			bItoEntryPending = true;
++			bItoShrunk = Size.CurrentSize != ECharacterSize::Small;
++			ItoNote("ENTRY WAITS FOR SIZE", ItoLog::PlayerName(Cody) + " is " + (Size.CurrentSize == ECharacterSize::Large ? "Large" : "Medium")
++				+ (Size.bChangingSize ? " and changing size" : "") + "; the original ForceSmallSize state shrinks him before he takes the seat");
++		}
++		if (Size.CurrentSize != ECharacterSize::Small && !Size.bChangingSize)
++			Cody.SetCapabilityActionState(n"ForceSmallSize", EHazeActionState::ActiveForOneFrame);
++		return true;
++	}
++
++	// The pending entry of a human Cody still in the trigger completes once he is Small; after the run the size the mod
++	// changed goes back through the original ForceResetSize state.
++	void ItoStepSize()
++	{
++		AHazePlayerCharacter Cody = Game::GetCody();
++		if (Cody == nullptr || !Cody.HasControl())
++			return;
++		if (bItoEntryPending && !bControlled && ItoSolo::IsHuman(Cody))
++		{
++			TArray<AActor> Inside;
++			EnterTrigger.GetOverlappingActors(Inside, AHazePlayerCharacter::StaticClass());
++			if (!Inside.Contains(Cody))
++				bItoEntryPending = false;
++			else if (!ItoWaitsForSmall(Cody))
++			{
++				NetPutCodyInBall();
++				ItoNote("SEATED", "Cody is Small (size confirmed) and sits in the parked ball; the hatch closes");
++			}
++		}
++		if (bItoShrunk && !bControlled && !bMoving && !bItoEntryPending && !IsPlayerDead(Cody) && Cody.GetAttachParentActor() == nullptr)
++		{
++			bItoShrunk = false;
++			Cody.SetCapabilityActionState(n"ForceResetSize", EHazeActionState::ActiveForOneFrame);
++			ItoNote("SIZE RESTORED", ItoLog::PlayerName(Cody) + " left the ball; the original ForceResetSize state brings back his medium size");
++		}
++	}
++
++	// The companion left the parked ball on request: the spring's own reset parks it and opens the hatch again.
++	void ItoEject()
++	{
++		bControlled = false;
++		if (bMoving || bCompleted)
++			return;
++		if (!TargetSpring.InteractionComp.IsDisabled(n"HatchOpen"))
++			TargetSpring.InteractionComp.Disable(n"HatchOpen");
++		TargetSpring.BallCrashed();
++		TargetSpring.StartReturningToStart();
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoSeatCody();
++		ItoStepSize();
+ 		if (bMoving)
+ 		{
+ 			if (HasControl())
+@@ -283,6 +452,8 @@
+ 
+ 				if (bControlled)
+ 				{
++					if (ItoAutoRun())
++						CurrentSideInput = ItoSteer();
+ 					CurrentSideModifier = FMath::FInterpTo(CurrentSideModifier, CurrentSideInput, DeltaTime, 5.f);
+ 					CurrentSideModifier = FMath::Clamp(CurrentSideModifier, -1.f, 1.f);
+ 					FVector ForwardDelta = Delta;
+@@ -309,8 +480,16 @@
+ 						return;
+ 					}
+ 
++					if (ItoPassThrough(MoveComp.ForwardHit.Actor, DeltaTime))
++						return;
++
+ 					FHazeDelegateCrumbParams Params;
+ 					Params.AddObject(n"CrashActor", MoveComp.ForwardHit.Actor);
++					CrumbComp.LeaveAndTriggerDelegateCrumb(FHazeCrumbDelegate(this, n"Crumb_CrashBall"), Params);
++				}
++				else if (ItoStalled(DeltaTime))
++				{
++					FHazeDelegateCrumbParams Params;
+ 					CrumbComp.LeaveAndTriggerDelegateCrumb(FHazeCrumbDelegate(this, n"Crumb_CrashBall"), Params);
+ 				}
+ 			}
+@@ -334,6 +513,9 @@
+ 	{
+ 		bCompleted = true;
+ 		bMoving = false;
++		ItoNote("RECEIVER REACHED", "the ball hit " + ItoLog::Describe(SuccessTrigger) + " at " + ItoLog::Location(ActorLocation) + " after passing " + ItoPassed.Num()
++			+ " obstacle(s); OnPinballCompleted starts the level's success sequence");
++		ItoClearPassed();
+ 		MoveComp.StopMovement(true, true);
+ 		TrailEffectComp.Deactivate();
+ 		CleanupCurrentMovementTrail();
+@@ -350,6 +532,8 @@
+ 			return;
+ 
+ 		AActor CrashActor = Cast<AActor>(CrumbData.GetObject(n"CrashActor"));
++		ItoNote("FAILED", "the ball crashed " + (CrashActor != nullptr ? "into " + ItoLog::Describe(CrashActor) : "short of the receiver") + " at " + ItoLog::Location(ActorLocation)
++			+ "; the original reset starts it over");
+ 		if (CrashActor != nullptr)
+ 		{
+ 			ASpacePinballToggleableWall Wall = Cast<ASpacePinballToggleableWall>(CrashActor);

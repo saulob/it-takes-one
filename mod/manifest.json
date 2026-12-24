@@ -1,0 +1,2152 @@
+{
+  "schema": 1,
+  "mod_version": "0.1.0",
+  "profile": "steam-26237470",
+  "profiles": [
+    "win-2022-12-03",
+    "win-2021-04-21",
+    "win-2021-02-19",
+    "win-2024-05-03"
+  ],
+  "patches": [
+    {
+      "path": "Nuts/Script/Cake/FlyingMachine/Capabilities/Machine/FlyingMachineFatalImpactCapability.as",
+      "patch": "patches/Cake/FlyingMachine/Capabilities/Machine/FlyingMachineFatalImpactCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c4ff3dd19407873958f8513e987e49b14be8df6f49735cdb1235a1ff613ffd6c",
+      "patched_sha256": "4a7466e336041bc8d5fa91ce2a4350eabea7ccd6a65e9c52ce88198081804178"
+    },
+    {
+      "path": "Nuts/Script/Cake/FlyingMachine/FlyingMachine.as",
+      "patch": "patches/Cake/FlyingMachine/FlyingMachine.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5edfed2353291ed207b2f7d1815408481405415d0b439de6154cd15690038d0e",
+      "patched_sha256": "c7799da76032853c1dfab49fafa1363943d3d5b7d0ac521c3e67fdaf05b0804d"
+    },
+    {
+      "path": "Nuts/Script/Cake/FlyingMachine/FlyingMachineFlakProjectile.as",
+      "patch": "patches/Cake/FlyingMachine/FlyingMachineFlakProjectile.as.diff",
+      "newline": "crlf",
+      "original_sha256": "67ed1865a3f43b3c674a64831f2df50dd4473ac1af1d8bb006f7053cf36b0481",
+      "patched_sha256": "f206ddc3168476cce543ce15a696ee6ae31a18dfbd346b16918e0cce3e63f323"
+    },
+    {
+      "path": "Nuts/Script/Cake/FlyingMachine/Glider/Capabilities/GliderImpactCapability.as",
+      "patch": "patches/Cake/FlyingMachine/Glider/Capabilities/GliderImpactCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "a99ad45118050628b4738f3d57ea12130778cc98fdf51368e234067623ce771b",
+      "patched_sha256": "c748bb812674885b2b4b743d05d6998de2e298c08943f49a73b8205e64251537"
+    },
+    {
+      "path": "Nuts/Script/Cake/FlyingMachine/GliderUser/GliderUserCapability.as",
+      "patch": "patches/Cake/FlyingMachine/GliderUser/GliderUserCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "211e36ee0dceb05a0d58a25727e980c5a577c3771630d2cd04fa8850674e3dad",
+      "patched_sha256": "4841a0298605cd7dc7040bf52ab8b2455afc872dd4791fc86680b8ac48917f29"
+    },
+    {
+      "path": "Nuts/Script/Cake/FlyingMachine/Melee/Capability/FlyingMachineMeleeApplyPendingDamageCapability.as",
+      "patch": "patches/Cake/FlyingMachine/Melee/Capability/FlyingMachineMeleeApplyPendingDamageCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9c368f776e937bd80af50e7d79c86850ce021c3e7a0561a7aec97112f2b5f849",
+      "patched_sha256": "df9233d4f6f1ba3bf9a8023b0e8965c03041304f78bdc05ca6bd536d8dcc9849"
+    },
+    {
+      "path": "Nuts/Script/Cake/Interactions/Windup/WindupActor.as",
+      "patch": "patches/Cake/Interactions/Windup/WindupActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bd23974720f0c83c73694bb4d00baa39d986409f464a9c5b3d8dfeee44b1e61c",
+      "patched_sha256": "27b699c4dfda049be7a35b21fd93184c3de6cd443452210ad1e72653ecf0e4bc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Clocktower/ClockworkLauncherBase.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Clocktower/ClockworkLauncherBase.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6bfb97993002c23fb8f3cce2bc848b4cda1f8c07f0f408e4766330566fde9fbb",
+      "patched_sha256": "aa7734560ce2abf0253128ae2fe2e091c9fed8129004d2ce396b2f50e1dd7db6"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Clocktower/LeakingWaterbucket.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Clocktower/LeakingWaterbucket.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4ebe14566f6efd0faa9fa5d7b1affbc62e499032e34da9bee3a8e4abed251b40",
+      "patched_sha256": "aa2769e75d7003bf69f0085be47ab455d82218bc0288ef01a0362f652e9ff25b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBox.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBox.as.diff",
+      "newline": "crlf",
+      "original_sha256": "48c0982f13e767cf1c6bf2cc3f310dbb8572b70be52ee1a03882b8eaa39c76ac",
+      "patched_sha256": "38075b63d8936b9386b4d260e553e11a0538e6174f8b1c98d06dd149d7a74e4b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBoxCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBoxCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e61b9c0a9b08a09532e8cd1dd8d9cb6ab8db026261b8b1b0f94848f269b5ef6d",
+      "patched_sha256": "ada54f258a4f96bbe26b57750bc8e67ddfd68ceb259612aa973299904d70b116"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Clocktower/WellCrane.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Clocktower/WellCrane.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ed1a0291749540f4e961c3a67c74a428c4d9af05f970820659249fa513b8b138",
+      "patched_sha256": "8000d6618e27854bc263e583d7f5d89f984d1e27975dd4e6b95dc75aa689798e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Forest/PocketWatchEater.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Forest/PocketWatchEater.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d43f52b598323a987daba2b913255696f948db5a7a1756df2e27b742fdca59cb",
+      "patched_sha256": "40c950c49fe38df9d970068d9bdb9bdb653418a49ed3a0ef380496a78ae9c16b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/Forest/SymbolButtonsPuzzleManager.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/Forest/SymbolButtonsPuzzleManager.as.diff",
+      "newline": "crlf",
+      "original_sha256": "03c7f24703c205630dbb1ed484e60dd4d468215e3125dcad1b8ff93f99dafbb3",
+      "patched_sha256": "4bd989477710ed0842adcef35b0a6ee4326d80009f12f2cbe4689526878b619e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LastBoss/ClockworkLastBossOverlapActor.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LastBoss/ClockworkLastBossOverlapActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "037c69148c7d71268808b14b5bb040f6fb50000e3e9cae58eb18efe454e63b02",
+      "patched_sha256": "5cd6b44abf54f6c069a68a6bf30f04a2d709c404d2a1fae6e3289c51a6cb78ae"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossFirstExplosionActor.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossFirstExplosionActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bcd99adf1cb47821a5b20fa0e993baff22ff3f461fb9bb0cd018653b4b6eb887",
+      "patched_sha256": "d98c48866d6ebf08b2f04a56bf520764cd938c022d8017600123ec854494570e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossMayExplosionCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossMayExplosionCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8887a3e492f9c234b3eb58ec12201e3eda309993398d0fd6c8654bd889915441",
+      "patched_sha256": "c3153c1ecffe2d7374f626fab5a879973c5e076ab21ddf6627a97cf8fa0d312b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossSecondExplosionActor.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossSecondExplosionActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "768269ec924eaafee6d01b1267b565dbb15e15ccb4b7954be99c0b0c6e848eb8",
+      "patched_sha256": "638e3ee92b5257d3e4d29bdca01086a1c233ceef8d245473fd92c5bf5f738978"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/RecordCrusherEvent/ClockworkLastBossRecordBomb.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/RecordCrusherEvent/ClockworkLastBossRecordBomb.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d678349fe2be9af44cee4574cb6393f11f84c686674cf3021360ba5c21490980",
+      "patched_sha256": "9fe29c5626d20ae69bd36066b9a8e1da1f47984b04202d77ac48bd8b130db5bf"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SprintingEvent/ClockworkLastBossJumpToGrindInteraction.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SprintingEvent/ClockworkLastBossJumpToGrindInteraction.as.diff",
+      "newline": "crlf",
+      "original_sha256": "170a4040132426371b78e9b5d4ca3d65c304d652e39a9cb546e995fe74053ba6",
+      "patched_sha256": "20365c6d1f2f5cf880e22b3413e8ddf5e826c4071a4a1688e1f6643823a259ec"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkEvilBird.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkEvilBird.as.diff",
+      "newline": "crlf",
+      "original_sha256": "366c02526561ed6dd7d68a205e941cd60a8cef7331268c7b700991372d7536b3",
+      "patched_sha256": "0b0fef03c947afa5ebc2e349bcda402e4be5d3ce4c67cfe4cf009ee0427105d7"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkRetractingLever.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkRetractingLever.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9677c60ce15327e6f68896d1cfe066ae7055aa00c9ae91c33d846b5367071da3",
+      "patched_sha256": "a54daeb401ec668e01e3ca5ddca5fa026f7921596c02194091211d4ffb6c7a1a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Bird/ClockworkBirdFlyingCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Bird/ClockworkBirdFlyingCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4e6677cb2f62341aca52204ec0fd8c61fd62dc1faf848530bbd629f71d7f65b2",
+      "patched_sha256": "2fb6431e206e6c469a16d9de807b32ad0e50f85271ef0d77bc70508618161781"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/BullMiniBoss/CapabilityBull/ClockworkBullBossChargeCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/BullMiniBoss/CapabilityBull/ClockworkBullBossChargeCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7d8d05104cecb70184bedfa1fd1fb8edc3ec11f08a5c8379b7c27e2a1c464f15",
+      "patched_sha256": "d7293c0f54f54e8809e01b75f8b3c2a5ad9793c66a3a95342c29936c6aa65eae"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBoss.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBoss.as.diff",
+      "newline": "crlf",
+      "original_sha256": "cbd20328b46793338b50c7935e227db00884210c971527818fe5f985ef756fca",
+      "patched_sha256": "432424ada9ae2dc99025735a8eb2da59475a8d7f124f9f283b29be00ded5f944"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBossCenterPillar.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBossCenterPillar.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bf1dc6520e1fb80e1421e706a1acf7c7ff6a7d499b35528fe05431ecdbec8472",
+      "patched_sha256": "68413bafc7b072d3775e8b30efe32adf5d42326cc88ba2318c184d135ed8ed97"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridge.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridge.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8a6bac85c5c8d1a32fe7b9a2130843184211302fe77f714a0bb3677020636541",
+      "patched_sha256": "d8348cceea73c1ff4b825edf1f9e67bf8bc48d799f65369daf216d982a35e593"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridgeLock.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridgeLock.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c5285e2d56f1df22d356bd9a0c191b340cc340daf35f025a5600192dfb52213b",
+      "patched_sha256": "fc53e25b07fa5f36fef12f37aef29f214580cf6e889725e892eac6e32c1c35e8"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/ClockTown/RealLifeClockOutOfSyncValve.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/ClockTown/RealLifeClockOutOfSyncValve.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bcb346e2d2f420d3ee850e6cc008a0d56fc3e75e63a73594f4ed7abf96819818",
+      "patched_sha256": "874b79a0f13cbba38668780e5e1157d95f2eee7f6d21b97910d49760f39bda0b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombCoreHitbox.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombCoreHitbox.as.diff",
+      "newline": "crlf",
+      "original_sha256": "05ff4f7858722f7def47ee24fdf45e196d3e29e26fc79e9879421e46d796a843",
+      "patched_sha256": "ef614152085f1d69649685833cbb2a8fd7c75f9a3fc9ce6a9cfab0943c952675"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombExplodeCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombExplodeCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5c65b7c17d02a8d37f9a2c9179a2fbf639cb46bc31ed2b32ac8a0c6071808af2",
+      "patched_sha256": "f6472ca9b17439ffe10596b2756abd59479d7243187de47ec64faa1bcab8db45"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/LeaveCloneMechanic/TeleportableThreeShotInteraction.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/LeaveCloneMechanic/TeleportableThreeShotInteraction.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ce626f795e92bb2a164421e89c1a90cf7daf2244de8310c1e0dcf92df82cd4bc",
+      "patched_sha256": "9f34971c91ed57989f94a653d046dac900e464bf62a18068de353ad9b6d5b9c3"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorComponent.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "82cb93f1e4c1ea64f999785b3fcc863bebc3009344715d2d1b2600d2e93beb0d",
+      "patched_sha256": "96c12a3ee3e037369369986e15038cf3d67c034ad572ce189ccd3171fd666902"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorDisableVolume.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorDisableVolume.as.diff",
+      "newline": "crlf",
+      "original_sha256": "39fce579acdd675c71836aec2c69e7368d8401f444bc8514b21a87994d79f8b3",
+      "patched_sha256": "22fc032a8cc6290a6a1f4ccf5ea456e2eddd1c8cd7233e3368d21faac3b54a44"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlComponent.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "55ba458d3b10a1dcc1233a5b44282ee99ebf0c1d030de6d58999504a4166a665",
+      "patched_sha256": "8a7aa2d3f72d9244232572cf4c2ee756d9b7368a37f768318ffd1e0bd2e58e12"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Windup/WindupKeyActor.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Windup/WindupKeyActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e38adfae5883603af2230fb25cd2e6f227744e4089d4abcd06e2d917abfda785",
+      "patched_sha256": "ff3f03025d45b4b746422b7234851e00f0e1bb719a3c7cd173d34002985e9218"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Clockwork/Windup/WindupKeyCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Clockwork/Windup/WindupKeyCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "cb892ccd5430898a439573247a1426f1d76d58067c30b451eff14f6f5ab0a9fa",
+      "patched_sha256": "e6f258a166f8706525cb81fdef478cd0d54cf476a3e810d14fd5558c253600bd"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/BeanstalkPlayerInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/BeanstalkPlayerInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "266d50d69d8b872f118c32fc76a68ad95237e780f963ec1de06c42628bfbd3f1",
+      "patched_sha256": "94b3d2893ed9ac8506375697ddc8ce3bdb740f23afccebd93df642ea6e566d4f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlant.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlant.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5caed70cbabb2197b5161410c140815934186da124c68f698b900fd7b9e84b79",
+      "patched_sha256": "8654bf468d6b812bb2c028def1b1007e7b6b1fde5822038e02cf143416954f34"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlantPlayerInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlantPlayerInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e7a98657bb4ac81a63b23a14f8d003b7171627a06c58ed507d4db26eb26d39ad",
+      "patched_sha256": "dd10052762f1a97629593101d8ace4ec1bced2c154f8ec40bf8c8d4f7ca2f643"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/Dandelion.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/Dandelion.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2b1de4fc2b6673297d1cc013fd073a2fc929e53a6c7364dfa97d129bb70066e4",
+      "patched_sha256": "ad28e5c94cf735b2b87c007cc94327ff9ef5d0fe2f0aa9274423d3f12ad69d6b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/DandelionLaunchPad.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/DandelionLaunchPad.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6455bb770f0afdccfcd8ba4529b9631458aaddb6c68c2f727fe777bbcc6df951",
+      "patched_sha256": "82227e8e150000ae51c9efefc802f553bba1320ba9ca9b2a8ab2ea215dc24f16"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerPlantPlayerControllerCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerPlantPlayerControllerCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "0d8363d448a5c5e8db4760e80567d1392ef8c2f631de0bdc84a635979d57f29d",
+      "patched_sha256": "6be4723015155b4e05598a07ff7dbb5807308768cd9609602f73c203f14d59db"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBush.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBush.as.diff",
+      "newline": "crlf",
+      "original_sha256": "89d91ec9575194fd7a276304b54f6f667f08843d3f05f8cc3573d33b768fe598",
+      "patched_sha256": "18e3d4b13faed41a1c8c3f67ea162ce6dadf19b8d2bc5a37603c003adad412ef"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBushMovementCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBushMovementCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "cd25adf8cae61f8f6c96f431c1f4c3ebc0827883ed1752825537a0fd574f46aa",
+      "patched_sha256": "e2fd53baefa33fc133da3c1eac44719a53d5d2efe1f54c20bf7adf6b4eeaeaef"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/Tomato/TomatoPlayerInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/Tomato/TomatoPlayerInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e55f1d617cd8466156c0c9dc0dac3d93ef28a4ab406dafe8c522301af17d5ca4",
+      "patched_sha256": "7eeaffba0a66fc735c7fb3e991799f1189cd40fbcde3b2941c825def98e1d01b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlant.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlant.as.diff",
+      "newline": "crlf",
+      "original_sha256": "1d41908092c1affaf3f4b7733896273cc0534b575950b025e83386aa7e5c10b3",
+      "patched_sha256": "6ae96d94e328bb2f5899f6e8399061c542abbf6615cf95f5904ecc1d21215bc9"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantPlayerInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantPlayerInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "87f6f0a2e7717dbea5be84a8b9c82bc8d5de0c80dcb0d99e59c03c7432ebb34a",
+      "patched_sha256": "8c62b7b94317d394c67e68ba570ffddc3d1525a0056dd848fb2b9ae63ed01ba6"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantRotationCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantRotationCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ec6d832c9a0459b4d3bec1bdf59662f5929bf6c46d7b17ec8a01b31f573b819e",
+      "patched_sha256": "a25fd6ba94e1f21e2dbff933880e448b607cbe6c4c575369b726ab6cf7ac3d00"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantShootingCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantShootingCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bc1e6cd9ed88933cebe99e0141d0b54abb6decd0780a553730ee2ca1165f7829",
+      "patched_sha256": "da5402ba8c905aa7c6fda7e1ed0ff4fb967d2bda1197c74cfb38b167cf57f248"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Greenhouse/BossDestroyableBeamPlant.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Greenhouse/BossDestroyableBeamPlant.as.diff",
+      "newline": "crlf",
+      "original_sha256": "320dd82fdae1460bbbe4fa75b4add6c9d3f3235b746190f112482b6523907c35",
+      "patched_sha256": "6680ca7790f0503572e5bb82e8ef04dd0be549d00d41ea83965e147dcf8c6fbe"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Greenhouse/BossRoomRootBulbBarrierCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Greenhouse/BossRoomRootBulbBarrierCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d0c8a3fefbe3a3d50e774495211f0ecb33d728e180128800980026dae6cbb235",
+      "patched_sha256": "17ee895ea42d2d6b9bd2943af023ea35179786938416e85eed21263fc3fce9b0"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Greenhouse/BossRoomSubmersibleSoil.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Greenhouse/BossRoomSubmersibleSoil.as.diff",
+      "newline": "crlf",
+      "original_sha256": "a83ffdd8984bcb1a037d86a845ce969deafdc4bd957b3d99a016ef95721b9981",
+      "patched_sha256": "5a6d531eff22c5255148d63c381fe4e4b267c3f6942bc11f2beb99cff4674ce0"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Greenhouse/JoyControlledByCodyCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Greenhouse/JoyControlledByCodyCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6809cd5c983632e60ad687f875dad564389bf1c7048fc9a0c4611dd44536282a",
+      "patched_sha256": "9b2ad51060069f4f83e1f5f603cfd57d60ae6e1b6f95c67db18deab92589c9c6"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrog.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrog.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7bf625aa546073f4a7fe8590f64cc8ff07c52d79c06949988239dd67c1f0f75f",
+      "patched_sha256": "dae63460a4ad83abe9c7e8697c8c2085b739a9be8b94d92213a28ba5ab488635"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDeathCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDeathCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bc2c3a535bef27da8f29288ca234f4a5abcb8407cc8a3bf0975a048be3f2d5a3",
+      "patched_sha256": "7f4cdd25a2989fb62549a651f61c9ac2253b4a0d97bd253829bf6fc85507d675"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDismountCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDismountCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8a73a217539ea5a6cff1461d67ba8609dc037fbd2934af828380b611f88bfe50",
+      "patched_sha256": "f9cc3455fe9c770fbd890557b1ab812bf7bec7dbaeca142eb4359fef13148083"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerJumpInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerJumpInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9af3cbd8f1c1a6be89533f56310d75323720abdb162e02b77789c663006d0c63",
+      "patched_sha256": "fc2b76c97390ca69c113b79c223d441b55946a60f8f297d90e7e403861e1c2e2"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerRideCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerRideCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2fbe95b5aefcf5f32733aa25cfe9dfc54150d2eb557ac1e8ebcbe0feea44139c",
+      "patched_sha256": "28fbc416d3a149d7f0c75a796f82a729107fe900cdbd5bb3299d22b83ec8ae5a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/FrogPond/FrogPondScaleActor.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/FrogPond/FrogPondScaleActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6619448a8f7d2bc2cdd7884b59dbab62b4dea3a705bca22f583f4c65a20623e6",
+      "patched_sha256": "b7a937e1f79c1de7af0aa892b3c870780ce106d06bac94aceadcfb0df5ce211e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/FrogPond/JumpingFrogDismountTrigger.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/FrogPond/JumpingFrogDismountTrigger.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ce05fc868477fa91f0a9437d1dbd34dff45341f42bf3834a2ef3f2aa9b076c0f",
+      "patched_sha256": "a266d4a6f153b52891a4b7dda515bd5e9fe4293477fdf480448a35c105998e98"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/ChasingMole.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/ChasingMole.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5603b0cd82198b92ed99529aec04bb8b254e3d1c74f6d4d829fde654bdc6febd",
+      "patched_sha256": "3013a7006e17abe2a8414f7bf24d115b5b7e04e99867fa91d82344f006232dd4"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as.diff",
+      "newline": "crlf",
+      "original_sha256": "73cd21f0031184df8acb9ac6ab833be61c81b570acf0d5c5c43aa736a4ec810e",
+      "patched_sha256": "5a417a8ba002e4b5b0f073bc664aa40e5bc5ed543f9a7fc8488471b0e7738a4f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleTunnelDoubleGroundpound.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleTunnelDoubleGroundpound.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6e8ae06236d1231609ccf9871180d21060b4f0c87bf7f1fee85f7a043eab4326",
+      "patched_sha256": "3b0a38a4f0af3169525fdef89501bda4daa988763f3c234b39d138b1ec6b8485"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/SleepingMole.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/SleepingMole.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5ae90c38301669685beea08af2ab9c919404d79c60118218fd6fdf11f8f7b631",
+      "patched_sha256": "d98d3fa78c6f2bf8b7e4e09f843d7c4e25bdbae16332fb0562add68486b19e46"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/LevelActors/WateringPlantActor.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/LevelActors/WateringPlantActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "709fafba5c27da6eb40dda2bf18eae58508ec333fb729514d685e0f5010ed6c1",
+      "patched_sha256": "ae512398de53bc2f3cd3d023835ce8ba870375dbc6fb3fa1f6de8d94211121a7"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/MiniGames/SnailRace/SnailRaceSnailPlayerControlCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/MiniGames/SnailRace/SnailRaceSnailPlayerControlCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2eb1a529f41f78b95550860a9c6450868e045bc1e881b45b93088c3f8e2bf63b",
+      "patched_sha256": "c0b17e539885adb457e1e1374f373127281db1a2046864234fbb1daef9db0ebd"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/MiniGames/Swings/GardenSwingPlayerSwingingCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/MiniGames/Swings/GardenSwingPlayerSwingingCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "dec78fc2eb0321fee694955fe6bdb65d35742e80f6351b58ce2e9842b5e031e8",
+      "patched_sha256": "9529f4071263827bf153f360f1b8e21168425da02bf664a2ad3534b17539502f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/MoleStealth/MoleStealthSystem.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/MoleStealth/MoleStealthSystem.as.diff",
+      "newline": "crlf",
+      "original_sha256": "41426f6130c692e02b8c5f0eb90a6223fc144458ffcf7f14aaeb93806c3a944b",
+      "patched_sha256": "9da81c9fff893f7d391d8ebf34cb2f775a567cc67a5d9e89b34e6ea863b57c02"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Sickle/Enemy/SickleCuttableComponent.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Sickle/Enemy/SickleCuttableComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ac1872a49889a6e22f9394d8b83b117dfd159fb3d8259c801274901b85e85ecc",
+      "patched_sha256": "ad51bca2c2a053201d7cdc8892fd57720ce3909d379d2cb4864d1063769e3f3b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Sickle/Player/SickleComboPerformCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Sickle/Player/SickleComboPerformCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "31b9fc0a136ae70fb7b15fac8305c027754652f378751562c0d392856b92898b",
+      "patched_sha256": "393df15edee059a2c434714bd8be7d06d11bc9060c62b6cc04ed0d025e66aa07"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Vine/VineActiveCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Vine/VineActiveCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c2f601189da6b054bd40fdfb3ccf6cdb98a1a67883c647fed8330da80afbbc3f",
+      "patched_sha256": "679eef91d3f5df72f4c99c89803ce4083e6b103f3429489a6b9ef7dac41cc80e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Vine/VineAimCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Vine/VineAimCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "906cbe67ad2a66733506c2bfe74f985b2154afa79b7d9baea8b635f90187d713",
+      "patched_sha256": "1be52ee2b20f2b5088c769ab13301001d413626c2ecb22e4f56ec83ec3f6f5f4"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Vine/VineComponent.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Vine/VineComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "3b158813395ee5bdc89b5df7d5f7d194d88aa87b4325705e0d27bcd5457471ef",
+      "patched_sha256": "f78bd47caf831e64f9144b9d956ff19e65ef1f6800578a976fab54d006b43a4b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/Vine/VineWhipCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/Vine/VineWhipCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "129faa72894f1ac86a2a9df4e97eeaa45314b06266cc50932ff6e5a6700d5007",
+      "patched_sha256": "1bf0d003a0aa8a5eec9939a45dea33b3eb8d57039e976f7af7b41a837aa42436"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimal.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimal.as.diff",
+      "newline": "crlf",
+      "original_sha256": "a30c51bb6b355fdf7009b2a48610ebc43dada7af70f8e483697dc903df040a92",
+      "patched_sha256": "f2da3e6f239ab12a9d000bcafc2bf3e5b1d40a1ca942389d873c1eced57786b1"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalMovementCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalMovementCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c7d258e29c1aaf16fd486be6427b3b457139dffd967644e0af8cd7ea6b6ff13d",
+      "patched_sha256": "b90a86ae3136487173bd72f4f1d85972fd6d105def3c2fadae5b28d0b5469af9"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalPlayerInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalPlayerInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d09660f0d2acaf8aa18cd02ac4575306de3a6b8073c7145b521a7bd7700bf4c2",
+      "patched_sha256": "07173c78727b331a5f14a20437ca8eed001d5a652061da04ee85499b00af461d"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Garden/WaterHose/WaterHoseAimCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Garden/WaterHose/WaterHoseAimCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8f2e9be41f824e228ff134cacfc6b925bceeedbaa1eb04194b8e2036ce152c3e",
+      "patched_sha256": "070c49efcb7a51bb5133cb0cd3d80e2075ba58839952e4f969e515dc3a183608"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/CrushingNumberCubes.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/CrushingNumberCubes.as.diff",
+      "newline": "crlf",
+      "original_sha256": "702c1455c1ebfe2afa431869327ae3cbfd01bf94aec6fea296cb7f7b4b6922fb",
+      "patched_sha256": "ec18d413c8513012eee8e71929ca6f5a348ccf20431fe39bd6a4170dc4348a56"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/FidgetSpinnerAbilityCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/FidgetSpinnerAbilityCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "04cabe0e41bb9276a1a99dfe5dd3cf8b7316dccca2f64b28f3a87cd8623dbe48",
+      "patched_sha256": "301986ce49836359f5e9d4909f4f1d145341884f86c2735291fdab1721ec2ced"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/FlippingPlatformsManager.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/FlippingPlatformsManager.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c5c527825d49e6175f10a411cd255311dc7a18730c8fd37581cf8c15d4df2497",
+      "patched_sha256": "878d1e928e812f2747a7eeab11ff59dde635dc0f7f38408bd8cc4de44a2a6f8a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HangingElevator.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HangingElevator.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2cc0c73acca153bf3c2df4d39b01e2495dd136716e41ee853905cca7f2ed4886",
+      "patched_sha256": "fa736349973b4b606369e684ec5d3b6c56513c9950e5e7d0ffd8c6341ce75461"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMath.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMath.as.diff",
+      "newline": "crlf",
+      "original_sha256": "0affc90634fcfba809cd5877da7c3b683379c909adfac5e7d8768117cf16e593",
+      "patched_sha256": "552d43ac3db63479b706225b9244f7ba18bded3f5187166317a2e9b7c23c61e3"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMemory.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMemory.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c6a5a0b376f6366ca483c7890e2ca2f0096e7848009bc5e3c1d11e99f1ddc872",
+      "patched_sha256": "71c5e1b31dcf5b48f7d2789a36c22ee7fb4c01b324ffe70951e1afef26776c0f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkConnectPaper.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkConnectPaper.as.diff",
+      "newline": "crlf",
+      "original_sha256": "09bb6d32933304001d6793d79a7fd50f13dbe90ce0824cb400785f7f5f6a6fe9",
+      "patched_sha256": "804a1253041702cdfadd27cb674981d228593d770401570704bc5dad6ceecc9e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkDeskLid.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkDeskLid.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bfeeb3d8ddec32248cfedd2201e21c23fbeba5aa48cb1d339dc553a499e68237",
+      "patched_sha256": "5dfcb24e37fb0cc6cf079b2edda4ff018d4764d1d90fb149611b90d33310bc3f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkMathPaper.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkMathPaper.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b41716d7072b23eed36e1c20e462c7224c57837712ff821aa2e52d532f123331",
+      "patched_sha256": "cfc2579630ecad3a32a1a756400882dce04fb89f8171d388dc8140a65ffc2c4d"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPen.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPen.as.diff",
+      "newline": "crlf",
+      "original_sha256": "dc0864fe9f0985a6b09c9211e0a475a0789767aab7d52bef7a048c60bfec9f46",
+      "patched_sha256": "f81f53165a281e1ef66a88b2cf5db4f946530518aa3508d70f6af355e0f81fe7"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPenCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPenCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2159371adcbf06f0fdcef7205fc80a7ac898c326237e1707de94f5311c6d5cda",
+      "patched_sha256": "39ee0218c0f3ac8c532db76f168e6ed89eea8699fc8a6f29d5e1c0abbd25d083"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonSwiveldoor.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonSwiveldoor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ac207721b58cf9c18c76655933ff4b8cc2f309aef4f7ee07ec54335e111ee6f0",
+      "patched_sha256": "9106a102163c08486e737ca09d8edfecff1fe09a5388bae710bccd6100419148"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonTimedPlatformsManager.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonTimedPlatformsManager.as.diff",
+      "newline": "crlf",
+      "original_sha256": "100c8e3484145d98dbf971efb231cb1d5b2a08b0212626c881f4ba081b83c515",
+      "patched_sha256": "7125026fbd200a174aeaa6069096a01b84ac280989fac57d852856e7ee09d101"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HopscotchElevator.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HopscotchElevator.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5338c07f73160199f5de0ca9ffbd914bbc9f4b4486dedcba3d598d4669cdd790",
+      "patched_sha256": "2267ef2ddf47d8b2ac4f6e11fb5329afb3fda93cbe05da432dd11ac82e3d2d1f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/HopscotchGrindCheckActor.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/HopscotchGrindCheckActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "99c26670edc2669aa74dc13a12af4a9b318216dc4cd7f55b8236d195117afd94",
+      "patched_sha256": "83d997de299fdf7826c0e49b4a9bc4cf2cedbb90f4c65ba9cac1c768f1694078"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/KaleidoscopeTopInteraction.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/KaleidoscopeTopInteraction.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bd4895297f7ec93ee2d8a272d3453709a83d4c9f91c1f0bacbbdb82412ea6651",
+      "patched_sha256": "97c9a735d0599203f5014220b996eb20cf09d6bb0fefe8b10bce41cecf00b3a2"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/MarbleMaze.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/MarbleMaze.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6796ec96c418f218ab7890d5fb66dc555c3ce46f1f05728eed3afb1bd378d6c2",
+      "patched_sha256": "ff5407b55d665503654311c4915e36f73605eb93205de85080f94b2b6f990833"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/MouseRide.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/MouseRide.as.diff",
+      "newline": "crlf",
+      "original_sha256": "57fff5d613a27354c45a0cbd94267e65a60ddd6da0b5ac44b985fbdbb49ae6c5",
+      "patched_sha256": "cbd8eecc0a6cf95fd50ba724e2bef04345e6dea4c768a05378e747c1cd25fd54"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/NumberPlatform.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/NumberPlatform.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6bc8df57031bdfc32da24bff2b6a4d365338d32bb44f432c74fb13510d77ca14",
+      "patched_sha256": "c9941ffe565134a9abd19772ad2a16debf8d09e88847f87f3c4dd9893238d82c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/PumpPaddle.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/PumpPaddle.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8f71597cdcf58b2f42a91ffc30791e475a90eefbc667f99e814c6c0a037fb90b",
+      "patched_sha256": "740bce6e32ec0443d086be177b8356ec1fe69bdd6cdde73201a4c92542b384b4"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/RopewayActor.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/RopewayActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "576bf453d6cce04cf1e4f293eec206217e2b94d0ebbcb5c6ae8154d3522685d4",
+      "patched_sha256": "8e175f08a52009c931f32d952dcef238722b0b38a47a00d0eed96c6477428931"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/RotatingKaleidoscope.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/RotatingKaleidoscope.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c379f6aa1e473d66bf52879e73d371bc0e35b3f6ebf34cda219b5f63521895e1",
+      "patched_sha256": "2791a667fbfb7b588ad5eb9b73acc46959eebadc891a2827ba7fe8580cf25254"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/SwapPillow.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/SwapPillow.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b710565817781b6cb7be6150671952214f7a7ae031ff303ea9dd3adee6406728",
+      "patched_sha256": "d9d11f4d7ba039b577b80dbdc1a99f4e86666caa6a00d7c634646b373bf7b0b8"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Hopscotch/TeleportDeskVolume.as",
+      "patch": "patches/Cake/LevelSpecific/Hopscotch/TeleportDeskVolume.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9b86e485c15929716fde85484592c6ca0987fc20c91d14446325685ee673efd9",
+      "patched_sha256": "7746e993a5941b96905618804b188a32894721534d51d15f2d852a04d51a1490"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/Cymbal/CymbalPlayerThrowCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/Cymbal/CymbalPlayerThrowCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "325c4c7db6cd8d7673df9d25e8b7ec775f255be79938e545e41a4bf7402af108",
+      "patched_sha256": "acf477dd509977a4f22408f0ddd98eb6ac46cf81bd74de82bc977f7aa6ec9f39"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/BackstagePowerSwitch.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/BackstagePowerSwitch.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9b21a0563b6fdfc2a9ca312bd8c5e0febedb08c8096282724e4921a13acc4c7e",
+      "patched_sha256": "aa4d45519b9003910611076af4fd9853b5f523c5094bd1e92c0bfe180d93c233"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LaunchingCassettePlayer.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LaunchingCassettePlayer.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f871f9cbafe8b2129e78160a42306101367ffb3d3495bfb5ef836ed16a50cae4",
+      "patched_sha256": "858fb0f1bfcd2dc39438dc8afa41e5f5dc39ad83c57e0b4ba53eac718b14f820"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomSpotlight.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomSpotlight.as.diff",
+      "newline": "crlf",
+      "original_sha256": "efe549526fa166ad7ae55128ccc8be2d89bddea58d7a07fc53bb07078132079b",
+      "patched_sha256": "b361ba1e84298263a8b6ab51e82dd27d13c1957e9712bbdd2d5d1a8a1fe7cd4e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControl.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControl.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7ae9dbcb48e7f632194d05b3cb9317da7b42b453d1e8331f053f14bc3678e5ec",
+      "patched_sha256": "8802d102d717e9eab12188807068431297ceb47b95e035cb921c16ca2b8046cc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControlPlayerCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControlPlayerCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7d0a8f41b09881706256bd042817574a0f79bfbea44e10d523c3f6ea5a561ea1",
+      "patched_sha256": "de392e40ebdf9a482e656fcdaa1c504057d9d7c6b3b4351c1ead4373fb26c372"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechKnobs.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechKnobs.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8914acd4563acc4bab1b70b835a0d6cb4dda15d314c358916745713be859cb0e",
+      "patched_sha256": "7517a00055178007c45f659a3b0f656cfb36bb4b5f881815a9fde19805cc631e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechRoomManager.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechRoomManager.as.diff",
+      "newline": "crlf",
+      "original_sha256": "cb204d860fa41459079607e743eaf5fb4ca567971c4dbc29c7d87e9421ac890c",
+      "patched_sha256": "0cb8dd8d0b70b8c486c772449c139684e16cecf03ce8fc6b6d0e7b7e3f3e33fa"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophone.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophone.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d430c60f4aed0f2eb00ad22e7653773e62395db34335dbbafb301b654e37424f",
+      "patched_sha256": "5ee56983d0e4d1729de2e54e38772391f9d41727664481a7244318cd6f5339bc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophoneEatPlayerCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/Capabilities/MurderMicrophoneEatPlayerCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9d6e81743fb445e1baea0c86bbc35f152ea47dc758c163e835176098f3c0c78a",
+      "patched_sha256": "3ac42356680f75ca58958b5cdbc54e127b0a117a50377c6c032a2de6827385ff"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseBrokenTrussFallCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseBrokenTrussFallCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "0928cde094b14052c2ce4ad30211e6a2739f4abdf4d7992267211432ed5fdee5",
+      "patched_sha256": "f06bbb5a3674e35d9835aea70b3cb8ec4acd51acb48da9ce8bd4a17bea03daf2"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseManager.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseManager.as.diff",
+      "newline": "crlf",
+      "original_sha256": "92157b890c18d8f968741da965ea61eae1dc0b863e7ae01d683a1118b8f0bb14",
+      "patched_sha256": "3f822b0b992423976ea3810055e438a0a8be84f62405d3187fbb2e22110f796e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseRespawnCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseRespawnCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4621a9a9ce3edebcb0f85cb8541f47c0911272ac2f3734e23d9352b889d35d47",
+      "patched_sha256": "fb0133879435a656179d8c6c5f4b609b6a881bf8a34a78716fde644aed813809"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioALaser.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioALaser.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e1ad3ecaeab939d197b3c92ec1ad474463dc7d3e2aceb4f3cc46ef2bb6889dda",
+      "patched_sha256": "0c9463a75ccd88eda17b5fba9101ca36ade46a14209facbe0cba6b1b6c646053"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAPushingSpeaker.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAPushingSpeaker.as.diff",
+      "newline": "crlf",
+      "original_sha256": "fdc48eaa9b09fe18463dfcfd1631b22628f5f10b72617c8a55422741df0975cc",
+      "patched_sha256": "58d009bb5a1a5b975c99dd0ce68fe03790bc760f1c44ecc05b43119cd4d27c22"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Classic/SideContent/DrawingToy.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Classic/SideContent/DrawingToy.as.diff",
+      "newline": "crlf",
+      "original_sha256": "cdaafcc68380a2a13c0e5a77cff2bb785feed4bb4a8c0e2cc9c7360b825f4003",
+      "patched_sha256": "086a4e544d1a43ade4b6e6f0ac98688113c34a5c30cf8c82e104236764d2adbb"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Classic/SqueezeBox/SqueezeBoxProjectile.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Classic/SqueezeBox/SqueezeBoxProjectile.as.diff",
+      "newline": "crlf",
+      "original_sha256": "620d466b54b1c7d12a20c2deb708b28774035dad7a27123917379d91d5565b3a",
+      "patched_sha256": "45b494e044e6d4effc6b400a022b1c458412b3352c161022fc395fafaa93d114"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/LoudSpeaker.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/LoudSpeaker.as.diff",
+      "newline": "crlf",
+      "original_sha256": "cc3f40cd5c53cec1e291441dee9edb7c8d4a31e3ba27888cc210ef9d55ec765d",
+      "patched_sha256": "368bdc7fa5d13215121f7c7f198c9524a43021a93e9de981ee8f863bfaccacbe"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/Microphone.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/Microphone.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bde02d8067b67559a828dca35d5a70d8dbb53e9e63f3e3b708e42416e18cfeb7",
+      "patched_sha256": "c1882c5af62919d1f242e303efbe0d772ff41166745cc66ef0a54ebc094350fc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/LevelMechanics/SpeakerPush.as",
+      "patch": "patches/Cake/LevelSpecific/Music/LevelMechanics/SpeakerPush.as.diff",
+      "newline": "crlf",
+      "original_sha256": "3ca6cbc27733cbf0c0077b4502b74a3d070f9a54464f81b73e9f2edb0a498af5",
+      "patched_sha256": "25ff7fbbb3a3255c505ac2fb9c4d79294a93ecc8a138c66d604b51030f020862"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/NightClub/BassDropOMeter.as",
+      "patch": "patches/Cake/LevelSpecific/Music/NightClub/BassDropOMeter.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c1c75424e5e34223544e2ae3084e5ec2fadf255bfe64ce21e4a33430ec108dd9",
+      "patched_sha256": "701ddb6206551faa35573abf67bed5c5df0ba31b163e97158b9b924492199f7b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/NightClub/DiscoBall.as",
+      "patch": "patches/Cake/LevelSpecific/Music/NightClub/DiscoBall.as.diff",
+      "newline": "crlf",
+      "original_sha256": "79f19bd7be5bd144f8e8514b31e11138b28b30ba031de05bf4e851cd62908410",
+      "patched_sha256": "33e8873730d16944c1d48e83e27dee60f8d791dfa313ba917239163e7b0660ed"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/Singing/PowerfulSong/PowerfulSongPlayerShootCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/Singing/PowerfulSong/PowerfulSongPlayerShootCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d1f3e0ab062820d734177f3e9eb21111b2513328cd789b632f81c3093561e688",
+      "patched_sha256": "427c97ad6c7f6246bd3250fa7bf9189bcdf718299c776acedf76dad29bc2264d"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/Singing/SongOfLife/SongOfLifeCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/Singing/SongOfLife/SongOfLifeCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4d882e49a61d2a7d476970ff4e0d257c9937f0c13ec879f4292b1fda62ae3858",
+      "patched_sha256": "a58a01b2230e55404c2173267dda1368533d0a00536c840836a71edb73c4cc71"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Music/Smooch/SmoochHoldCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Music/Smooch/SmoochHoldCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c1a856364bc8941186ef3ac8b70d054566e58ea03654a8ea4a112ad1fed54b32",
+      "patched_sha256": "71e09687ce931336276a928f2ba8709cc26e1c96da1d2e977d7c8e132d73d93a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Bookshelf/Cutie.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Bookshelf/Cutie.as.diff",
+      "newline": "crlf",
+      "original_sha256": "99c4e1ed7024b4700cd9101c1234a3c93e2761dd42bb38f0381dd5667f906cde",
+      "patched_sha256": "1538e42aaf1731bdc08ed0d5e9c2d7f53adbb9cd6c20742fc02b6e0fc2999704"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemy.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemy.as.diff",
+      "newline": "crlf",
+      "original_sha256": "32815618b4d62535f76de46913ec113cc287000cef3f1d5015013be1bcde1e74",
+      "patched_sha256": "3027bb05106ffad96dea326e4ea09601134b0ef8cd376def5013f814df3aab0a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemyHealthBarCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemyHealthBarCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "16da581dcdfeb5ebd63821cacbcfeb2054ed0ae63f99128022b28c8880f1ebcc",
+      "patched_sha256": "f0ce8329d94dc73df9f5d66a196aeeda6057b415b3c6c056dd778c84602b3b35"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastleLevelScripts/CastleFirePlatform.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastleLevelScripts/CastleFirePlatform.as.diff",
+      "newline": "crlf",
+      "original_sha256": "90fef5b972a88aed4ee2225bf664a42119690be1b408b35039c5b5b54cd25455",
+      "patched_sha256": "d55a4e8542e1013a1c0b427deeb110f8d73d47f44b2ebc41ca092120931e4364"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Brute/CastleBruteDashAbility.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Brute/CastleBruteDashAbility.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c28fbe5da0d2d9f8c2b41b630518bfc311b10ed7ff007fa418a4a8d1f613ab3d",
+      "patched_sha256": "ab67b0a7d24c55a67102b806fa7e1f99f79e8d2db14990c457c66c6f25839c48"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Brute/CastleBruteIgniteAbility.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Brute/CastleBruteIgniteAbility.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4558f70081f6f97b118ca183593ae65a0c14a793a1346870247c1de1b5fa3ddf",
+      "patched_sha256": "0c32e4be2d04e2e3b57cbada76026b98d171b98591f2a610e93c4e0ef3f17522"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageBlinkAbility.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageBlinkAbility.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7bf96091559e7d15de4b68d7cabdcc895c73e9e7619c82f1bcab6b5a2cfaaeca",
+      "patched_sha256": "f74998bda0133193cc0ca69000406721b280af64460f58118f36e1eb9ccbbcb1"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageFrozenOrbAbility.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageFrozenOrbAbility.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e1792e0c58502ef327b37544f274e62365d1689f7f61bf36f645b79c596efc2a",
+      "patched_sha256": "41c480e16dc8ffffda8663727f644874e57efc6d2902c2564bb31f966ce96f6b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleOrbBlinkAbility.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleOrbBlinkAbility.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ff46333eb5421d893407a0cf14b066df1f407b44ea059838bf42327221aa1b4f",
+      "patched_sha256": "ddc1cd4de5e9e017e51b11e7ab912c50d13b1648ae119a653d612948b222439c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleAbilityTutorialVolume.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleAbilityTutorialVolume.as.diff",
+      "newline": "crlf",
+      "original_sha256": "89be0c90e8ca55bed48f20418e35555e6e046a2c8eef2627bc8a2630ff68cfd7",
+      "patched_sha256": "8debf31c39d1d3e690ace766cf8ca9c25dc2b2e8c0089306e3b4583612dc1448"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleComponent.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ff0f88462785ed5fec34faa2f30c71cbfbb54a2762a7667056c03041cf8f1308",
+      "patched_sha256": "a5cad7461fa4823230233d807c63d438587fc95b88b9c315d9f7203d2d75763e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneHeightCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneHeightCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "30d041a3884269da34d791f3df1b898bd4795a51c39b3d51f1f63a2e09420b4b",
+      "patched_sha256": "1972cab839df739d3492f7892e978df4070ad07e267207b33ac73344bab65302"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneRotationCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneRotationCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e13519b016d3f5d21e46695b3d0fb42c0f48eb3088c3c08d7a63023a49427a78",
+      "patched_sha256": "e81a63e86eaa5eba8b496bed966f92590fbcf1242cfcc7f677369aa2a1dd4bf8"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardWreckingballPlayerCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardWreckingballPlayerCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8fdd4f98cabaf55d35f1b81e6304dd289e0b386d4a1068c86ca003accd16e243",
+      "patched_sha256": "1924838ea1e62b44805379be74e694f931f5b45b5f18dfdef59adce97a70cfc0"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneDoorwardsMovementCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneDoorwardsMovementCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "550b4809bacdf691b1ba5aff5c58680da0f5594651d95d4b5b2b97cfb381a84a",
+      "patched_sha256": "5e2d3802e2a399da0d5c0db8b9cefdeb96712777420f76d6c9e48ee5b747e875"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneRadialTranslationCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneRadialTranslationCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "53bbd36a236fc535817e7e167e57e18a39e353119a71fa0adbc699205637e9e2",
+      "patched_sha256": "7be937fc6c56e3cfe4c749e055dfb0e7d0995dcb12d72908f569b139dddb2077"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneWreckingBall.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneWreckingBall.as.diff",
+      "newline": "crlf",
+      "original_sha256": "afd91861a7748c6166d9a7459e61563b844e95901afb718bbefefa4f558c5e82",
+      "patched_sha256": "57d63d56ecb27079eecd8c238ca8569f090589ca70e65ca0462cf356bb7b9b17"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherCrushPlayersCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherCrushPlayersCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "88a8b61f358d5c9e80ea583e7a7e960206fb2086200da2ce5eb00db773dee870",
+      "patched_sha256": "f08e4b2ecd9a9e5c85f5e31183ef37cca48bbfee9648b4a48bf29aff653538e9"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherProximityKillCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherProximityKillCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "99d62a02a132175970864f75a1ca102ee2955f9c8f5ca1dde2fc081d948fccca",
+      "patched_sha256": "f93652e58eb26a36fce7b89d7163b3157f2a7134051ce387ddf6bea31fe6dc0a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "26417b86dbed4c0533e0d25e09d3ab495571662471e0816354c93d06092d0dbf",
+      "patched_sha256": "c4878bb0f0d637f660811eaab91e3c35d3dea621cc3ba8d42a3db1beca7f39ad"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonTargetActor.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonTargetActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9b1649ebabdb6a967d0b220028705eca6de51dc6aa130374aba2dd8b7b0be108",
+      "patched_sha256": "83a87e39ea901f0aa9dcdd970197d51b9ea93b9dabd8cf8a97c167638383a7b7"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonToShootMarbleActor.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonToShootMarbleActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "28861b367acb0ecc56451f74fd1d6b273edcf8f8aa48cb15e50a6e7964396ff5",
+      "patched_sha256": "f309daec56bc0fc27d7cef05073b2d582de7b8cb3f5565427d1154c256251ffe"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Cannon/FlyOutOfCannonCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Cannon/FlyOutOfCannonCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6292caa3ffd2bf486f28e0bbdbc38b26ec217a23e9cf4aa52c748ca37df00c6c",
+      "patched_sha256": "e738164baa759422f00764a7bdc5d1090bc701c489309c2497acdc27b98075c1"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelActor.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "dddef5edf9c37dd26c345f90aa869a6e2661eed051f8ab781286e8756df292d6",
+      "patched_sha256": "f3047cf941358314d2c6d9163563cffc59d6f00eb8db3a9288b6e75947bba80f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "535191ddec90f263e3bb8895e05f59360e9257529c47e3c1191365d9dd6cd906",
+      "patched_sha256": "ae9061d9b1384e82ff156eb5be9772234feb61dc56d9d23988cd4c3157112e0e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/PushAndPullDoubleMarbleRampCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/PushAndPullDoubleMarbleRampCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "87026117005b101875f9184009cd6fccfe12c49f5abb82a6e2b1138ee8885f9f",
+      "patched_sha256": "7cb7feb18fb5ea0ed35c468d58b9bfee4a1e419b23450e5bf51f5ba3968a1f9d"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/PushableAndPullableDoubleMarbleRamp.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/PushableAndPullableDoubleMarbleRamp.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4a89680f94e6125931f7414bd628527c71a7d510c832b98ed4e830b510c691fb",
+      "patched_sha256": "d5c8322451fdb49cd6b25282be8a9b947cd479e0a6f39940dbe5f54dbbf58bf7"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/SlingShot/SlingShot.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/SlingShot/SlingShot.as.diff",
+      "newline": "crlf",
+      "original_sha256": "877015e59420e9b50c9af0f62ed5f56cb4b07c27e450e1e1eb1e094b1df260cf",
+      "patched_sha256": "136777a7a259775de9a2ba9c95170d3e4789e6d2e95f2f25f6d15419295105f1"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeCatcherThrowCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeCatcherThrowCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c9c26a110e262565361245d53c05014a12092b75f760446f80276753641b9474",
+      "patched_sha256": "f2f817f6cd8abc4a6c259065dce036d9847bc98ebdfcf7a2be181b8802eedbea"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleCatchLauncherCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleCatchLauncherCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e432d994451b54318e4e9ed277528add2f269d6a4faac375b6810362385c6c40",
+      "patched_sha256": "1fe628e1784e1d7afb862d35ba272faeaf8cac390dac890f0f771e9b62d0bd77"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleThrowCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleThrowCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ba0a835b1768e40b7aee598611c7b09de835f805fd67dd08123fa3e0b58a686c",
+      "patched_sha256": "866fdb98eb86a58158abb3bf3a9bfb80f5f04be7e6ed80a99d91cffbaa8c18dc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeSwingCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeSwingCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ce9da76d308b944449ed9dbb470311441fcad2b0d184f8548a86cf3e28490493",
+      "patched_sha256": "2859a27fd95851656862dcf495fc5d2d9e27edbe95528ae2050e319d190487c6"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/TrapezeActor.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/TrapezeActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f37e7bf35b69f25cac3bc1103aa2d2cdf69a8520632bba9f1e5246f123926ac4",
+      "patched_sha256": "2c648425c8a8bf35282971e5b2d90405558fe4b52129afce366dd69f11a25027"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/Dino/DinoCrane.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/Dino/DinoCrane.as.diff",
+      "newline": "crlf",
+      "original_sha256": "fa740544ad21f8796811fe150ac42da6c5ff5d4a957f8f042e18aa30bff3c7f9",
+      "patched_sha256": "5700d2dabea25f1263b9c4aa9fe4011b6762cc1b49cc960cdc787bb9a3b1d0ca"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/HeadButtingDino.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/HeadButtingDino.as.diff",
+      "newline": "crlf",
+      "original_sha256": "04ceb7cb4cc55c6a24f9d12beac5c29fcdb791685512dc6c9bcb729c889ab553",
+      "patched_sha256": "02421e76490c102179d50cbdec9ac3962f4fcdba3017e3c02400e1aea5999151"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/CannonBallDamageableComponent.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/CannonBallDamageableComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b7132566816f4b71fd643bf232d01d98e0ce808dfb5b0775287304907aac9376",
+      "patched_sha256": "b2a4e831617ba46df4d97c788c60ab07c4df875497ea4f6b31dbf64cf8162fff"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatActor.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "024e97215425fcefe7cd9624b67390b1a343ef5b04c8bb0eeb19bc01348c99c7",
+      "patched_sha256": "e6ced9ee6059cb1aae968af61df2bc27999d2ddb4a728a09b7331f67d0effb78"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatPlayerInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatPlayerInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ba9ace11a98f58efc255a04e31df90222352d097a5ab4cf3a1bfe9ae41fe182f",
+      "patched_sha256": "229aa39ffc23c60815879b968c691651672dd4e6a68dd47e66c66db05e3de345"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/Capabilities/Pump/RailPumpCartPumpCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/Capabilities/Pump/RailPumpCartPumpCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "fee7fdec0a3369c9422f78ce7d2f5ec5f8127c7896b4d72b7e36d7fa8f33c5b3",
+      "patched_sha256": "ce2a69cc93d62e7eb887814f1f5e0a111e0ef36f1b1002273fc6ba70cdbfe41a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/RailPumpCart.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/RailPumpCart.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e4078a2e139c2647a9a61c17e2a73c0c5c34ec5eba520f860e4c34945e583cae",
+      "patched_sha256": "1995a64f14ad5eba28adbcf74bdec72c142782a3096c1844dbd967a848365aba"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/User/RailPumpCartUserLeaveCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/User/RailPumpCartUserLeaveCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9bccf1727eee3dbc5f48e9ad050be1d51a4a38b6598f7d386746c176daab7ffb",
+      "patched_sha256": "17ad07f9220a56a6743a0ff41524ccf7c169cbc636080ffc08d81e7e4a14be56"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoard.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoard.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d68262f83fe566166ca3cfca7e73a7ea877091323cf8a7cc399ba73a8eb60fcb",
+      "patched_sha256": "29f642a32e4e6eded7cff24b99e3cd957c34ee28e07abbad4b84d524215011ed"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoardCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoardCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f0cec91b11c138f03cff2b3a255a0b9c7c6e29a33144edc26fb643154395a750",
+      "patched_sha256": "e6ccd0a82e45422dd8613441d267641d08751bb0e2661f9c57dbabd6c89cb7c2"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheel.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheel.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e875a8bd0a7b6022e91ba0db255fd89885ab3a2a658764cf290f8aafd90e324b",
+      "patched_sha256": "c08867d169d913afd076d6d29baf4572ead87c9ba59cb27d72d9f612f1cdf9ec"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheelCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheelCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4062c2c495a27c3b8ae8b94713a7416955e9be40964fb6989784781a57698da7",
+      "patched_sha256": "2d0ff7b94829160f59b295e27255ccf11e82f977e3a024297b9dc4c22163ad76"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/GoldBerg/TrainStation/ChimneyTeleporter/ChimneyTeleporter.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/GoldBerg/TrainStation/ChimneyTeleporter/ChimneyTeleporter.as.diff",
+      "newline": "crlf",
+      "original_sha256": "75d87b932773c5262485bbc1a38e29c4772ca44da3e470c8f849264b0671121f",
+      "patched_sha256": "8c10b746da7d2a266aa889d4d9e47e10c5b34b9c0c9c932d7fc6f92b3c2db5c4"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingInputCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingInputCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b3a4be21e619a8b5ce97ed8de3e0933a3c6cf9cbed5d755e8fa776d2f5c3d5db",
+      "patched_sha256": "1cd8a7db0c68b127faf4c7f7e13d249d06bf254eab719e408be3e850140b6c65"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingRemote.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingRemote.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b9e0e1420c9ddec2c3b92a34f672537c245476c2d96fefe083fe8cbb62d892d8",
+      "patched_sha256": "00df38c58b89a305b7c2dd705a3969001ecededd91b4f103a5f546de2630cb65"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/ControlTractorBeamCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/ControlTractorBeamCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "70818dcae2fed9e4816bfbf831770c560ab9cfa984b9b81c895ba63ec2eb2d4e",
+      "patched_sha256": "66f35165b6b24139892dfac44048b682f43bd5d7008326c6e827526ed38a532f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/DanglingPlanet.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/DanglingPlanet.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7bf1840f4b54387fbf675975a64909c963d91fde2d9558f2c5f7b60e389d6b3e",
+      "patched_sha256": "e19413a81f4d87ea674e16d531081c6c398cb4acf1ac0ae3e137e46a300117ba"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/GravityCrusher.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/GravityCrusher.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4a5ebef2d570822a19ff1816fa1ec7b38032c9a980e0f3c206bb060ac2a96646",
+      "patched_sha256": "06a973720781893af039cb2e463f021ab721a750fc8b04de3f40a3bb5b1bda8c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/GroundPoundSpaceDrawer.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/GroundPoundSpaceDrawer.as.diff",
+      "newline": "crlf",
+      "original_sha256": "fa8319d8686bf0b632af35216d3f228ab39046d3ed4c1c3c8460d778412d6a1e",
+      "patched_sha256": "26806ac78364841a36867e949b77a9749731cd9e1a44a49ad348f0e65d2bdd44"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/LaserWall.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/LaserWall.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5ab82ca6a54bbdddd5fb6cc186fa2a2fc49c4e770852cf2c3ec0947f6137945d",
+      "patched_sha256": "87b12e7ecc8bb88010e258bd85a9ec4838dfc5946310563dfe4285887fc07ac1"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/ControlUFOCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/ControlUFOCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6f42f86e8cb0bb0ba5321bc8787f010b37e698e46a8cde8a998cbb3e5dd4ada9",
+      "patched_sha256": "924ae15adc085fca9444d6785db545fbb3a6411073c872de146967d8b0f7927f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/ElectrifiedSurface.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/ElectrifiedSurface.as.diff",
+      "newline": "crlf",
+      "original_sha256": "544d84bc31005d7e658133250f20d76d42e0261dc0c42dca5811fdab9116cfa2",
+      "patched_sha256": "ddb2051796f2bcc24f9d16e72299853c1226a6922fb3f95a705724bae244a45c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/LaserPropeller.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/LaserPropeller.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8fa665f6fed7955e2aa5eb70b718d979bf64b9e0ddcd24ea7cf8ede84e832156",
+      "patched_sha256": "5b23148ca7fd63cf2343974bb5d9cc22425ccb7223ed76b6eff21b688e605e45"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonArcadeScreen.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonArcadeScreen.as.diff",
+      "newline": "crlf",
+      "original_sha256": "07ed1f00d5be593a25a9e5861ac9bd654618673470d00f04291365e1bba6b4d0",
+      "patched_sha256": "341e55fcc25659d29d9f961b600ffc1fbf2e62537bf7a694f2611c17f7e250e0"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonBoss.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonBoss.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f15783926a4707e1efab12291d1ef2a75f0099ac23d1b4840808e892d3466093",
+      "patched_sha256": "f2a376aacb54f1fe3bfd9f5f76716d07bd7f4ccb1ce85686082e2cfa8ac56c66"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonLaserPointer.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonLaserPointer.as.diff",
+      "newline": "crlf",
+      "original_sha256": "3778a84567a7b9f8379f3124536df04dc3516bd2fa44ef1aa077b3e8884a99ad",
+      "patched_sha256": "1bb726095e05270b2b57088ed0b0366bfac60e994d17b2055980c40e9c8e5c07"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonPowerCore.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonPowerCore.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c87993d71e949b6187777fbea1dd3fb86cf4ea6c19e4d29ab91388afef557b43",
+      "patched_sha256": "d63df9822d07be24b6f8f1ecc7d2df56b68a4d8ee4b82249603c3ac6c5894a78"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/SpaceRocket.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/SpaceRocket.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e186d8e5cb6731d74a45542d1c222a418702500f74111bc7802dd6c31ecf9288",
+      "patched_sha256": "cc503e73f4fdd1fb3ba87f6fa83af6e7289ff2bb7279f751e670a91c0a1d9c18"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/PlasmaBall.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/PlasmaBall.as.diff",
+      "newline": "crlf",
+      "original_sha256": "3e2f8b7ab4bd637ba759ea26f0ec66a5a630e279303d02df980725402e9c5dfe",
+      "patched_sha256": "f8bb2e17395d6b2c494f310449dc07e8cae500390b6a767266f2f78701aa2c9e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/PushableSpaceBlock.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/PushableSpaceBlock.as.diff",
+      "newline": "crlf",
+      "original_sha256": "777fcf04c5d7f0de57e587244c9a75f5cf616757b722aad85bf2a5bcccc2eeff",
+      "patched_sha256": "ed17b595c07b2684c7663f9efa33e2f1e7b47cdddffd11c4c0e1f8b1b29180d8"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SizeBasedValve.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SizeBasedValve.as.diff",
+      "newline": "crlf",
+      "original_sha256": "fe02266586fc5a9d9a91574f774e2bf0c33ff3a3ef9dbbc4e3718654a354e63c",
+      "patched_sha256": "9289beb7a0cd80819060d7958218a5bb1ea7f1af4640b68ee7fb41ec70fd9c79"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceBalanceScales.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceBalanceScales.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e8c9e02a5821dfc5f9a3f64c61b1a9c0e89c08e99d654bcd5c7f635a05e4aecb",
+      "patched_sha256": "4bc7c318c09094e1ee4a5c3d5cb40bcf92394810ba3037e3c81ad288a3fbb1a9"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGenerator.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGenerator.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9cbea02c2b5f1bc6513a9623771559fcf7b3cd7f42439caabafe5c54b40cdc3a",
+      "patched_sha256": "cb193b241ae05eeded9647ac7ff09bb96899fe56a1019551dcbde237fc86deba"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGroundPoundFlipBoard.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGroundPoundFlipBoard.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d723c13aa63b4c99b158b63633f33d56c87f32ee58a64f3987d144ebfa766c78",
+      "patched_sha256": "e124fa2d72fa067fd9f8ca4e8ba8897289f8faf221788349fbb82762fe9006d4"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceLaunchBoard.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceLaunchBoard.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4c7763ca09b364e1b02dbcab46ef79f6e7494defdfba73562ad244eaea1caf86",
+      "patched_sha256": "c165cd2bca8c8ecc8955f750fc54b5a686bf765581a21f3f39e7966ebfcd2252"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinball.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinball.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2194851a46249a01b94761a55de17b2538ad2ee82dc37cb6d8a4db8905f5282e",
+      "patched_sha256": "6755c29016c18a7bdf7af0bda70471ba81b5dd45c2fce5cc98025014101b1dea"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballControlCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballControlCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "68975ac01c7ba2eeb01ba04e623b07c961695bdc82f82ad1abf8582b3478640c",
+      "patched_sha256": "391c4f6c3dc4d27aa40c4acc813851ea5b2df425d81185ee630f8e2282ae2b6f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballControlSpringCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballControlSpringCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5307dcb3c92256d6494155257dc6c93faba628d9a495c8f7f55046e9d7d5bfa8",
+      "patched_sha256": "279435d2d59e7f3fa0a468bad8a8ff6757778af2ed0dbad94706411bcb6f4657"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballSpring.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballSpring.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d42bfe3d6ac60130501860728c417bc73a54931829c8aed01e5c9c85b1d9d71c",
+      "patched_sha256": "f4e4a7d02cb08fc2c487433f570b1aae1f60f178f71bada83f6b8e47e1df0ac5"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePortal.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePortal.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d17f84e529a515abef14b1dea3aa24cb4999840e23ebd253520cdb87d4401b7b",
+      "patched_sha256": "2416e08fd3b28ace7a466831b76939f7f45211b1949c3a794e659a64fbe9f6db"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceSideScrollerPlatform.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceSideScrollerPlatform.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9c93dc5accaad74d183b27177d966adb32f2c1e39350d3dbaee26063a67ef1bb",
+      "patched_sha256": "fa4a053b4ba081eae9e0cffb5cd5f49bb1c4724db2dc89a8cc68b1510e287089"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceWeightBasedPlatform.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceWeightBasedPlatform.as.diff",
+      "newline": "crlf",
+      "original_sha256": "33cf450b5cf9b0550d117c4a301e810b6e33346553669d4a6f5c89648b1a84c8",
+      "patched_sha256": "ba84adb2b74bd5e5d01fd3595744fb6db1fb5e5e8b9460dec5d22301243abd73"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceZeroGravityFieldValve.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceZeroGravityFieldValve.as.diff",
+      "newline": "crlf",
+      "original_sha256": "149fd5f4f590c5aa05dcbd8d4ed60a6c22f0004180afb9b752721e6ee11240aa",
+      "patched_sha256": "816f9edd86027b0f785be96a9cab04bb1d7e7eaca48ec5b19019a0e3c46bd632"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamMovementCapability.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamMovementCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6ad20534c890028ca5d1c2ddcc1e0f72ee5095815c0123e750151e05187c534c",
+      "patched_sha256": "61e6fd233416759b6bdd30eabe5ee45b604d754396f659c521b080a93796f2fa"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as.diff",
+      "newline": "crlf",
+      "original_sha256": "62dd53f74c9dd3ec22bd218dc6fa0a571c5c1666c9c8d74f7b419af09ebca4d8",
+      "patched_sha256": "98272355338014e5377b65bb55f859af1f7d7413eba35659f51eec518b3b6e19"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedGroundPoundPlatform.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedGroundPoundPlatform.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b7f0a9b9d6a7ac0eea900bc24fb8c751df9ef043ef23cbc5c93d42196d868dfe",
+      "patched_sha256": "4fc72e6f03707361e73a98664330f16b4cac908df9f03b0c984709735253b9ad"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedSwingPointSideScrollerComponent.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedSwingPointSideScrollerComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "fce00124758de3dcf9531e1ecd01fdae6a04da2e7f7e4fc469e8f6dba27d8fb8",
+      "patched_sha256": "f30e33cc3f8319958fe42775a6b55ae740c670f4812d24aced745bfa89726f5e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/PlayRoom/SpaceStation/WeightBasedGroundPoundButton.as",
+      "patch": "patches/Cake/LevelSpecific/PlayRoom/SpaceStation/WeightBasedGroundPoundButton.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c8aa0482e0dcd274d5524e4196fd9754203d7641177a9691d6549eb257e14c1a",
+      "patched_sha256": "2fe15e3e83c76560645078d0dc017b40d5bd040a076db460aafeac8a3782b909"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Awakening/DrillCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Awakening/DrillCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f151f18a5bfada8c9eaa0305c246933b230f8717e294d8fda9bb9c9ca651a89f",
+      "patched_sha256": "a074101bacbb51e53a68f2fd890c5c77bf898da4d25100b54734314d8955e0cf"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Awakening/DynamicActors/RollingCanActor.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Awakening/DynamicActors/RollingCanActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "0b0bec876b4e5577af85865ae056350ca4298d9fd0d1dabe68c198f3493ed389",
+      "patched_sha256": "880a5259bd53d5b83aef0e78b54be58b1637f537f50579a84ba3f3d32c52e1a9"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Awakening/DynamicActors/TiltingPlanksActor.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Awakening/DynamicActors/TiltingPlanksActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "376b2f7e86ff94e5ca8f4cad287fa7cb21c396b48ff81b3ee554724bcd64ac47",
+      "patched_sha256": "16f72543bcfb1024823a10198ae7331c133909bdaf6b9b5129d4eae0c535e972"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Awakening/FuseCrab.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Awakening/FuseCrab.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d821e39bd33d954a6c1063dc0065aaf1315e7602f69d6a36635e906239da4d67",
+      "patched_sha256": "1787bfb788164495bea202a664cdcf522c8fecc5ecfb63c4113b02b57f353531"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Grindsection/EndgatePlank.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Grindsection/EndgatePlank.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8fcb27ae2ad31d391800d9f69514d3fb386ac29864fecd21aa7227b493696cd1",
+      "patched_sha256": "dcf5c73e1a7a162155f76bb895b8f04d0c254a55ebeee5837070af3159611284"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/NailMine/LiftBlockCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/NailMine/LiftBlockCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "59382e8a36e8906e755c1c5c01e6890e391e39728f03171220e1cd50d801890f",
+      "patched_sha256": "0891b749e088ab9f09a68460504dd0c50d68a85d84fd0322e762ada3722ca7aa"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/ControlVacuumCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/ControlVacuumCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5f43f73805b332448a733be3891a85ad1fca7fb62d049b216aa7cf7d968dbbd8",
+      "patched_sha256": "c62da314b0ebc51bce19dff1ed6e7d343ee5e6738e4e6a7adfa7f0fefdc9e7a8"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/PistonLauncher.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/PistonLauncher.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e7ebf70139c5cf19323fac75f47d36cb27e39208a03ee42b9c55f2eb42e8f904",
+      "patched_sha256": "3feed403fb1870babb8062babefbf8f65a1cced5fc1de1725436a30eac5e265f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/PushPistonCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/PushPistonCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f1e9c40c3824f0a55ddd49b5f24e8e681fde5144e1b258340bda4bf7b9b7f735",
+      "patched_sha256": "eb929b91157f15f70734494f058539aa03d6d9b7e26813a6789cf0bd65b37dba"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/PushableDoubleBox.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/PushableDoubleBox.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f460e86c2d317c13b2a3fc85b0ab41b478c5b7e20d43c980dbed09290fa40199",
+      "patched_sha256": "3e758dc9f898ee09efb3f44b4419329ca2ef42ca9040b7cb9ef5fad17720c270"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VacuumBoss/VacuumBoss.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VacuumBoss/VacuumBoss.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9c293bd5cd55306a1799d1f3de3fce1c6ceb98300ffd4729f4c4d9bbe619d4f8",
+      "patched_sha256": "fe60cf066f933bba5061863f8b3a8773efcf4ed6a618da50cb065c9657374761"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VacuumChandelier.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VacuumChandelier.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7852a60ac2f017757be407a4f014459b83bda7f9666d59ab7c6a998729a7903e",
+      "patched_sha256": "5eaf149ee7d04a871f4deeebe72c278a7b1a15c5f7e6f1015fbfa11ec9605b0b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCableCharge.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCableCharge.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6654b1791a32623ef86e691a2c16f6343d34561e4661af4e21495ce610fe6007",
+      "patched_sha256": "ac9527096e7bd7affcbd3d0df877c855ca270988a01e81f1e2d83d68a28db295"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCables.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCables.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c23d1c869451e2b8d6287a8ebd6ecb9a1f845f09b8a01b36b68b438522ab6d1f",
+      "patched_sha256": "1236c46b0ef07a98d77a7446ceef7d94fec5e66c30959a55a183c274fe6d7e37"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VacuumHoseActor.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VacuumHoseActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "08e1cfd82fe87895424f7b405e96e3da5b68c51afa35770e781cea4905fe5bed",
+      "patched_sha256": "6ba7825ae264878ee18d1f524c6acdd835b53ee7068859bc02e7924c960e602c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VacuumWallSlideFanValve.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VacuumWallSlideFanValve.as.diff",
+      "newline": "crlf",
+      "original_sha256": "18f2584a8bdea5a57a3eed63dbdd08f20bc6a2024311dfd9ae5a2e258dd75cbe",
+      "patched_sha256": "f74d0054235b961e11f3824ab73ffb0bc9fb4ed9bf10cc5e204e0d351e4a79ea"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/VerticalVacuum.as",
+      "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/VerticalVacuum.as.diff",
+      "newline": "crlf",
+      "original_sha256": "146cfb1e6ef88bb8d462ca466277ba3ba38cb3cb9f302dff3fed344a9acd3297",
+      "patched_sha256": "347d7524046a16253add2265b6b784f48054aae7ebbe185075b72259ce24856e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Boatsled/Boatsled.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Boatsled/Boatsled.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ae595e929b6d0600a351dcd80085579896fcf99d5f726e220aaf5e755009429d",
+      "patched_sha256": "ed09abff9741df57fd52a6d321c59b0631124c703ad7bcf35ce5c5781635642c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Boatsled/BoatsledComponent.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Boatsled/BoatsledComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "19665aed74780a638a50d2cd76fea8e7a27b1be5104e34434d71e73ab1c86796",
+      "patched_sha256": "f81134388ac4f935df568b1a3d1c060d2467ad538aacac2bb7c5d57752d6909b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledMovementCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledMovementCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b56f6b59be61d35710c9e228452cccd285307d3209d08d218d14a96533b391b1",
+      "patched_sha256": "81cca3163c40061ae45fa43fcfe5d46ae9e2b61230574cca97a534c1919217d5"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledWhaleMovementCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledWhaleMovementCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "a4f6248bbe5921bac3f85a39b094670134c0c1e412e832e0e2da81dd902862ef",
+      "patched_sha256": "b9978f5f909c1b4a7ac3f434ff49bd8fd65fb6f708b61edd1ac4ba4266dad722"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingDoubleJumpCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingDoubleJumpCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ff495370db2e0ec1b38846668807a357f63293751e3699b70fcc226fa9a65c72",
+      "patched_sha256": "8772e11907edba206ba58f15c44be50ace25facda1926eba3a24d847912aed85"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingJumpCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingJumpCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "dd501102e38eb453fdcab74222394109f83d766e2b7d3cc3bba4247f6f97d621",
+      "patched_sha256": "138ca34fda5f26109197255092bb63fff4d8aca98d3dbfa0f55e7f56748ca769"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/MagnetBasePad.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/MagnetBasePad.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ecec08496739decaa37af58ec701c6fbca6a036515f881261a67e9e9e95c95a7",
+      "patched_sha256": "66abb5f9957aae7ac497e6bc0b0cf104914594fb423524055b2b30bb8fed24ed"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/PlayerMagnetLaunchPerchCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/PlayerMagnetLaunchPerchCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "a1736c3a85607c368317aaa2957878a43fe3bc95b3cdee4f33587992034296fd",
+      "patched_sha256": "f3f6d73646f74bfdf18b53ee677b1d75b708805dad0c5a99f66971b5e1078f41"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerAttraction/Capabilities/MagneticPlayerAttractionCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerAttraction/Capabilities/MagneticPlayerAttractionCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "074d0debf221a580f714a6bd01fa925c83981d780c40147b74fecff5c4959f8d",
+      "patched_sha256": "d123109394ee680357dac6b60ba9619b92f5e976cb79a5560a20ca6c1dcdd67a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerGenericMagnetCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerGenericMagnetCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8229e78c901ca0285c396510a0d288c6d0e3c86d6709b8c5ea80815f0ff0d443",
+      "patched_sha256": "8e84d7951eaaaf825850d08560b6eac61860ef94612a133abf7aff14d74a9ecc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerMagnetControllerCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerMagnetControllerCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "427ca0bb129f80db66e89a8cadc27119c880b8080627d17e7647650e30db97d9",
+      "patched_sha256": "14e5631c1a332802071e84654405272bcf7677b769a12bdbd844ac2ae89769b2"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/MagneticSnowCannonIceSlideCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/MagneticSnowCannonIceSlideCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b04d95953727f9fd68cd4f4dd93830138ad83a907a4b546b1078a8607d6f04d1",
+      "patched_sha256": "e1d2f560b1339319ad9046ba9d337e6e87305546b54c8966cf74907cf60f768b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/SnowCannonActor.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/SnowCannonActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "9815f13429f5598acd41c273cea70fc86866d4359c29b08944b0ceed575489f4",
+      "patched_sha256": "5811600383c815c8cd53aa10f3b23b68dae21f650139fe3f1dd65ecdf39d5865"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Magnetic/TownDoorLock/TownDoorLock.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Magnetic/TownDoorLock/TownDoorLock.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7c0b0aaf126ef8cf2c8c7e1921c67e038655f1cb918ef3b1cde760d89144f41e",
+      "patched_sha256": "ae593adaeafd563768eac020b9f37a1066808e8eab3433b51cd3873324bce2bc"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Mountain/MovingIce.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Mountain/MovingIce.as.diff",
+      "newline": "crlf",
+      "original_sha256": "1dbe14388be1f666eb447fba6f1782d9ef73d6b96545de664963f37f084a65df",
+      "patched_sha256": "43ef91f7e481764c48d1fdd82d7184fc1867e13f1dfa61d6fa82f5a97965193e"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/PackageDelivery/PackageDeliveryInteraction.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/PackageDelivery/PackageDeliveryInteraction.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ec06c514c831dcc61625b9fa778a53fe7848d587129115cabdc53aace6b28842",
+      "patched_sha256": "a95ecfd4f01b7a2d200994b10b4decfd28bb6fce93a12fe522353894be869d13"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/SkiLift/PlayerSkiLiftBarInteractionCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/SkiLift/PlayerSkiLiftBarInteractionCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "42b44e08ad4a598413c3ba3b2e29446dc5f8ce5e03ae25d0cef48ef580e789b0",
+      "patched_sha256": "dd854bff02b5917549afac724989b3b9b85f6eda9467e174ed67d5043effb5ef"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Swimming/AI/AnglerFish/Behaviours/FishBehaviourComponent.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Swimming/AI/AnglerFish/Behaviours/FishBehaviourComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ed14aa0a0324b93de9bb6befc3b341770d8c9f9820818ed0fb42f49d8baee633",
+      "patched_sha256": "a3e748ff09782c7a022e48383d4ef6a38fc6b794744ddcccc9027a13768ae536"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchActor.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "a2d6e310a0583b530df4a5d44c0d7e219a856dbc8dae4de2dc8dec619a385ab1",
+      "patched_sha256": "56b1e2b49e0d8fdaea3a12c7d8f7dda7ae5a4aa895999cb91204facaa63bea96"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchNutAttachCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchNutAttachCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "596f09bcae9687155268ea44d80ac825c06a3b55494cb6fb031e30fe6cdbc673",
+      "patched_sha256": "a86c2d6233e283bdaab7b448c892fd8e38fe147257f33c8b2ae66d1cad1c1d5d"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/Village/CableCar.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/Village/CableCar.as.diff",
+      "newline": "crlf",
+      "original_sha256": "5b94889d4900055511c7f7498f53f26766d02c3bcec6c49184d875b11a55c7ff",
+      "patched_sha256": "4c19701a95fe757fd8a56d85c244b44057ce6cdf36298765dfd6e05d88a07e10"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/WindWalk/DoublePull/WindWalkDoublePullStartTrigger.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/WindWalk/DoublePull/WindWalkDoublePullStartTrigger.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c6dcecdd893769981fadcc57798abc1bdbc0c699008e9ccb8e0b58c3c1295ce6",
+      "patched_sha256": "03bffeed028a3ac3c0d2cf32cc383d268779ccbbb70508b9ddea467ddc86d0ec"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkComponent.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "3e4face112f2fa6ce1f2f5e6daf97b5a9f7f53337445a390679fb3c6e03b324e",
+      "patched_sha256": "156b8f9cf318011afa10a6c8cb43a7bec64182d8fe310f433d21f94685f79201"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkDoublePullRequireTriggerCapability.as",
+      "patch": "patches/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkDoublePullRequireTriggerCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "58ed5421d16c4b462f9c7f5fd6d425c79b972a3a53fa75f093feed439a579972",
+      "patched_sha256": "c92300ec8e1780b01c64ab132d77de4b4e4488817289f65b49b6584c97593d74"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Beetle/Health/BeetleHealthComponent.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Beetle/Health/BeetleHealthComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d69dfcdfb03119b605f8fad1a8247cdd5ff87af088fbf20bdd782914f33d1517",
+      "patched_sha256": "c0b172b17139d8e3979f7dc98ec96ea8f9c77238a53ba6eb6f9f85cf6480a981"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingBeetle.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingBeetle.as.diff",
+      "newline": "crlf",
+      "original_sha256": "bb26092558999e4717f26d4bab01c1315cf7e0e760e36deb2b506afaf20585d1",
+      "patched_sha256": "40238f5afd553ef1d3bc4d97df66a15a32d0f8adfef00ea587969e6f5373e82c"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Boat/TreeBoat.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Boat/TreeBoat.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d15b63199ec41b17fdaee28217c7cf20be6f54995e8faf139a6d0a2ef58eb14f",
+      "patched_sha256": "15e7f4971335d64f3b31804b70c82e76e5b6a3bb35e1baed1d033ad1115c6d6a"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Boat/TreeBoatOnBoatCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Boat/TreeBoatOnBoatCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "c808733b2b84a8482159e592d3f84ab86f9d48b2470b9f9e3bead93227e1169c",
+      "patched_sha256": "ec88cd7a1e68c50fa037844d02694af4ade8dc6b37cb5922eab69f873fa31d1b"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/DarkRoom/FlyingAnimalRide.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/DarkRoom/FlyingAnimalRide.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6444beec7194844ffdbe57f960442d34a7b5e89e4a1c81c58cd365052c884c84",
+      "patched_sha256": "330b5a2027d7d0efcc6b00dec3d348756dd3acc7ef2080229ab6d4716b3db148"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/GliderSquirrel/GliderSquirrel.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/GliderSquirrel/GliderSquirrel.as.diff",
+      "newline": "crlf",
+      "original_sha256": "1acc8ba5249d72c0cb21ebb029f8cd0624c8da66c3d20c385c586e656960eb6c",
+      "patched_sha256": "97e507dd56ca17f3d0d1b13889e163f29edd0e34a7f83b297ca2701ef8e5144f"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Queen/Capabilities/QueenArmorCapability.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Queen/Capabilities/QueenArmorCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6f3c987fc0ebe8ed9fd73b86c1393061ec3dbf55b1e49c2a74377c3e297efafb",
+      "patched_sha256": "f9cee95cd6cce91203a56d29cde832572460110cc357cbae57549126b357d39d"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Swarm/Encounters/Slide/SwarmSlideDisableCollision.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Swarm/Encounters/Slide/SwarmSlideDisableCollision.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4c26b1cb3d6bf250eb0d8694f8f3cdc82e538d003dd4186b202b2fad2e2c38a8",
+      "patched_sha256": "17cc96eacb4c713a287bef6b7524f16f10c8139316cba4b60ecef9c6b28a12a9"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Wasps/Health/WaspHealthComponent.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Wasps/Health/WaspHealthComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "58b63021366b0c513ba71f6abbce976f26c19753663f99c86a3a4430276f94bc",
+      "patched_sha256": "59aca1f19d063f2884752ed9149e94b8bf2e2088ca634ee2f012a0d5c9f96a44"
+    },
+    {
+      "path": "Nuts/Script/Cake/LevelSpecific/Tree/Wasps/Spawning/WaspSpawner.as",
+      "patch": "patches/Cake/LevelSpecific/Tree/Wasps/Spawning/WaspSpawner.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4a29a6f7f7847311d07c2eb37662f97ac1ca80921fcdeeeb41c485314a221482",
+      "patched_sha256": "d476c2e07a8fe01de52983f7268054cb71888f3df5765979a2e631fe1dae5f71"
+    },
+    {
+      "path": "Nuts/Script/Cake/Weapons/Hammer/HammerNailPullOutInteraction.as",
+      "patch": "patches/Cake/Weapons/Hammer/HammerNailPullOutInteraction.as.diff",
+      "newline": "crlf",
+      "original_sha256": "77b3acfcc1dca864c48b7adeef9e6b246fe94a5dbf1ba4d6a9f600b9f60175eb",
+      "patched_sha256": "ee283b8cdd8d3c3de7cb02953721d5b409cc25862f3b93a5fe789b7a02a39cf8"
+    },
+    {
+      "path": "Nuts/Script/Cake/Weapons/Hammer/HammerableComponent.as",
+      "patch": "patches/Cake/Weapons/Hammer/HammerableComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "f44cef7805db7caa9aae2953e61079fea966eb32ac9b1dd025a96418ae697911",
+      "patched_sha256": "32e1aeb8a6a53c7f8ec71f6970c646e8adc53a3379d4b7484adbd784e598f23b"
+    },
+    {
+      "path": "Nuts/Script/Peanuts/ButtonMash/ButtonMashComponent.as",
+      "patch": "patches/Peanuts/ButtonMash/ButtonMashComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "22bad42c658c0777b94bfd9489e91e44c8619f91f6e6a240f1ffc5b4a1088ce3",
+      "patched_sha256": "d45f1267003477e70f41be2fe654396a48fc780eb1550ed9c872f51b080e6005",
+      "variants": [
+        {
+          "patch": "variants/2021-02/Peanuts/ButtonMash/ButtonMashComponent.as.diff",
+          "newline": "crlf",
+          "original_sha256": "a83fccdd085531c90386697a79215441ad4b027ff837ab2d86d842c67d027458",
+          "patched_sha256": "73fd4f200574ab1abd19aa81d29f0bc3c53fe9725ed73ee025737391cea902ec"
+        }
+      ]
+    },
+    {
+      "path": "Nuts/Script/Peanuts/LevelSequence/SkipCutsceneCapability.as",
+      "patch": "patches/Peanuts/LevelSequence/SkipCutsceneCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "998267c1bd9c3d988f1dd10d26817b4fd6f4877804d09b4cc91c5e7891f6964c",
+      "patched_sha256": "7bbe0da906be4dd7e61b041490a175670d8caf90fd238cf57e8712c39a7a9dd3"
+    },
+    {
+      "path": "Nuts/Script/Peanuts/Triggers/ActorTrigger.as",
+      "patch": "patches/Peanuts/Triggers/ActorTrigger.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e97a5737f16c26a9355b7b965996356fd493d578d51e8d4f479a667cbd124074",
+      "patched_sha256": "cf490d00af28831cdb74e8f68ccff663a57acc6aca962024a428240e4c39a94c"
+    },
+    {
+      "path": "Nuts/Script/Peanuts/Triggers/BothPlayerTrigger.as",
+      "patch": "patches/Peanuts/Triggers/BothPlayerTrigger.as.diff",
+      "newline": "crlf",
+      "original_sha256": "2d1ffc32f7c39db07cc211dbff3e3f6893a37d149d99a311c74282a94ac902cd",
+      "patched_sha256": "c591b6ff8a849fd1f585d8c20d9f5e878b932cd99981f718a4e5b2fc85bf57b5"
+    },
+    {
+      "path": "Nuts/Script/Peanuts/Triggers/PlayerTrigger.as",
+      "patch": "patches/Peanuts/Triggers/PlayerTrigger.as.diff",
+      "newline": "crlf",
+      "original_sha256": "09a0e2e5595ea4cb87aceab722ee5a93a4e08d5bcbbb2cbce8675dd040559560",
+      "patched_sha256": "ad4b6c38da568c695cc4f883db8fb056b8232c458d47b6428ddbaf33d2fbeb92"
+    },
+    {
+      "path": "Nuts/Script/Rice/MainMenu/ChapterSelectWidget.as",
+      "patch": "patches/Rice/MainMenu/ChapterSelectWidget.as.diff",
+      "newline": "crlf",
+      "original_sha256": "4ef26b3e29d4131dec2753def96eecfdab26838307effc58652047d946644a11",
+      "patched_sha256": "ed27112b60a2f8cff9f37c09b29c9ae3d4e4c645556b601e0088792a859913c2",
+      "variants": [
+        {
+          "patch": "variants/2021-02/Rice/MainMenu/ChapterSelectWidget.as.diff",
+          "newline": "crlf",
+          "original_sha256": "e1222f55bcfbf995c8556db349f774eca93729be73a001e1c06f712d2f8afca6",
+          "patched_sha256": "56dc2ad7c4d71eadd73a37f19f0dfb2dc77439e72bc2f4558eebe729a2e674d9"
+        },
+        {
+          "patch": "variants/2021-04/Rice/MainMenu/ChapterSelectWidget.as.diff",
+          "newline": "crlf",
+          "original_sha256": "dc7195a96762f4a7159dab5f0125f26a83edfd88999dae07cd6ca1df1a085e8d",
+          "patched_sha256": "c6be8eaa2d78ac0f950a17bd03b03250852b09a7c1c939a3572c31e95249014e"
+        },
+        {
+          "patch": "variants/2024-05/Rice/MainMenu/ChapterSelectWidget.as.diff",
+          "newline": "crlf",
+          "original_sha256": "f6fad0a946f91be783885c5fc0fa90c886547abfff10e0f962a0bf1a8c81cbda",
+          "patched_sha256": "60b6e4eb244180892b12714ddbaa414cb9a10052232628e2816917feecafae25"
+        }
+      ]
+    },
+    {
+      "path": "Nuts/Script/Rice/MainMenu/CharacterSelectWidget.as",
+      "patch": "patches/Rice/MainMenu/CharacterSelectWidget.as.diff",
+      "newline": "crlf",
+      "original_sha256": "12719d6929b212896ab75f0e6b9467bb09217a5530b499b8049ada2303660b2f",
+      "patched_sha256": "a2b2ebb4f19fb9cea6a3d8e97e7c297d123169d050fb619a5d64ce5f761488c9"
+    },
+    {
+      "path": "Nuts/Script/Rice/MainMenu/MainMenu.as",
+      "patch": "patches/Rice/MainMenu/MainMenu.as.diff",
+      "newline": "crlf",
+      "original_sha256": "75ce44294d4457cbbb7af8480dc906a44f9892a39723f659d1dad148a38236b2",
+      "patched_sha256": "10d6528bf38206808e748aaffe17f09b1c6b01704f6cba1766b1cdd534f0a44e",
+      "variants": [
+        {
+          "patch": "variants/2021-02/Rice/MainMenu/MainMenu.as.diff",
+          "newline": "crlf",
+          "original_sha256": "1b61508c8f945c5432dfe5206df4571d3c07d2ec297b17c188b1a5d0db0ecb52",
+          "patched_sha256": "506ab69adb856b93e4583409cce876f7b30656c4eb3898b7cd7db9054e174e91"
+        }
+      ]
+    },
+    {
+      "path": "Nuts/Script/Rice/MainMenu/MainMenuSkipCutsceneOverlay.as",
+      "patch": "patches/Rice/MainMenu/MainMenuSkipCutsceneOverlay.as.diff",
+      "newline": "crlf",
+      "original_sha256": "b798f08cf3f4f0e6f2d4e6ff6bfc01b613974aa09da5bf50bf4f722634677994",
+      "patched_sha256": "6cad212eec1834f5420a1b90faefe06f50ffecbdf510075f1567131908bde436"
+    },
+    {
+      "path": "Nuts/Script/Rice/MainMenu/MainMenuWidget.as",
+      "patch": "patches/Rice/MainMenu/MainMenuWidget.as.diff",
+      "newline": "crlf",
+      "original_sha256": "e4b86a9a570df99e24906f02e0693c7fdac4c0c6980166ce3dffa7e4d1db5397",
+      "patched_sha256": "9957df59baabb155e15baf0dc94f49b883fa0383235afdd946794cb1d0cff8d9",
+      "variants": [
+        {
+          "patch": "variants/2021-02/Rice/MainMenu/MainMenuWidget.as.diff",
+          "newline": "crlf",
+          "original_sha256": "1a0c6e8fc54f50009663a460bc49669417640b5326a7d197587081664dfc8c17",
+          "patched_sha256": "444b2e18af70519da8eb4cc87b83ca8da07380e6709de7e120e9ba271958393b"
+        },
+        {
+          "patch": "variants/2024-05/Rice/MainMenu/MainMenuWidget.as.diff",
+          "newline": "crlf",
+          "original_sha256": "c5a17e65e83464b6b31e4006ca56f90d27cc8daf76e8d586bb91246a3e636fd0",
+          "patched_sha256": "871fa52f68f9242891363dbbe5d5d8745f13d8c0d3d7246e9d00d55c5d27b5e7"
+        }
+      ]
+    },
+    {
+      "path": "Nuts/Script/Rice/PauseMenu/PauseMenu.as",
+      "patch": "patches/Rice/PauseMenu/PauseMenu.as.diff",
+      "newline": "crlf",
+      "original_sha256": "671bd91c48125bec48ccc0a9614cd146f6ad0a7f98c6ae5456dc7402f15f9124",
+      "patched_sha256": "3cce042abb98044f97f668dce1e965f17f111c2d0bb21200cd0bba304752c59f",
+      "variants": [
+        {
+          "patch": "variants/2021-02/Rice/PauseMenu/PauseMenu.as.diff",
+          "newline": "crlf",
+          "original_sha256": "697769ec435383f1ff7bb61af3e1cc2bf34c5f416b14f47718241352cef7238f",
+          "patched_sha256": "ada9401b852cc3c0d28fba1d2820106b1388f08b0d9fa6e936c5c8f3add1fd67"
+        },
+        {
+          "patch": "variants/2024-05/Rice/PauseMenu/PauseMenu.as.diff",
+          "newline": "crlf",
+          "original_sha256": "052df11d7b1e924346f7c87a44580dd2ab15089df03e5a7070b068826b6adcd3",
+          "patched_sha256": "1c30e8da2a76fe80f5737f314993c25d5376c67b47d3778c1217d66d11693482"
+        }
+      ]
+    },
+    {
+      "path": "Nuts/Script/Vino/Audio/Capabilities/FullscreenListenerFollowCapability.as",
+      "patch": "patches/Vino/Audio/Capabilities/FullscreenListenerFollowCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "87c5673e43587651cfa032cf9490cfc30ee5b542a2ca1fd8684ec09bb7d64f33",
+      "patched_sha256": "74bf4514da65a0418f39d98b190abe0f677ba91894d695cb21bbe0748ccd3806"
+    },
+    {
+      "path": "Nuts/Script/Vino/Buttons/GroundPoundButton.as",
+      "patch": "patches/Vino/Buttons/GroundPoundButton.as.diff",
+      "newline": "crlf",
+      "original_sha256": "41133ccd13180184ff88644bb14ae829031118b2bf2fa0c390c9636101e85fc3",
+      "patched_sha256": "8f5f42e82193452278fba510315764b1c31224f6813a97b9239d1b037eaba7da"
+    },
+    {
+      "path": "Nuts/Script/Vino/Characters/PlayerCharacter.as",
+      "patch": "patches/Vino/Characters/PlayerCharacter.as.diff",
+      "newline": "crlf",
+      "original_sha256": "01b09ae5d5d322e3f4f84f8c0f5a2e69497837c7124d744f4036af279eff68bc",
+      "patched_sha256": "35841f7cbbaf22435ea846e4208588403985bdc828b0b6b41e62cb9b96db399b"
+    },
+    {
+      "path": "Nuts/Script/Vino/DoublePull/DoublePullComponent.as",
+      "patch": "patches/Vino/DoublePull/DoublePullComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "109001ac1e50e05e54d6028fbc4688f9d187a4f8901ce8ffa328e25bc192b3f9",
+      "patched_sha256": "42f3279b1b904c42202c17d651e7203fe50d61bd45994c73875207f8f3eaf0b6"
+    },
+    {
+      "path": "Nuts/Script/Vino/DoublePull/PlayerDoublePullSplineCapability.as",
+      "patch": "patches/Vino/DoublePull/PlayerDoublePullSplineCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "154dc06cbcd04efe3b79d59414cefde72f472aa24069c6a23adf13896fb8c228",
+      "patched_sha256": "6dbd0b079b66c3a1f2a7b5abaafc1fef6a28b05fabaa3089b00bc858ef9670dd"
+    },
+    {
+      "path": "Nuts/Script/Vino/Interactions/DoubleInteractComponent.as",
+      "patch": "patches/Vino/Interactions/DoubleInteractComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7f4e27c522fd07344779fe54064ad9789a89283917c0632337acc31ad151f93c",
+      "patched_sha256": "39ffc75431782314098b19dab49fadfd74786db9f658bd0792dea77ffb6c07ec"
+    },
+    {
+      "path": "Nuts/Script/Vino/Interactions/DoubleInteractionActor.as",
+      "patch": "patches/Vino/Interactions/DoubleInteractionActor.as.diff",
+      "newline": "crlf",
+      "original_sha256": "920dcab8de81b46047e66fdb02e83ad6ac329cdc7956470bcebbb677fc68c1bd",
+      "patched_sha256": "474a5eefe1c41bd717519f15bfb4b627c366bb8cc6655bda01bbf27298d407b9"
+    },
+    {
+      "path": "Nuts/Script/Vino/LevelSpecific/Garden/ValveTurnInteractionCapability.as",
+      "patch": "patches/Vino/LevelSpecific/Garden/ValveTurnInteractionCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "ce47b6e3590258148d3fa814a65b247eb3c2245204250b271da6e115b6f91f4c",
+      "patched_sha256": "ac82fc5378b534fca44130cc6936cd4173f2fd3fc46710620f528467a3db7cc8"
+    },
+    {
+      "path": "Nuts/Script/Vino/LevelSpecific/Snowglobe/SnowGlobeForestSawTree.as",
+      "patch": "patches/Vino/LevelSpecific/Snowglobe/SnowGlobeForestSawTree.as.diff",
+      "newline": "crlf",
+      "original_sha256": "8adc8627d54f8e01bd1bfc531646a5a61dc107f909b7fbd156f6c7cc91be0596",
+      "patched_sha256": "0ae0108d44f340ae2fb44d00d93f2f1e3a8933cb73745040bc767b7b1ff82015"
+    },
+    {
+      "path": "Nuts/Script/Vino/LevelSpecific/Snowglobe/SnowGlobeMagnetRotatingComponent.as",
+      "patch": "patches/Vino/LevelSpecific/Snowglobe/SnowGlobeMagnetRotatingComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "529d171ac3fff8666bbedec0757381183b337a3d4c8ca856c8f472647042c4a6",
+      "patched_sha256": "9e166bdff7cb9c72d28100d89da22ad0cc37f74c9d4013e926d3d1f61b8ffc4f"
+    },
+    {
+      "path": "Nuts/Script/Vino/MinigameScore/MinigameComp.as",
+      "patch": "patches/Vino/MinigameScore/MinigameComp.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d5863a17e4dd1cb55718ebedeb714df8e271827da91835ce3ac933659199b4f4",
+      "patched_sha256": "84fbd7176f83940f1044fccef66df0817d240529e8f200a38fc4b4d1281fb671"
+    },
+    {
+      "path": "Nuts/Script/Vino/Movement/Grinding/GrindingInteractionRegion.as",
+      "patch": "patches/Vino/Movement/Grinding/GrindingInteractionRegion.as.diff",
+      "newline": "crlf",
+      "original_sha256": "7fb9c37cd7ab5258fce391b652df788a9837be08b8101f82e9e5b75ce7588af2",
+      "patched_sha256": "fbd9408a4352eb195c06e0a3ffcf01fe0c1f85af8778ad5d14eb61e2cbd37dff"
+    },
+    {
+      "path": "Nuts/Script/Vino/Movement/Swinging/SwingComponent.as",
+      "patch": "patches/Vino/Movement/Swinging/SwingComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6b773f375b26029b591134d7ba00d766f798af38f9b0256cb2321f288e248c93",
+      "patched_sha256": "7bcd73706646fe805dd66364d8c164676d451a48e5f69a01b3f14b9e4d8ba394"
+    },
+    {
+      "path": "Nuts/Script/Vino/PlayerHealth/PlayerHealthComponent.as",
+      "patch": "patches/Vino/PlayerHealth/PlayerHealthComponent.as.diff",
+      "newline": "crlf",
+      "original_sha256": "59afe42e16e83ccf153bfc40eaba5331683e389a7f3746dfc3460ecec467dcdb",
+      "patched_sha256": "535964d70e22ab2368a0e65813f4c6de993be719982be931b8354140f630d8bd"
+    },
+    {
+      "path": "Nuts/Script/Vino/PressurePlate/PressurePlate.as",
+      "patch": "patches/Vino/PressurePlate/PressurePlate.as.diff",
+      "newline": "crlf",
+      "original_sha256": "008ebe85ec8ef7085a29c5081df29f4893136a206f289befa1c250a26c90221f",
+      "patched_sha256": "b203ea2197d0ac43b0c68014335292c062ba5af3f4d8f62ac8240095474f5f2b"
+    },
+    {
+      "path": "Nuts/Script/Vino/PushableActor/PushAlongSpline/PushAlongSplineCapability.as",
+      "patch": "patches/Vino/PushableActor/PushAlongSpline/PushAlongSplineCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "6afdd67e5d0e5dca64ed09ee7999dff84eebb9cf383f1e9f26c3c17d7153b063",
+      "patched_sha256": "184be797a812c8c5b2d8113d47feac133a890278bc88c29ca04c10b4ccdba13e"
+    },
+    {
+      "path": "Nuts/Script/Vino/PushableActor/PushAlongSplineDual/PushAlongSplineDualCapability.as",
+      "patch": "patches/Vino/PushableActor/PushAlongSplineDual/PushAlongSplineDualCapability.as.diff",
+      "newline": "crlf",
+      "original_sha256": "16135ecc1efad647d3c15a56f448e280367682b5965138d6586ebaf10de85f3a",
+      "patched_sha256": "2fa07984a71d6f6bf0513bc3770ab5914ed309f3a338aafac0abed0a2f4e013e"
+    },
+    {
+      "path": "Nuts/Script/Vino/StickControlledLever/StickControlledLever.as",
+      "patch": "patches/Vino/StickControlledLever/StickControlledLever.as.diff",
+      "newline": "crlf",
+      "original_sha256": "d3fd118d37900a328aec5881fa99eafcffea0369b38a0b08e45ff6b9eed2d8a3",
+      "patched_sha256": "65d5686cb512f9d3be6031d101ab106b41e9e91e9a591d6c7c7bfcc19ab7c6d0"
+    }
+  ],
+  "textures": [
+    {
+      "path": "Nuts/Content/GUI/MainMenu/Textures/SplashScreen",
+      "image": "textures/title_logo.png",
+      "image_sha256": "067feb3479d55954a474df9dba82d7ee45c8be4d06461edfabf9e95cf3bc9220",
+      "format": "PF_B8G8R8A8"
+    },
+    {
+      "path": "Nuts/Content/GUI/MainMenu/Textures/SplashScreen_Border",
+      "image": "textures/title_logo_glow.png",
+      "image_sha256": "d041b7be9deb94e7cbb2455bd8721b3fde0f91ef27bc240cceb5057a3873ba54",
+      "format": "PF_BC4"
+    },
+    {
+      "path": "Nuts/Content/GUI/MainMenu/Textures/SplashScreen_TradC",
+      "image": "textures/title_logo.png",
+      "image_sha256": "067feb3479d55954a474df9dba82d7ee45c8be4d06461edfabf9e95cf3bc9220",
+      "format": "PF_B8G8R8A8"
+    },
+    {
+      "path": "Nuts/Content/GUI/MainMenu/Textures/SplashScreen_Border_TradC",
+      "image": "textures/title_logo_glow.png",
+      "image_sha256": "d041b7be9deb94e7cbb2455bd8721b3fde0f91ef27bc240cceb5057a3873ba54",
+      "format": "PF_BC4"
+    },
+    {
+      "path": "Nuts/Content/GUI/MainMenu/Textures/SplashScreen_SimpC",
+      "image": "textures/title_logo.png",
+      "image_sha256": "067feb3479d55954a474df9dba82d7ee45c8be4d06461edfabf9e95cf3bc9220",
+      "format": "PF_B8G8R8A8"
+    },
+    {
+      "path": "Nuts/Content/GUI/MainMenu/Textures/SplashScreen_Border_SimpC",
+      "image": "textures/title_logo_glow.png",
+      "image_sha256": "d041b7be9deb94e7cbb2455bd8721b3fde0f91ef27bc240cceb5057a3873ba54",
+      "format": "PF_BC4"
+    }
+  ]
+}

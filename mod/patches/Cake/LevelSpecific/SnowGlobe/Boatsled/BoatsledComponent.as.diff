@@ -1,0 +1,34 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Boatsled/BoatsledComponent.as
++++ b/Cake/LevelSpecific/SnowGlobe/Boatsled/BoatsledComponent.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoAssist;
+ import Cake.LevelSpecific.SnowGlobe.Boatsled.Boatsled;
+ import Peanuts.Outlines.Outlines;
+ import Peanuts.Spline.SplineComponent;
+@@ -658,6 +661,24 @@
+ 		return SlopeVector * Boatsled.MovementComponent.GetGravityMagnitude() * SlopeVector.DotProduct(-PlayerOwner.MovementWorldUp) * Math::Saturate(1.f - SlopeVector.DotProduct(Boatsled.MovementComponent.Velocity.GetSafeNormal()));
+ 	}
+ 
++	float ItoSteer(float Input, float DistanceOnTrack)
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || TrackSpline == nullptr || Boatsled == nullptr
++			|| Boatsled.CurrentBoatsledder != PlayerOwner || Boatsled.OtherBoatsled == nullptr
++			|| !ItoCoop::CanDrive(PlayerOwner, Boatsled, "Bobsled"))
++			return Input;
++		const FVector TrackPoint = TrackSpline.GetLocationAtDistanceAlongSpline(DistanceOnTrack, ESplineCoordinateSpace::World);
++		const FVector Right = GetSplineRightVectorAdjustedToBoatsled();
++		const FVector ToTrack = TrackPoint - Boatsled.ActorLocation;
++		const FVector Heading = Boatsled.MovementComponent.Velocity.GetSafeNormal();
++		const float Lateral = ToTrack.DotProduct(Right);
++		const float Drift = Heading.DotProduct(Right);
++		const float Steering = FMath::Clamp(Lateral / FMath::Max(TrackRadius, 1.f) - Drift, -1.f, 1.f);
++		if (Steering != 0.f && ItoAssist::PendingAssist() != 0)
++			ItoAssist::AcceptAssist("Bobsled", Boatsled, "steering toward the track");
++		return Steering;
++	}
++
+ 	FVector GetSplineVector() property
+ 	{
+ 		float DistanceAlongSpline = TrackSpline.GetDistanceAlongSplineAtWorldLocation(Boatsled.GetActorLocation());

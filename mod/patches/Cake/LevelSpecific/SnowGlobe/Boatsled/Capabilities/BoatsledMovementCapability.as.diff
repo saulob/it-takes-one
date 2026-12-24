@@ -1,0 +1,17 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledMovementCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledMovementCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoSolo;
+ import Cake.LevelSpecific.SnowGlobe.Boatsled.BoatsledComponent;
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Movement.MovementSettings;
+@@ -99,6 +100,9 @@
+ 			float HorizontalInput = 0.f;
+ 			if(!IsActioning(BoatsledTags::BoatsledInputBlock))
+ 				HorizontalInput = GetAttributeVector2D(AttributeVectorNames::LeftStickRaw).X;
++
++			if (ItoSolo::IsCompanion(PlayerOwner) && !IsActioning(BoatsledTags::BoatsledInputBlock))
++				HorizontalInput = BoatsledComponent.ItoSteer(HorizontalInput, DistanceAlongSpline);
+ 
+ 			// Push down on sled if not grounded- this can happen when colliding very fast with a wall
+ 			if(!bIsGrounded)

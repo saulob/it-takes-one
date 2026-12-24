@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/WeightBasedGroundPoundButton.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/WeightBasedGroundPoundButton.as
+@@ -1,6 +1,7 @@
+ import Vino.Movement.Components.GroundPound.GroundpoundedCallbackComponent;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoCoop;
+ 
+ event void FWeightBasedGroundPoundButtonEvent();
+ 
+@@ -93,9 +94,10 @@
+         if (!bMoving && !bFullyPushed)
+         {
+ 			UCharacterChangeSizeComponent ChangeSizeComp = UCharacterChangeSizeComponent::Get(Player);
+-			if (ChangeSizeComp != nullptr)
++			const bool bItoCountsAsLarge = ItoPoundCountsAsLarge(Player);
++			if (ChangeSizeComp != nullptr || bItoCountsAsLarge)
+ 			{
+-				if (ChangeSizeComp.CurrentSize == ECharacterSize::Large)
++				if (bItoCountsAsLarge || ChangeSizeComp.CurrentSize == ECharacterSize::Large)
+ 				{
+ 					StartOffset = Button.RelativeLocation.Z;
+ 					TargetOffset = OffsetWhenFullyPushed;
+@@ -117,6 +119,12 @@
+ 			BP_FailedPress();
+         }
+     }
++
++	// Solo: only a Large Cody's pound pushes the button fully; the companion cannot grow for the human May, so her pound counts as his.
++	bool ItoPoundCountsAsLarge(AHazePlayerCharacter Player)
++	{
++		return Player.IsMay() && ItoCoop::HumanCountsForBoth(this, Player, "WeightBasedGroundPoundButton");
++	}
+ 
+ 	UFUNCTION(BlueprintEvent)
+ 	void BP_FailedPress()

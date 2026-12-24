@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/CannonBallDamageableComponent.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/CannonBallDamageableComponent.as
+@@ -1,6 +1,8 @@
+ import Peanuts.DamageFlash.DamageFlashStatics;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.Pirate.PirateShipPlayerHealthBarsComponent;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.GoldbergVOBank;
++import ItTakesOne.ItoDamage;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnPirateDamageableCannonBallHit(FHitResult Hit);
+ event void FOnPirateDamageableExploded();
+@@ -138,7 +140,11 @@
+ 
+         FlashActor(HazeOwner, DamageFlashDuration, DamageFlashColor);
+ 		
+-		CurrentHealth -= DamageAmount;
++		const float ItoFinalDamage = ItoScaledDamage(DamageAmount);
++		if (ItoFinalDamage == DamageAmount)
++			CurrentHealth -= DamageAmount;
++		else
++			CurrentHealth -= ItoFinalDamage;
+ 		
+ 		if(CurrentHealth <= 0)
+ 		{
+@@ -164,6 +170,14 @@
+ 		}
+ 	}
+ 
++	// Only cannonballs the players fire are multiplied; enemy shots carry no player owner.
++	float ItoScaledDamage(float DamageAmount)
++	{
++		if (PlayerGivingDamage == nullptr || !ItoSolo::IsSessionActive())
++			return DamageAmount;
++		return ItoDamage::Scale(DamageAmount, Owner, CurrentHealth, "Cannonball");
++	}
++
+ 	bool CanTakeDamage()const
+ 	{
+ 		if(bExploding)

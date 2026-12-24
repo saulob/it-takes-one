@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonLaserPointer.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonLaserPointer.as
+@@ -3,6 +3,7 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.MoonBaboonFight.MoonBaboonPowerCore;
+ import Peanuts.Audio.AudioStatics;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
++import ItTakesOne.ItoCoop;
+ 
+ event void FLaserPointerEvent();
+ 
+@@ -136,6 +137,7 @@
+ 		if (bEnabled)
+ 		{
+ 			AHazePlayerCharacter TargetPlayer = PlayerToFollow;
++			TargetPlayer = ItoLaserTarget(TargetPlayer);
+ 			if (TargetPlayer.IsPlayerDead())
+ 				TargetPlayer = PlayerToFollow.OtherPlayer;
+ 
+@@ -223,6 +225,16 @@
+ 			SetActorTickEnabled(false);
+ 	}
+ 
++	// One player holds the core plate while the targeted one lures the laser into the core; in solo the laser follows
++	// the human, who leaves the plate (kept pressed in solo) to lure it.
++	AHazePlayerCharacter ItoLaserTarget(AHazePlayerCharacter Target)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "MoonBaboonLaser");
++		if (Human == nullptr || Human.IsPlayerDead())
++			return Target;
++		return Human;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetPowerCoreDestroyed(AMoonBaboonPowerCore PowerCore)
+ 	{

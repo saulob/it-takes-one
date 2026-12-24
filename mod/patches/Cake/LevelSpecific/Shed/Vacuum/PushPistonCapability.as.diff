@@ -1,0 +1,29 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/PushPistonCapability.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/PushPistonCapability.as
+@@ -1,5 +1,8 @@
+ import Cake.LevelSpecific.Shed.Vacuum.PushablePiston;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoControl;
++import ItTakesOne.ItoAssist;
+ 
+ UCLASS(Abstract)
+ class UPushPistonCapability : UHazeCapability
+@@ -67,6 +70,8 @@
+         if (!bFullyEntered)
+             return EHazeNetworkDeactivation::DontDeactivate;
+ 
++		if (ItoSolo::IsCompanion(Player) && ItoAssist::ShouldLetGo(Player))
++			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 		if (!WasActionStarted(ActionNames::Cancel))
+ 			return EHazeNetworkDeactivation::DontDeactivate;
+         
+@@ -167,6 +172,8 @@
+ 		if (bFullyEntered)
+ 		{
+ 			Input = GetAttributeVector2D(AttributeVectorNames::MovementRaw);
++			if (ItoSolo::IsCompanion(Player))
++				Input = ItoControl::Stick(Player, Piston, "Piston", Input);
+ 			if (Input.Y > 0.1f)
+ 				Input.Y = 1.f;
+ 			else if (Input.Y < -0.1f)

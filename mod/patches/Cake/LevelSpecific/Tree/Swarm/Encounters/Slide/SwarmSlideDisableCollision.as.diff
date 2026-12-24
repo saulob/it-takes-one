@@ -1,0 +1,34 @@
+--- a/Cake/LevelSpecific/Tree/Swarm/Encounters/Slide/SwarmSlideDisableCollision.as
++++ b/Cake/LevelSpecific/Tree/Swarm/Encounters/Slide/SwarmSlideDisableCollision.as
+@@ -1,5 +1,6 @@
+ 
+  
++import ItTakesOne.ItoCoop;
+ /* Will disable once the players have exited the volume */
+ 
+ class USwarmSlideDisableCollision : UBoxComponent
+@@ -129,6 +130,7 @@
+ 
+ 		if(!bHasLeftVolume_Cody && Actor == Game::GetCody())
+ 			bHasLeftVolume_Cody = true;
++		ItoHumanLeavesForBoth(Actor);
+ 
+ //		Print("LeaveTrigger: " + Actor.GetName(), Duration = 3.f);
+ //		Print(" HasLeftVolume_May: " + bHasLeftVolume_May + ", HasLefVolume_Cody: " + bHasLeftVolume_Cody);
+@@ -144,6 +146,16 @@
+ 
+ 		if(bHasLeftVolume_Cody && bHasLeftVolume_May)
+ 			NetDisableSwarm();
++	}
++
++	// Solo: the companion may never ride through this slide volume, so the human leaving it counts for both players.
++	void ItoHumanLeavesForBoth(AActor Actor)
++	{
++		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(Actor);
++		if (Player == nullptr || !ItoCoop::HumanCountsForBoth(Owner, Player, "SwarmSlide"))
++			return;
++		bHasLeftVolume_May = true;
++		bHasLeftVolume_Cody = true;
+ 	}
+ 
+ 	int DebugTimesDisabled = 0;

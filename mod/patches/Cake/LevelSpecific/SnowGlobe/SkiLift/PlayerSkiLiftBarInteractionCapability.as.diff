@@ -1,0 +1,69 @@
+--- a/Cake/LevelSpecific/SnowGlobe/SkiLift/PlayerSkiLiftBarInteractionCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/SkiLift/PlayerSkiLiftBarInteractionCapability.as
+@@ -1,4 +1,6 @@
+ import Cake.LevelSpecific.SnowGlobe.SkiLift.SkiLift;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ enum ESkiLiftBarInteractionState
+ {
+@@ -26,6 +28,8 @@
+ 	const float BlendOutTime = 0.2f;
+ 	const float HoldDuration = 1.f;
+ 
++	const float ItoPartnerGrace = 0.5f;
++
+ 	float TargetTimestamp;
+ 	float BlendAlpha = 0.f;
+ 
+@@ -41,6 +45,7 @@
+ 		if(!PlayerOwner.IsAnyCapabilityActive(n"SnowglobeSkiLift"))
+ 			return EHazeNetworkActivation::DontActivate;
+ 
++		if(!ItoAnswersPartner())
+ 		if(!IsActioning(ActionNames::InteractionTrigger))
+ 			return EHazeNetworkActivation::DontActivate;
+ 
+@@ -48,6 +53,23 @@
+ 			return EHazeNetworkActivation::DontActivate;
+ 
+ 		return EHazeNetworkActivation::ActivateFromControl;
++	}
++
++	// Solo: the companion takes its own side of the bar, through this same capability, as soon as the human takes theirs.
++	private bool ItoAnswersPartner() const
++	{
++		return ItoCoop::CanDrive(PlayerOwner, GetAttributeObject(n"SkiLift"), "SkiLiftBar")
++			&& PlayerOwner.OtherPlayer.IsAnyCapabilityActive(n"SnowglobeSkiLiftBarInteraction");
++	}
++
++	// The human lifts it alone only when no companion answers, or when its hands did not arrive in time.
++	private bool ItoHoldsAlone() const
++	{
++		if (!ItoSolo::IsHuman(PlayerOwner) || SkiLift.BothPlayersAreInteracting())
++			return false;
++		if (ItoCoop::CanDrive(PlayerOwner.OtherPlayer, SkiLift, "SkiLiftBar") && ActiveDuration < TargetTimestamp - HoldDuration + ItoPartnerGrace)
++			return false;
++		return ItoCoop::HumanCountsForBoth(SkiLift, PlayerOwner, "SkiLiftBar");
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -88,6 +110,9 @@
+ 
+ 			case ESkiLiftBarInteractionState::Holding:
+ 
++				if (ItoHoldsAlone())
++					SkiLift.StartInteracting(PlayerOwner.OtherPlayer.Player);
++
+ 				// Check if other player is also holding
+ 				if(HasControl() && SkiLift.HasControl() && SkiLift.BothPlayersAreInteracting())
+ 				{
+@@ -103,6 +128,8 @@
+ 				if(ActiveDuration >= TargetTimestamp)
+ 				{
+ 					SkiLift.StopInteracting(PlayerOwner.Player);
++					if (ItoSolo::IsHuman(PlayerOwner))
++						SkiLift.StopInteracting(PlayerOwner.OtherPlayer.Player);
+ 
+ 					BlendAlpha = 1.f;
+ 					TargetTimestamp = ActiveDuration + BlendOutTime;

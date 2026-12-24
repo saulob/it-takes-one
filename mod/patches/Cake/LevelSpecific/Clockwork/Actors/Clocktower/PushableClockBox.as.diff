@@ -1,0 +1,49 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBox.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/Clocktower/PushableClockBox.as
+@@ -1,5 +1,9 @@
+ import Vino.Interactions.InteractionComponent;
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoMovingWalls;
+ 
+ class APushableClockBox : AHazeActor
+ {
+@@ -60,6 +64,7 @@
+ 	FVector CurrentPlayerInput = FVector::ZeroVector;
+ 
+ 	bool bReachedEnd = false;
++	bool bItoCodyCanPush = false;
+ 	private FHazeAudioEventInstance PushingEventInstance;
+ 	private FVector LastLocation;
+ 	private float LastVelocityRtpcValue = 0.f;
+@@ -72,12 +77,28 @@
+ 		InteractionPoint.OnActivated.AddUFunction(this, n"OnInteractionActivated");
+ 
+ 		SetControlSide(Game::GetMay());
++		ItoLetCodyPush();
++		ItoMovingWalls::NoteLift(this);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void EndPlay(EEndPlayReason Reason)
+ 	{
+ 		Capability::RemovePlayerCapabilityRequest(PushCapability.Get(), EHazeSelectPlayer::May);
++		if (bItoCodyCanPush)
++			Capability::RemovePlayerCapabilityRequest(PushCapability.Get(), EHazeSelectPlayer::Cody);
++	}
++
++	// Solo: pushing only moves the box along its own timeline, with nothing May-specific, so a human Cody may push it too.
++	private void ItoLetCodyPush()
++	{
++		if (!ItoSolo::IsSessionActive() || !ItoSolo::ShouldAdapt(this, "ClockworkPushBox"))
++			return;
++		InteractionPoint.EnableForPlayer(Game::GetCody(), n"Cody");
++		Capability::AddPlayerCapabilityRequest(PushCapability.Get(), EHazeSelectPlayer::Cody);
++		bItoCodyCanPush = true;
++		ItoAssist::ReportMechanism(this, "ClockworkPushBox", "ClockworkPushBox", "Cody may push the box in solo; the push moves its original timeline");
++		ItoLog::Info("Adaptation", "Cody may push " + ItoLog::Describe(this));
+ 	}
+ 
+ 

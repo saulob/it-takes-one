@@ -1,0 +1,18 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/PushAndPullDoubleMarbleRampCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/PushAndPullDoubleMarbleRampCapability.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.PushableAndPullableDoubleMarbleRamp;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
+ 
+ UCLASS(Abstract)
+ class UPushAndPullDoubleMarbleRampCapability : UHazeCapability
+@@ -56,6 +57,8 @@
+ 	EHazeNetworkDeactivation ShouldDeactivate() const
+ 	{
+         if(IsActioning(ActionNames::Cancel))
++		    return EHazeNetworkDeactivation::DeactivateFromControl;
++        else if (ItoSolo::IsCompanion(Player) && CurrentRamp != nullptr && CurrentRamp.ItoLetsGo(Player))
+ 		    return EHazeNetworkDeactivation::DeactivateFromControl;
+         else
+             return EHazeNetworkDeactivation::DontDeactivate;

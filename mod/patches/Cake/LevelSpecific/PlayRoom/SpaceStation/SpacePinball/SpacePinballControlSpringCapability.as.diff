@@ -1,0 +1,53 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballControlSpringCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballControlSpringCapability.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.SpacePinball.SpacePinballSpring;
+ import Vino.Tutorial.TutorialStatics;
+ import Vino.Tutorial.TutorialPrompt;
+@@ -119,6 +122,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{	
++		if (ItoSolo::IsCompanion(Player))
++			ItoAssist::NoteRun(Player, TargetSpring, "May launches the ball and holds the spring until the run ends");
+ 		if (!bBallReleased)
+ 		{
+ 			FVector2D Input = GetAttributeVector2D(AttributeVectorNames::MovementRaw);
+@@ -137,7 +142,8 @@
+ 			LastSpringLocation = TargetSpring.SyncFloatComp.Value;
+ 		}
+ 
+-		if (WasActionStarted(ActionNames::PrimaryLevelAbility) && !bBallReleased && TimeSinceWallToggle >= ToggleWallsCooldown)
++		if (WasActionStarted(ActionNames::PrimaryLevelAbility) && !bBallReleased && TimeSinceWallToggle >= ToggleWallsCooldown
++			|| ItoLaunches())
+ 		{
+ 			NetPlayReleaseAnimation();
+ 		}
+@@ -152,6 +158,13 @@
+ 		FHazeRequestLocomotionData Data;
+ 		Data.AnimationTag = n"Pinball";
+ 		Player.RequestLocomotion(Data);
++	}
++
++	// The companion at the spring launches the human's ball by itself once the grab has played.
++	bool ItoLaunches() const
++	{
++		return HasControl() && !bBallReleased && TargetSpring.bBallOccupied && ActiveDuration > 1.2f && ItoSolo::IsCompanion(Player)
++			&& ItoCoop::Simplifies(TargetSpring, "Pinball");
+ 	}
+ 
+ 	UFUNCTION(NetFunction)
+@@ -186,6 +199,9 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void ReleaseBall()
+ 	{
++		// The 0.2 s timer outlives a solo hand-off of the spring.
++		if (TargetSpring == nullptr || (ItoSolo::IsSessionActive() && (!TargetSpring.bControlled || !TargetSpring.bBallOccupied)))
++			return;
+ 		TargetSpring.ReleaseBall();
+ 	}
+ }
+\ No newline at end of file

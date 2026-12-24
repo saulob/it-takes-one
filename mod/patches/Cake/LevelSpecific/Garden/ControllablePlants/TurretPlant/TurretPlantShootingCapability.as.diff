@@ -1,0 +1,16 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantShootingCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantShootingCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoSolo;
+ import Cake.LevelSpecific.Garden.ControllablePlants.TurretPlant.TurretPlant;
+ import Cake.Weapons.Recoil.RecoilComponent;
+ import Cake.Weapons.RangedWeapon.RangedWeapon;
+@@ -121,6 +122,8 @@
+ 
+ 		FVector TraceStartLoc = TurretPlant.Camera.ViewLocation;
+ 		FVector TraceEndLoc = TurretPlant.Camera.ViewLocation + (TurretPlant.Camera.ViewRotation.GetForwardVector() * 25000.0f);
++		if (ItoSolo::IsCompanion(TurretPlant.OwnerPlayer) && TurretPlant.ItoAim(TraceEndLoc))
++			TraceStartLoc = CurrentNozzle.WorldLocation;
+ 
+ 		FHitResult Hit;
+ 		TArray<AActor> ActorsToIgnore;

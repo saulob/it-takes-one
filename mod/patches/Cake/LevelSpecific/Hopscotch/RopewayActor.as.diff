@@ -1,0 +1,144 @@
+--- a/Cake/LevelSpecific/Hopscotch/RopewayActor.as
++++ b/Cake/LevelSpecific/Hopscotch/RopewayActor.as
+@@ -4,6 +4,12 @@
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeatureCoatHanger;
+ import Vino.Tutorial.TutorialStatics;
+ import Vino.Triggers.VOBarkTriggerComponent;
++import ItTakesOne.ItoAuthority;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkChallengeMath;
+ 
+ event void FRopewaySignature();
+ event void FRopewayStarted();
+@@ -124,6 +130,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoWatchRide();
+ 		if (!bRopewayShouldMove)
+ 			return;
+ 
+@@ -174,8 +181,120 @@
+ 			ShowCancelPrompt(Player, this);
+ 			
+ 			Comp.Disable(n"UsingRopeway");
++			ItoSeatCompanion(Player);
+ 			DoubleInteract.StartInteracting(Player);
+ 		}		
++	}
++
++	// The ride starts only with both hangers taken; the companion takes its own one through RopewayActivated once the classroom
++	// section the ride's end activates is prepared, as the second player's later grab allows in co-op.
++	void ItoSeatCompanion(AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "Ropeway", "the companion takes the other hanger");
++		if (Companion == nullptr || PlayersUsingRopeway.Contains(Companion))
++			return;
++		ItoHuman = Player;
++		ItoGrabbedAt = Time::GetGameTimeSeconds();
++		bItoRide = true;
++		const FString Active = Progress::DebugGetActiveProgressPoint();
++		if (ItoHopscotch::RopewayPointMissing(Active))
++		{
++			ItoLog::Warning("Hopscotch", "active progress point " + Active + " at the hanger: GameplayTrigger_GrindSectionDone was not crossed, so the level ignored "
++				+ "ProgressTrigger_Ropeway; the trigger's own ActivateProgressPoint of Coathanger Ropeway prepares the classroom");
++			Progress::ActivateProgressPoint(ItoHopscotch::CoathangerRopeway, true);
++		}
++	}
++
++	AHazePlayerCharacter ItoHuman;
++	float ItoGrabbedAt = -1.f;
++	bool bItoRide = false;
++	bool bItoSeated = false;
++	float ItoArrivedAt = -1.f;
++
++	void ItoTakeHanger(AHazePlayerCharacter Companion)
++	{
++		const float Waited = Time::GetGameTimeSeconds() - ItoGrabbedAt;
++		const FString Active = Progress::DebugGetActiveProgressPoint();
++		const FString Prepared = Progress::DebugGetPreparedProgressPoint();
++		if (!ItoHopscotch::RopewayRideReady(Active, Prepared, Waited))
++		{
++			ItoHopscotch::PostTask("Ropeway", "classroom", "holds its hanger", "waits for the classroom", "Ropeway: waiting for the classroom to load.",
++				"Coathanger Ropeway prepares HomeWorkSection", "the companion takes the other hanger");
++			return;
++		}
++		ItoLog::Info("Hopscotch", "companion takes the other hanger " + int(Waited) + " s after the human (active progress point " + Active + ", prepared " + Prepared + ")");
++		bItoSeated = true;
++		RopewayActivated(Companion.IsMay() ? InteractionCompLeft : InteractionCompRight, Companion);
++		// The capability attaches the companion only on its next tick, so the seat is not tied to the attachment.
++		ItoCoop::EnterSeat(Companion, this, "ropeway hanger");
++	}
++
++	void ItoEndRide(FString Reason)
++	{
++		bItoRide = false;
++		bItoSeated = false;
++		ItoCoop::LeaveSeat(ItoSolo::GetCompanion());
++		ItoHopscotch::EndTask("Homework arrival", Reason);
++	}
++
++	// The ride's end broadcasts RopewayFinishedEvent, whose level script activates HomeWorkSection; the classroom counts as
++	// reached only when that section started the math challenge.
++	void ItoWatchRide()
++	{
++		if (!bItoRide)
++			return;
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (!bItoSeated)
++		{
++			if (Companion == nullptr || !PlayersUsingRopeway.Contains(ItoHuman))
++				ItoEndRide("the human let go of the hanger before the ride");
++			else
++				ItoTakeHanger(Companion);
++			return;
++		}
++		if (bRopewayShouldMove)
++		{
++			ItoHopscotch::PostTask("Ropeway", "ride", "rides its coat hanger", "rides the other hanger", "Ropeway: transporting both players.",
++				"the hangers reach the end of the line", "both players land at the classroom", EItoCompanionMode::ScriptedTransport);
++			return;
++		}
++		if (RopewayAlpha < 1.f)
++			return;
++		const float Now = Time::GetGameTimeSeconds();
++		if (ItoArrivedAt < 0.f)
++		{
++			ItoArrivedAt = Now;
++			ItoCoop::LeaveSeat(Companion);
++			ItoLog::Info("Hopscotch", "ropeway arrived after " + int(RopewayDuration) + " s; RopewayFinishedEvent broadcast for the level script (active progress point "
++				+ Progress::DebugGetActiveProgressPoint() + ", prepared " + Progress::DebugGetPreparedProgressPoint() + ")");
++		}
++		if (ItoClassroomStarted())
++		{
++			ItoEndRide("HomeWorkSection started the math challenge " + int(Now - ItoArrivedAt) + " s after the ropeway arrived");
++			return;
++		}
++		ItoHopscotch::PostTask("Homework arrival", "activation", "lands at the math desk", "waits where it landed",
++			"Homework: waiting for the original activation event.", "HomeWorkSection starts the math challenge", "the math timer runs");
++		const float Waited = Now - ItoArrivedAt;
++		if (ItoHopscotch::ClassroomLate(Waited))
++		{
++			ItoLog::Warning("Hopscotch", "the classroom did not start " + int(Waited) + " s after the ropeway arrived (active progress point "
++				+ Progress::DebugGetActiveProgressPoint() + ", prepared " + Progress::DebugGetPreparedProgressPoint() + "); Restart From Checkpoint replays the ride");
++			ItoEndRide("the classroom did not start after the ride");
++		}
++	}
++
++	bool ItoClassroomStarted()
++	{
++		TArray<AActor> Challenges;
++		Gameplay::GetAllActorsOfClass(AHomeworkChallengeMath::StaticClass(), Challenges);
++		for (AActor Actor : Challenges)
++		{
++			AHomeworkChallengeMath Challenge = Cast<AHomeworkChallengeMath>(Actor);
++			if (Challenge != nullptr && (Challenge.bTimerIsActive || Challenge.CurrentMathChallenge != EHomeworkMathChallenge::Challenge01))
++				return true;
++		}
++		return false;
+ 	}
+ 
+ 	UFUNCTION()

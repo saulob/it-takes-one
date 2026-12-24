@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerRideCapability.as
++++ b/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerRideCapability.as
+@@ -8,6 +8,7 @@
+ import Cake.LevelSpecific.Garden.Sickle.Player.Sickle;
+ import Cake.LevelSpecific.Garden.Sickle.SickleTags;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
+ 
+ // Active when a player is riding the frog
+ 
+@@ -156,6 +157,8 @@
+ 	void TickActive(float DeltaTime)
+ 	{
+ 		RideComponent.Frog.CurrentMovementInput = GetAttributeVector2D(AttributeVectorNames::MovementDirection);
++		if (ItoSolo::IsCompanion(Player) && RideComponent.Frog.ItoIsSteered())
++			RideComponent.Frog.CurrentMovementInput = RideComponent.Frog.ItoInput;
+ 		if(Player.Mesh.CanRequestLocomotion())
+ 		{
+ 			FHazeRequestLocomotionData Request;

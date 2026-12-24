@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/Hopscotch/RotatingKaleidoscope.as
++++ b/Cake/LevelSpecific/Hopscotch/RotatingKaleidoscope.as
+@@ -1,5 +1,7 @@
+ import Vino.Interactions.InteractionComponent;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ event void FInteractedWithKaleidoscope();
+ 
+@@ -176,9 +178,11 @@
+ 
+ 	void StoppedInteracting()
+ 	{
++		AHazePlayerCharacter Leaving = PlayerUsingKaleidoscope;
+ 		bInteractedWith = false;
+ 		SetInteractionCompEnabled(true);
+ 		PlayerUsingKaleidoscope = nullptr;
++		ItoHoldFor(Leaving);
+ 	}
+ 
+ 	void SetPlayerInput(AHazePlayerCharacter Player, float Input)
+@@ -294,4 +298,14 @@
+ 			bHasBeenMoved = true;
+ 		}
+ 	}
++
++	// Unheld, the tower turns back to 0 at RotationMultiplier while the other player climbs it; in solo the companion holds
++	// it where the human left it, by keeping the original return off until the human takes the handle again.
++	void ItoHoldFor(AHazePlayerCharacter Player)
++	{
++		if (Player == nullptr || CurrentYaw <= 0.f || ItoCoop::CompanionPartFor(this, Player, "RotatingKaleidoscope", "the companion holds the tower") == nullptr)
++			return;
++		bInteractedWith = true;
++		ItoLog::Info("Hopscotch", "the companion holds " + Name.ToString() + " at " + int(CurrentYaw) + " degrees, where the human left it");
++	}
+ }
+\ No newline at end of file

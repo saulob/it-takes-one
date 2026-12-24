@@ -1,0 +1,18 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemyHealthBarCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleEnemyHealthBarCapability.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastleEnemy.CastleEnemy;
+ import Peanuts.Health.HealthBarWidget;
++import ItTakesOne.ItoCastleHud;
+ 
+ class UCastlePlayerHealthBarsComponent : UActorComponent
+ {
+@@ -186,6 +187,8 @@
+             if (Widget == nullptr)
+                 continue;
+ 
++            UHealthBarWidget Bar = Widget;
++            ItoCastleHud::LimitWobble(Bar, Enemy, Enemy.Health);
+             Widget.SetHealthAsDamage(Enemy.Health);
+ 		}
+ 

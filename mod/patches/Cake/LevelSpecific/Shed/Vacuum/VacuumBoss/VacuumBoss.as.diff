@@ -1,0 +1,23 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VacuumBoss/VacuumBoss.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VacuumBoss/VacuumBoss.as
+@@ -6,6 +6,8 @@
+ import Peanuts.Audio.AudioStatics;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Cake.LevelSpecific.Shed.VOBanks.VacuumVOBank;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnVacuumBossTakenDamage();
+ event void FOnVacuumBossStunned();
+@@ -858,6 +860,11 @@
+ 	void NetEyeFullySucked()
+ 	{
+ 		EyesSucked++;
++		if (EyesSucked == 1 && ItoSolo::ShouldAdapt(this, "VacuumBossEyes"))
++		{
++			EyesSucked = 2;
++			ItoLog::Info("Adaptation", "one sucked eye stuns " + ItoLog::Describe(this));
++		}
+ 		if (EyesSucked >= 2 && !bBothEyesSucked)
+ 		{
+ 			bBothEyesSucked = true;

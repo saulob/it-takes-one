@@ -1,0 +1,30 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/FrogPond/FrogPondScaleActor.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/FrogPond/FrogPondScaleActor.as
+@@ -2,6 +2,7 @@
+ 
+ import AJumpingFrog GetJumpingFrog(AHazePlayerCharacter) from "Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogPlayerRideComponent";
+ import Cake.LevelSpecific.Garden.VOBanks.GardenFrogPondVOBank;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class AFrogPondScaleActor : AHazeActor
+@@ -253,6 +254,19 @@
+ 	void CalculateTargetRotation()
+ 	{
+ 		DesiredRoll = 0.f;
++		AHazePlayerCharacter Rider = ItoCoop::HumanOf(this, "FrogScale");
++		if (Rider != nullptr)
++		{
++			// The side that carries the companion alone rises too, so it can follow.
++			AJumpingFrog Mount = GetJumpingFrog(Rider);
++			if (!FrogsOnRightWeight.Contains(Mount) && !FrogsOnLeftWeight.Contains(Mount))
++				Mount = GetJumpingFrog(Rider.OtherPlayer);
++			if (Mount != nullptr && FrogsOnRightWeight.Contains(Mount))
++				DesiredRoll = -RollPerFrog;
++			else if (Mount != nullptr && FrogsOnLeftWeight.Contains(Mount))
++				DesiredRoll = RollPerFrog;
++			return;
++		}
+ 
+ 		for(AJumpingFrog Frog : FrogsOnRightWeight)
+ 		{

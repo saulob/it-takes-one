@@ -1,0 +1,53 @@
+--- a/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridge.as
++++ b/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridge.as
+@@ -1,6 +1,8 @@
+ import Vino.Buttons.GroundPoundButton;
+ import Vino.Movement.Grinding.GrindSpline;
+ import Cake.LevelSpecific.Clockwork.VOBanks.ClockworkOutsideVOBank;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCoop;
+ 
+ event void FClockTownDrawBridgeEvent();
+ 
+@@ -77,6 +79,7 @@
+ 	int TimesBlocked = 0;
+ 
+ 	float LoweredTime = 4.f;
++	const float ItoSoloLoweredTime = 15.f;
+ 	FTimerHandle RaiseTimerHandle;
+ 
+ 	bool bLocked = false;
+@@ -173,6 +176,7 @@
+ 		OnBridgeFullyLowered.Broadcast();
+ 		HazeAkComp.HazePostEvent(LowerBridgeCompleteAudioEvent);
+ 		RaiseTimerHandle = System::SetTimer(this, n"RaiseBridge", LoweredTime, false);
++		ItoExtendLowered();
+ 		bLowered = true;
+ 	}
+ 
+@@ -182,6 +186,7 @@
+ 		TimesBlocked++;
+ 		LowerTimeLike.Stop();
+ 		RaiseTimerHandle = System::SetTimer(this, n"RaiseBridge", LoweredTime, false);
++		ItoExtendLowered();
+ 		BlockedEffect.Activate(true);
+ 		HazeAkComp.HazePostEvent(StoppedByLockAudioEvent);
+ 		if(TimesBlocked >= 2)
+@@ -197,6 +202,17 @@
+ 		}
+ 	}
+ 
++	// Solo: one player lowers both bridges and reverses the lock, so each bridge stays down longer before it rises.
++	private void ItoExtendLowered()
++	{
++		if (ItoCoop::HumanOf(this, "ClockworkDrawBridge") == nullptr || LoweredTime >= ItoSoloLoweredTime)
++			return;
++		System::ClearAndInvalidateTimerHandle(RaiseTimerHandle);
++		RaiseTimerHandle = System::SetTimer(this, n"RaiseBridge", ItoSoloLoweredTime, false);
++		ItoLog::Limited("drawbridge:" + System::GetPathName(this), 10.f, "Adaptation", ItoLog::Describe(this) + " stays down "
++			+ ItoSoloLoweredTime + " s instead of " + LoweredTime + " s");
++	}
++
+ 	UFUNCTION()
+ 	void RaiseBridge()
+ 	{

@@ -1,0 +1,66 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/BackstagePowerSwitch.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/BackstagePowerSwitch.as
+@@ -2,6 +2,10 @@
+ import Vino.Interactions.DoubleInteractComponent;
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Triggers.VOBarkTriggerComponent;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnPlayerStartedInteraction(AHazePlayerCharacter Player);
+ event void FOnDoubleInteractedStarted();
+@@ -196,8 +200,34 @@
+ 				HazeAkComp.HazePostEvent(OnePlayerOnSwitchAudioEvent);
+ 			}
+ 
++			AHazePlayerCharacter ItoCompanion = ItoTakeOtherHandle(Comp, Player);
+ 			DoubleInteract.StartInteracting(Player);			
++			ItoClearCompanionRestart(Player, ItoCompanion);
+ 		}		
++	}
++
++	// Solo: the companion takes the free handle through the original path before the human's StartInteracting, so the
++	// double interact triggers with both players on the handle.
++	AHazePlayerCharacter ItoTakeOtherHandle(UInteractionComponent HumanComp, AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "BackstagePowerSwitch",
++			"both handles must be held at once; the companion takes the free handle");
++		if (Companion == nullptr || PlayersOnHandle.Contains(Companion) || DoubleInteract.IsPlayerInteracting(Companion))
++			return nullptr;
++		UInteractionComponent OtherComp = HumanComp == InteractionComp01 ? InteractionComp02 : InteractionComp01;
++		ItoLog::Info("PowerSwitch", ItoLog::Describe(this) + ": " + ItoLog::PlayerName(Companion) + " takes the free handle");
++		SwitchInteractedWith(OtherComp, Companion);
++		ItoCoop::EnterSeat(Companion, this, "power switch handle", true);
++		return Companion;
++	}
++
++	// The generic double-interact mirror restarts the companion after the trigger reset both states; undo that restart.
++	void ItoClearCompanionRestart(AHazePlayerCharacter Player, AHazePlayerCharacter Companion)
++	{
++		if (Companion == nullptr || !ItoSolo::IsHuman(Player) || DoubleInteract.IsPlayerInteracting(Player))
++			return;
++		if (DoubleInteract.CanPlayerCancel(Companion))
++			DoubleInteract.CancelInteracting(Companion);
+ 	}
+ 
+ 	// Used only once in MusicTechWall where we need to disable SplineLockMovement before the JumpTo.
+@@ -224,7 +254,9 @@
+ 				HazeAkComp.HazePostEvent(OnePlayerOnSwitchAudioEvent);
+ 			}
+ 
++			AHazePlayerCharacter ItoCompanion = ItoTakeOtherHandle(Comp, Player);
+ 			DoubleInteract.StartInteracting(Player);	
++			ItoClearCompanionRestart(Player, ItoCompanion);
+ 		}
+ 	}
+ 
+@@ -263,6 +295,7 @@
+ 	{
+ 		VOBarkCompleted();
+ 		bSwitchHasBeenActivated = true;
++		ItoAssist::NoteFinished(this, "both handles pulled");
+ 		HandleRoot.SetRelativeRotation(FRotator(TwoPlayersPitch, 0.f, 0.f));
+ 
+ 		MeshBase.SetVectorParameterValueOnMaterialIndex(12, n"EmissiveColor", GreenEmissive);

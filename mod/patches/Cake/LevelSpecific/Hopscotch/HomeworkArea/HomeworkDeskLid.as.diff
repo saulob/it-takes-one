@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkDeskLid.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkDeskLid.as
+@@ -1,5 +1,6 @@
+ import Vino.Trajectory.TrajectoryComponent;
+ import Vino.Movement.Helpers.BurstForceStatics;
++import ItTakesOne.ItoCoop;
+ 
+ event void FHomeworkDeskLidSignature();
+ 
+@@ -129,10 +130,25 @@
+ 				bCodyInVolume = true;
+ 		}
+ 
++		if (ItoHumanReadyForBoth(bCodyInVolume, bMayInVolume))
++		{
++			bCodyInVolume = true;
++			bMayInVolume = true;
++		}
+ 		if (bCodyInVolume && bMayInVolume)
+ 			NetOpenLid();
+ 		else
+ 			StartCheckLaunchTimer();
++	}
++
++	// The lid opens only with both ready inside; LaunchPlayers jumps both players, so in solo the human inside counts
++	// for both and the companion is launched with it.
++	bool ItoHumanReadyForBoth(bool bCodyIn, bool bMayIn)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "HomeworkDeskLid");
++		if (Human == nullptr || !(Human.IsCody() ? bCodyIn : bMayIn))
++			return false;
++		return ItoCoop::HumanCountsForBoth(this, Human, "HomeworkDeskLid");
+ 	}
+ 
+ 	UFUNCTION(NetFunction)

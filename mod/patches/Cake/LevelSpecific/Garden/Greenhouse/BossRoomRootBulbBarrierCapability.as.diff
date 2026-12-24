@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/Garden/Greenhouse/BossRoomRootBulbBarrierCapability.as
++++ b/Cake/LevelSpecific/Garden/Greenhouse/BossRoomRootBulbBarrierCapability.as
+@@ -4,6 +4,7 @@
+ import Peanuts.ButtonMash.ButtonMashStatics;
+ import Peanuts.ButtonMash.Progress.ButtonMashProgress;
+ import Peanuts.ButtonMash.Silent.ButtonMashSilent;
++import ItTakesOne.ItoCoop;
+ 
+ class UBossRoomRootBulbBarrierCapability : UHazeCapability
+ {
+@@ -34,6 +35,7 @@
+ 	bool bRightBarrierUp = false;
+ 
+ 	bool bBothBarriersAreUp = true;
++	bool bItoHeld = false;
+ 	
+ 	UFUNCTION(BlueprintOverride)
+ 	void Setup(FCapabilitySetupParams SetupParams)
+@@ -77,6 +79,7 @@
+ 	void OnActivated(FCapabilityActivationParams ActivationParams)
+ 	{
+ 		BossPlantsComp = UBossControllablePlantPlayerComponent::Get(Game::GetCody());
++		bItoHeld = ItoCoop::CompanionPartFor(Bulb, Game::GetMay(), "GardenRootBarrier", "the companion Cody holds both root barriers up for the human May") != nullptr;
+ 
+ 		FTutorialPrompt LeftTutorialPrompt;
+ 		LeftTutorialPrompt.Action = AttributeVectorNames::MovementRaw;
+@@ -102,6 +105,11 @@
+ 		LeftXInput *= -1;
+ 		
+ 		float RightXInput = BossPlantsComp.RightStickInput.X;
++		if (bItoHeld)
++		{
++			LeftXInput = 1.f;
++			RightXInput = 1.f;
++		}
+ 
+ 		//Print("LeftXInput " + LeftXInput);
+ 		// Print("RightXInput " + RightXInput);

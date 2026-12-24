@@ -1,0 +1,135 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneWreckingBall.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneWreckingBall.as
+@@ -3,6 +3,9 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.Courtyard.CourtyardCraneAttachedActor;
+ import Cake.LevelSpecific.PlayRoom.Castle.Courtyard.CastleWreckingDoor;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.CastleCourtyardVOBank;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
+ 
+ event void FOnGateDestroyed();
+ event void FOnAttachComplete();
+@@ -88,6 +91,10 @@
+ 	int DoorHits = 0;
+ 	const int RequiredDoorHits = 3;
+ 
++	AHazePlayerCharacter ItoSeatedCompanion;
++	bool bItoReleasing = false;
++	const float ItoWatchInterval = 0.25f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
+@@ -103,6 +110,7 @@
+ 		CodyAccelerationStrengthSyncFloat.OverrideControlSide(Game::GetCody());
+ 		MayBSSyncFloat.OverrideControlSide(Game::GetMay());
+ 		CodyBSSyncFloat.OverrideControlSide(Game::GetCody());
++		System::SetTimer(this, n"ItoWatchRiders", ItoWatchInterval, true);
+ 	}
+ 
+ 	void AttachToCrane(AHazeActor CraneActor, USceneComponent ConstraintPoint)
+@@ -150,6 +158,103 @@
+ 	void BallDeactivated(UInteractionComponent InteractComp)
+ 	{
+ 		InteractComp.Enable(n"InUse");		
++		ItoAfterBallDeactivated();
++	}
++
++	// Solo: the doorwards swing needs a rider on each handle. The riders are read from the attachments, not from the
++	// interaction events, so the companion is seated whichever path put the human on the ball.
++	UFUNCTION()
++	void ItoWatchRiders()
++	{
++		if (!ItoSolo::IsSessionActive() || bItoReleasing)
++			return;
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr)
++			return;
++		UInteractionComponent HumanSide = ItoSideOf(Human);
++		const bool bCompanionRiding = ItoSideOf(Companion) != nullptr;
++		if (HumanSide == nullptr)
++		{
++			if (bCompanionRiding)
++				ItoLetCompanionGo(Companion, "the human left the ball");
++			return;
++		}
++		if (bCompanionRiding)
++			return;
++		const FString Refusal = ItoSeatRefusal(Human, Companion);
++		if (!Refusal.IsEmpty())
++		{
++			ItoLog::Limited("wreckingball:seat", 10.f, "WreckingBall", "companion " + ItoLog::PlayerName(Companion) + " not seated on "
++				+ ItoLog::Describe(this) + ": " + Refusal);
++			return;
++		}
++		UInteractionComponent FreeSide = HumanSide == LeftInteractComp ? RightInteractComp : LeftInteractComp;
++		ItoLog::Info("WreckingBall", "human " + ItoLog::PlayerName(Human) + " hangs on the " + (HumanSide == LeftInteractComp ? "left" : "right")
++			+ " handle of " + ItoLog::Describe(this) + "; companion " + ItoLog::PlayerName(Companion) + " takes the other handle");
++		ItoSeatedCompanion = Companion;
++		if (FreeSide == LeftInteractComp)
++			OnLeftInteracted(FreeSide, Companion);
++		else
++			OnRightInteracted(FreeSide, Companion);
++		ItoCoop::EnterSeat(Companion, this, "wrecking ball handle", true);
++	}
++
++	// A rider hangs from the handle nearest to it while attached to the ball.
++	UInteractionComponent ItoSideOf(AHazePlayerCharacter Player)
++	{
++		if (Player.GetAttachParentActor() != this)
++			return nullptr;
++		const float ToLeft = Player.ActorLocation.Distance(LeftInteractComp.WorldLocation);
++		const float ToRight = Player.ActorLocation.Distance(RightInteractComp.WorldLocation);
++		return ToLeft <= ToRight ? LeftInteractComp : RightInteractComp;
++	}
++
++	FString ItoSeatRefusal(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		if (bCutsceneStarted)
++			return "the gate cutscene started";
++		if (!ItoCoop::IsAvailable(Companion) || !ItoCoop::IsAvailable(Human))
++			return "a character is dead or in a cutscene";
++		if (ItoCoop::CompanionPartFor(this, Human, "WreckingBall", "the companion takes the other wrecking ball handle") == nullptr)
++			return "the companion is busy or the adaptation is out of scope";
++		return "";
++	}
++
++	void ItoAfterBallDeactivated()
++	{
++		AHazePlayerCharacter Companion = ItoSeatedCompanion;
++		if (Companion != nullptr && !bItoReleasing && ItoSideOf(Companion) != nullptr && ItoSolo::GetHuman() != nullptr
++			&& ItoSideOf(ItoSolo::GetHuman()) == nullptr)
++			ItoLetCompanionGo(Companion, "the human let go");
++	}
++
++	// The handle capability only lets go on the rider's own cancel, which the companion never presses.
++	void ItoLetCompanionGo(AHazePlayerCharacter Companion, FString Why)
++	{
++		bItoReleasing = true;
++		ItoLog::Info("WreckingBall", Why + " on " + ItoLog::Describe(this) + "; companion " + ItoLog::PlayerName(Companion) + " lets go");
++		Companion.BlockCapabilities(CapabilityTags::GameplayAction, this);
++		System::SetTimer(this, n"ItoFinishCompanionRelease", 0.2f, false);
++	}
++
++	UFUNCTION()
++	void ItoFinishCompanionRelease()
++	{
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		bItoReleasing = false;
++		if (ItoSeatedCompanion != nullptr)
++			Companion = ItoSeatedCompanion;
++		ItoSeatedCompanion = nullptr;
++		if (Companion == nullptr)
++			return;
++		Companion.UnblockCapabilities(CapabilityTags::GameplayAction, this);
++		ItoCoop::LeaveSeat(Companion, this);
++		if (CancelJumpToLocation == nullptr || bCutsceneStarted || Companion.GetAttachParentActor() == this)
++			return;
++		FHazeJumpToData JumpToData;
++		JumpToData.Transform = CancelJumpToLocation.ActorTransform;
++		JumpTo::ActivateJumpTo(Companion, JumpToData);
+ 	}
+ 
+ 	UFUNCTION()

@@ -1,0 +1,37 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/PushableDoubleBox.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/PushableDoubleBox.as
+@@ -1,5 +1,7 @@
+ import Vino.Interactions.InteractionComponent;
+ import Peanuts.Foghorn.FoghornDirectorDataAssetBase;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnDoubleBoxFullyPushed();
+ event void FOnDoubleBoxInteracted();
+@@ -138,7 +140,7 @@
+ 			return;
+ 		}
+ 
+-		if (bCodyPushing && bMayPushing)
++		if ((bCodyPushing && bMayPushing) || ItoHumanPushesAlone())
+ 		{
+ 			bBothPlayersPushing = true;
+ 			bIsMoving = true;
+@@ -196,6 +198,17 @@
+ 		BP_FullyPushed();
+ 	}
+ 
++	private bool ItoHumanPushesAlone()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !(Human.IsCody() ? bCodyPushing : bMayPushing) || !ItoSolo::IsHuman(Human))
++			return false;
++		if (!ItoSolo::ShouldAdapt(this, "PushableDoubleBox"))
++			return false;
++		ItoLog::Limited("doublebox:" + System::GetPathName(this), 10.f, "Adaptation", "human pushes " + ItoLog::Describe(this) + " alone");
++		return true;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetSetPushingStatus(AHazePlayerCharacter Player, bool bStatus)
+ 	{

@@ -1,0 +1,58 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/Dino/DinoCrane.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/Dino/DinoCrane.as
+@@ -7,6 +7,9 @@
+ 
+ import void EnableHeadButtingDinoSlam() from "Cake.LevelSpecific.PlayRoom.GoldBerg.HeadButtingDino";
+ import void DisableHeadButtingDinoSlam() from "Cake.LevelSpecific.PlayRoom.GoldBerg.HeadButtingDino";
++import void ItoSeatCompanionOnSlamDino(AHazePlayerCharacter Human) from "Cake.LevelSpecific.PlayRoom.GoldBerg.HeadButtingDino";
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ // Struct representing a set of angles to transform the neck
+ // Manipulated in this file, then read in the ABP
+@@ -305,7 +308,36 @@
+ 
+ 		EatOtherPlayerInteraction.AttachToComponent(Player.OtherPlayer.RootComponent);
+ 		EatOtherPlayerInteraction.Enable(n"NobodyOnDino");
+-		
++
++		if (ItoSolo::IsHuman(Player))
++			ItoSeatCompanionOnSlamDino(Player);
++	}
++
++	bool bItoOfferedCrane = false;
++
++	// The slam dino needs a crane rider: once per human mount, the companion takes the crane through its own ride handler.
++	void ItoUpdateSoloRider()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "DinoMounts");
++		if (Human == nullptr)
++			return;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		AActor Seat;
++		if (RidingPlayer == Companion && Companion.GetAttachParentActor() == this && ItoCoop::SeatOf(Companion, Seat).IsEmpty())
++			ItoCoop::EnterSeat(Companion, this, "long-neck dino rider", true);
++		if (!Human.IsAnyCapabilityActive(n"RidingHeadbuttingDino"))
++		{
++			bItoOfferedCrane = false;
++			return;
++		}
++		if (bItoOfferedCrane || RidingPlayer != nullptr || RideInteraction.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++			return;
++		Companion = ItoCoop::CompanionPartFor(this, Human, "DinoMounts", "the companion rides the long-neck dino while the human rides the slam dino");
++		if (Companion == nullptr)
++			return;
++		bItoOfferedCrane = true;
++		OnRideInteractionActivated(RideInteraction, Companion);
++		ItoCoop::EnterSeat(Companion, this, "long-neck dino rider", true);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -436,6 +468,7 @@
+     UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoUpdateSoloRider();
+ 		if (bWaitForAwake)
+ 		{
+ 			Timer += DeltaTime;

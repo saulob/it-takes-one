@@ -1,0 +1,79 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/PistonLauncher.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/PistonLauncher.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++
+ UCLASS(Abstract)
+ class APistonLauncher : AHazeActor
+ {
+@@ -25,6 +28,12 @@
+ 	UFUNCTION()
+ 	void ActivatePiston()
+ 	{
++		// Restarting a held piston would drop it to the bottom first.
++		if (bItoHeld)
++		{
++			ItoLog::Info("Piston", Name.ToString() + " activated again while held raised; it stays up");
++			return;
++		}
+ 		LaunchTimeLike.PlayFromStart();
+ 		UHazeAkComponent::HazePostEventFireForget(PistonActivateAudioEvent, this.GetActorTransform());
+ 	}
+@@ -35,4 +44,55 @@
+ 		float CurHeight = FMath::Lerp(0.f, 800.f, CurValue);
+ 		PistonRoot.SetRelativeLocation(FVector(0.f, 0.f, CurHeight));
+ 	}
++
++	bool bItoHoldRaised = false;
++	bool bItoHeld = false;
++	bool bItoStoppedRising = false;
++	float ItoHoldHeight = 800.f;
++
++	bool ItoRequestHold(float Height)
++	{
++		if (!ItoSolo::ShouldAdapt(this, "PistonHold"))
++			return false;
++		bItoHoldRaised = true;
++		ItoHoldHeight = FMath::Clamp(Height, 0.f, 800.f);
++		return true;
++	}
++
++	// Stops the original timeline once its rise reaches the hold height, so the piston keeps the collision and squish volumes
++	// of its own movement; nothing moves it afterwards.
++	bool ItoHoldIfRaised()
++	{
++		if (!bItoHoldRaised || bItoHeld || !LaunchTimeLike.IsPlaying() || LaunchTimeLike.IsReversed())
++			return false;
++		const bool bPlateau = LaunchTimeLike.GetValue() >= 0.999f;
++		if (!bPlateau && PistonRoot.RelativeLocation.Z < ItoHoldHeight)
++			return false;
++		LaunchTimeLike.Stop();
++		bItoStoppedRising = !bPlateau || ItoHoldHeight < 799.f;
++		UpdateLaunch(ItoHoldHeight / 800.f);
++		bItoHeld = true;
++		return true;
++	}
++
++	// A piston stopped on its plateau plays the rest of the timeline (its normal descent); one stopped during the rise plays
++	// the rise backwards to the bottom.
++	void ItoReleaseHold()
++	{
++		const bool bWasHeld = bItoHeld;
++		bItoHoldRaised = false;
++		bItoHeld = false;
++		if (!bWasHeld)
++			return;
++		if (bItoStoppedRising)
++			LaunchTimeLike.Reverse();
++		else
++			LaunchTimeLike.Play();
++		bItoStoppedRising = false;
++	}
++
++	float ItoHeight() const
++	{
++		return PistonRoot.RelativeLocation.Z;
++	}
+ }
+\ No newline at end of file

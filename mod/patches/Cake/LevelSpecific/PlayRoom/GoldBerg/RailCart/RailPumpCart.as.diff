@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/RailPumpCart.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/RailPumpCart.as
+@@ -8,6 +8,7 @@
+ import void StartUsingRailPumpCart(AHazePlayerCharacter Player, ARailPumpCart Cart, bool bFront, bool bTeleport) from "Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.RailPumpCartUserComponent";
+ import void StopUsingRailPumpCart(AHazePlayerCharacter Player) from "Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.RailPumpCartUserComponent";
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.RailPumpCartWidget;
++import ItTakesOne.ItoCoop;
+ 
+ // The pump-rail-cart that the players stand on and interact with!
+ class ARailPumpCart : ARailCart
+@@ -192,6 +193,7 @@
+ 	void HandleFrontInteraction(UInteractionComponent Interaction, AHazePlayerCharacter Player)
+ 	{
+ 		StartUsingRailPumpCart(Player, this, true, false);
++		ItoSeatCompanion(Player, true);
+ 	}
+ 
+ 	// Callback for the back interaction
+@@ -199,6 +201,17 @@
+ 	void HandleBackInteraction(UInteractionComponent Interaction, AHazePlayerCharacter Player)
+ 	{
+ 		StartUsingRailPumpCart(Player, this, false, false);
++		ItoSeatCompanion(Player, false);
++	}
++
++	// Each seat is exclusive to one character, so the companion takes the other one through the cart's forced boarding.
++	private void ItoSeatCompanion(AHazePlayerCharacter Player, bool bHumanFront)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "RailPumpCart", "the companion takes the other pump seat");
++		if (Companion == nullptr || (bHumanFront ? BackPlayer : FrontPlayer) != nullptr)
++			return;
++		StartUsingRailPumpCart(Companion, this, !bHumanFront, true);
++		ItoCoop::EnterSeat(Companion, this, "pump cart crew", true);
+ 	}
+ 
+ 	UFUNCTION()

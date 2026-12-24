@@ -1,0 +1,41 @@
+--- a/Cake/Weapons/Hammer/HammerNailPullOutInteraction.as
++++ b/Cake/Weapons/Hammer/HammerNailPullOutInteraction.as
+@@ -9,6 +9,9 @@
+ import Cake.Weapons.Hammer.HammerWeaponStatics;
+ import Cake.Weapons.Hammer.HammerWeaponActor;
+ import Cake.Weapons.Hammer.HammerSocketDefinition;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ event void FPullOutNailEvent(AHazePlayerCharacter Player, AHammerNailPullOutInteraction Interaction);
+ event void FNailReachedOtherPlayerEvent(AHazePlayerCharacter PlayerCatchingNail, ANailWeaponActor Nail);
+@@ -97,6 +100,8 @@
+ 	UFUNCTION(NotBlueprintCallable, BlueprintOverride)
+ 	void OnTriggerComponentActivated(UHazeTriggerComponent Trigger, AHazePlayerCharacter Player)
+ 	{
++		if (ItoSolo::IsHuman(Player) && !HasHammerEquipped(Player) && ItoPullOutForCompanion(Trigger, Player))
++			return;
+         // We could still be in this interaction on this side
+         if (ActivePlayer != nullptr)
+             EndInteraction();
+@@ -145,6 +150,19 @@
+ 			FHazeAnimationDelegate OnBlendingOut_Nail;
+ 			NailToPullOut.Mesh.PlaySlotAnimation(OnBlendingIn_Nail, OnBlendingOut_Nail, AnimationNailFail);
+ 		}
++	}
++
++	// Solo: only the hammer pulls the nail out; a human without it hands the pull to the companion holding the hammer.
++	private bool ItoPullOutForCompanion(UHazeTriggerComponent Trigger, AHazePlayerCharacter Human)
++	{
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		ItoAssist::ReportMechanism(this, "NailPullOut", "NailPullOut", "only the hammer pulls the nail out for Cody; the companion with the hammer pulls it when the human Cody uses it");
++		if (Companion == nullptr || !HasHammerEquipped(Companion) || !ItoSolo::ShouldAdapt(this, "NailPullOut"))
++			return false;
++		ItoLog::Info("NailPullOut", ItoLog::Describe(this) + ": the human " + ItoLog::PlayerName(Human) + " has no hammer; companion "
++			+ ItoLog::PlayerName(Companion) + " pulls the nail out through the original success path");
++		OnTriggerComponentActivated(Trigger, Companion);
++		return true;
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)

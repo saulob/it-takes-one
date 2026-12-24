@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioALaser.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioALaser.as
+@@ -4,6 +4,7 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.StudioAPuzzle.StudioABlockingPlatform;
+ import Vino.Movement.Dash.CharacterDashSettings;
+ import Vino.Movement.Dash.CharacterDashComponent;
++import ItTakesOne.ItoCoop;
+ 
+ event void FLaserDeflected(bool bDeflected);
+ 
+@@ -172,7 +173,7 @@
+ 			KillPlayer(Game::GetCody(), DeathEffect);
+ 		}
+ 
+-		if(IntersectsWithPlayer(Game::GetMay()) && LaserLength >= 10.f
++		if(IntersectsWithPlayer(Game::GetMay()) && LaserLength >= 10.f && !ItoShieldCoversMay()
+ #if TEST
+ 			&& bKillPlayer
+ #endif // TEST
+@@ -195,6 +196,12 @@
+ 		}
+ 
+ 		bWasCymbalHit = bHitCymbal;
++	}
++
++	// Solo: a human May counts as behind the companion Cody's shield against a fixed beam; sweeping beams stay lethal.
++	bool ItoShieldCoversMay()
++	{
++		return !bShouldMove && ItoCoop::HumanCountsForBoth(this, Game::GetMay(), "CymbalShieldCover");
+ 	}
+ 
+ 	private bool TraceAgainstCymbal(FHazeHitResult& OutHit)

@@ -1,0 +1,68 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceWeightBasedPlatform.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceWeightBasedPlatform.as
+@@ -1,6 +1,7 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoCoop;
+ 
+ //audio rtpc to add:
+ //HazeAkComp.SetRTPCValue("Rtpc_SpaceStation_Platform_WeightPlatform_Velocity", ValueToSet);
+@@ -56,6 +57,9 @@
+ 
+ 	bool bMayOnBoard = false;
+ 	bool bCodyOnBoard = false;
++	bool bItoLargeWeight = false;
++	const float ItoLoadDelay = 1.f;
++	const float ItoLoadTime = 1.5f;
+ 
+ 	FHazeConstrainedPhysicsValue PhysValue;
+ 	default PhysValue.LowerBound = -1600.f;
+@@ -97,6 +101,8 @@
+ 			bMayOnBoard = true;
+ 		else
+ 			bCodyOnBoard = true;
++		if (Player == Game::GetMay() && !bCodyOnBoard)
++			System::SetTimer(this, n"ItoLoadForMay", ItoLoadDelay, false);
+ 
+ 		// PhysValue.AddImpulse(-50.f);
+ 	}
+@@ -110,6 +116,26 @@
+ 			bCodyOnBoard = false;
+ 
+ 		PhysValue.AddImpulse(-80.f);
++		SpringSpeed = 0.f;
++	}
++
++	// Solo: May is launched when a Large Cody's weight sinks the platform and is taken off again; for the human May riding
++	// alone that weight is added for a moment and released, so the springs launch her as they would.
++	UFUNCTION()
++	void ItoLoadForMay()
++	{
++		if (!bMayOnBoard || bCodyOnBoard || bItoLargeWeight)
++			return;
++		if (ItoCoop::CompanionPartFor(this, Game::GetMay(), "SpaceWeightBasedPlatform", "the companion's large weight sinks the platform") == nullptr)
++			return;
++		bItoLargeWeight = true;
++		System::SetTimer(this, n"ItoUnloadForMay", ItoLoadTime, false);
++	}
++
++	UFUNCTION()
++	void ItoUnloadForMay()
++	{
++		bItoLargeWeight = false;
+ 		SpringSpeed = 0.f;
+ 	}
+ 
+@@ -137,6 +163,11 @@
+ 			}
+ 		}
+ 
++		if (bItoLargeWeight)
++		{
++			PhysValue.AddAcceleration(-3200.f);
++			SpringTarget -= 950.f;
++		}
+ 		if (bMayOnBoard)
+ 			SpringTarget -= 750.f;
+ 

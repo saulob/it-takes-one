@@ -1,0 +1,76 @@
+--- a/Vino/DoublePull/DoublePullComponent.as
++++ b/Vino/DoublePull/DoublePullComponent.as
+@@ -1,5 +1,7 @@
+ import Peanuts.Spline.SplineComponent;
+ import Vino.DoublePull.LocomotionFeatureDoublePull;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ event void FOnEnterDoublePull(AHazePlayerCharacter Player);
+ event void FOnBothPlayersEnteredDoublePull();
+@@ -150,6 +152,7 @@
+ 	private void OnTriggerUsed(UHazeTriggerComponent Trigger, AHazePlayerCharacter Player)
+ 	{
+ 		LockPlayerIntoTrigger(Trigger, Player);
++		ItoPullWithHuman(Trigger, Player, false);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -166,6 +169,39 @@
+ 		// Fire event if both players are interacting
+ 		if(PullState[Player.OtherPlayer].ActivePlayer != nullptr)
+ 			OnBothPlayersEnteredDoublePull.Broadcast();
++		ItoPullWithHuman(Trigger, Player, true);
++	}
++
++	// Solo: the companion takes the other handle through the same entry as the human; each user has one trigger per character.
++	bool bItoCustomBoarding = false;
++
++	private void ItoPullWithHuman(UHazeTriggerComponent HumanTrigger, AHazePlayerCharacter Player, bool bThroughEnter)
++	{
++		if (bItoCustomBoarding || !ItoSolo::IsHuman(Player) || Triggers.Num() != 2 || PullState[Player].ActiveTrigger != HumanTrigger)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(Owner, Player, "DoublePull", "the companion takes the other handle and pulls with the human's input");
++		if (Companion == nullptr || PullState[Companion].ActiveTrigger != nullptr)
++			return;
++		UHazeTriggerComponent Other = Triggers[0] == HumanTrigger ? Triggers[1] : Triggers[0];
++		if (Other == nullptr || Other == HumanTrigger || !Triggers.Contains(HumanTrigger)
++			|| Other.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++			return;
++		Companion.TeleportActor(Other.WorldLocation, Other.WorldRotation);
++		if (bThroughEnter)
++			EnterDoublePull(Other, Companion);
++		else
++			LockPlayerIntoTrigger(Other, Companion);
++		if (PullState[Companion].ActiveTrigger == Other)
++			ItoCoop::EnterSeat(Companion, Owner, "double pull");
++	}
++
++	// The human's cancel also takes the companion out, through the same cancel path.
++	private void ItoCancelWithHuman(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsHuman(Player) || !ItoSolo::ShouldAdapt(Owner, "DoublePull"))
++			return;
++		if (PullState[Player.OtherPlayer].ActiveTrigger != nullptr)
++			PerformCancel(Player.OtherPlayer);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -214,6 +250,9 @@
+ 
+ 		OnExitDoublePull.Broadcast(Player);
+ 		Trigger.EnableAfterFullSyncPoint(n"InUse");
++		AActor ItoSeatOwner;
++		if (ItoCoop::SeatOf(Player, ItoSeatOwner) == "double pull" && ItoSeatOwner == Owner)
++			ItoCoop::LeaveSeat(Player);
+ 	}
+ 
+ 	void CancelFromPlayer(AHazePlayerCharacter Player)
+@@ -257,6 +296,7 @@
+ 		ULocomotionFeatureDoublePull Feature = ULocomotionFeatureDoublePull::Get(Player);
+ 		ExitDoublePull(Player);
+ 		Player.PlayEventAnimation(Animation = Feature.CancelAnimation);
++		ItoCancelWithHuman(Player);
+ 	}
+ 
+ 	UHazeTriggerComponent GetTriggerUsedByPlayer(AHazePlayerCharacter Player)

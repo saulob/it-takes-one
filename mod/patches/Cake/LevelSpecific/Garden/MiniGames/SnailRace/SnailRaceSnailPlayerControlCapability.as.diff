@@ -1,0 +1,33 @@
+--- a/Cake/LevelSpecific/Garden/MiniGames/SnailRace/SnailRaceSnailPlayerControlCapability.as
++++ b/Cake/LevelSpecific/Garden/MiniGames/SnailRace/SnailRaceSnailPlayerControlCapability.as
+@@ -1,4 +1,5 @@
+ import Cake.LevelSpecific.Garden.MiniGames.SnailRace.SnailRaceSnailActor;
++import ItTakesOne.ItoSolo;
+ class USnailRaceSnailPlayerControlCapability : UHazeCapability
+ {
+ 	default CapabilityTags.Add(n"SnailRaceCapability");
+@@ -143,6 +144,8 @@
+ 		}
+ 
+ 		FVector MoveDirection = GetAttributeVector(AttributeVectorNames::MovementDirection);
++		if (ItoSolo::IsCompanion(Player))
++			MoveDirection = ItoRaceDirection();
+ 		Snail.SetDesiredMoveDir(MoveDirection);
+ 
+ 		FHazeRequestLocomotionData Data;
+@@ -150,4 +153,14 @@
+ 		Player.RequestLocomotion(Data);
+ 		
+ 	}
++
++	// The companion's snail races along the human's way; it has the same speed and no boost, so it stays in the race without winning it.
++	FVector ItoRaceDirection() const
++	{
++		AActor Rival = Player.OtherPlayer.GetAttachParentActor();
++		if (Rival == nullptr)
++			return FVector::ZeroVector;
++		const FVector Way = Rival.ActorLocation - Snail.ActorLocation;
++		return Way.Size2D() > 350.f ? Way.GetSafeNormal2D() : FVector::ZeroVector;
++	}
+ }
+\ No newline at end of file

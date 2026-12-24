@@ -1,0 +1,56 @@
+--- a/Cake/LevelSpecific/Garden/MiniGames/Swings/GardenSwingPlayerSwingingCapability.as
++++ b/Cake/LevelSpecific/Garden/MiniGames/Swings/GardenSwingPlayerSwingingCapability.as
+@@ -1,4 +1,5 @@
+ import Cake.LevelSpecific.Garden.MiniGames.Swings.GardenSwingPlayerComponent;
++import ItTakesOne.ItoSolo;
+ 
+ class UGardenSwingPlayerSwingingCapability : UHazeCapability
+ {
+@@ -19,6 +20,20 @@
+ 	float MinForwardImpulse = 550.0f;
+ 	float MinBackwardsImpulse = -500.0f;
+ 	float MinUpImpulse = 300.0f;
++
++	// The companion pumps its swing in rhythm and jumps off on a forward pass, like its player would.
++	const float ItoPumpTime = 11.f;
++
++	bool ItoRises() const
++	{
++		return FMath::Cos(System::GetGameTimeInSeconds() * 1.35f) > 0.f;
++	}
++
++	bool ItoJumps() const
++	{
++		return ItoSolo::IsCompanion(Player) && ActiveDuration > ItoPumpTime && ItoRises() && PlayerSwing.Angle > PlayerSwing.CurrentAngle * 0.4f
++			&& Player.GetActualVelocity().DotProduct(Swings.ActorForwardVector) > 0.f;
++	}
+ 
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -47,6 +62,8 @@
+ 	{
+ 		if(WasActionStarted(ActionNames::MovementJump))
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
++		if (ItoJumps())
++			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 		if(!Swings.bCountingDown && Swings.MinigameComp.GetTimerValue() <= 0.f)
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;		
+ 		else
+@@ -63,6 +80,8 @@
+ 	void ControlPreDeactivation(FCapabilityDeactivationSyncParams& DeactivationParams)
+ 	{
+ 		if(WasActionStarted(ActionNames::MovementJump))
++			DeactivationParams.AddActionState(n"Jumped");
++		if (ItoJumps())
+ 			DeactivationParams.AddActionState(n"Jumped");
+ 	}
+ 
+@@ -144,6 +163,8 @@
+ 		if(HasControl())
+ 		{
+  			SwingComp.RawInput = GetAttributeVector2D(AttributeVectorNames::LeftStickRaw);
++			if (ItoSolo::IsCompanion(Player))
++				SwingComp.RawInput = FVector2D(0.f, ItoRises() ? 1.f : -1.f);
+ 
+ 			if(Player.IsCody())
+ 				Swings.CodyInputSyncFloat.Value = SwingComp.RawInput.Y;

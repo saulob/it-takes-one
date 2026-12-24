@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridgeLock.as
++++ b/Cake/LevelSpecific/Clockwork/ClockTown/ClockTownDrawBridgeLock.as
+@@ -1,6 +1,7 @@
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
+ import Cake.LevelSpecific.Clockwork.ClockTown.ClockTownDrawBridge;
+ import Cake.LevelSpecific.Clockwork.VOBanks.ClockworkOutsideVOBank;
++import ItTakesOne.ItoCoop;
+ 
+ event void FClockTownDrawBridgeLockEvent();
+ 
+@@ -60,6 +61,28 @@
+ 
+ 		LeftClaw.SetRelativeRotation(FRotator(0.f, 0.f, 30.f));
+ 		RightClaw.SetRelativeRotation(FRotator(0.f, 180.f, 30.f));
++	}
++
++	UFUNCTION(BlueprintOverride)
++	void Tick(float DeltaTime)
++	{
++		ItoLockOnceAllLowered();
++	}
++
++	// Solo: the other player reverses the lock while every bridge is down; once one player has lowered them all, the lock
++	// closes through its original fully reversed path. The companion never holds it, so it cannot block a raised bridge.
++	private void ItoLockOnceAllLowered()
++	{
++		if (bPermanentlyLocked || Bridges.Num() == 0 || !ItoCoop::Simplifies(this, "ClockworkDrawBridge"))
++			return;
++		TimeControlComp.ItoNearRadius = 0.f;
++		for (AClockTownDrawBridge CurBridge : Bridges)
++		{
++			if (CurBridge == nullptr || !CurBridge.bLowered)
++				return;
++		}
++		TimeIsChanging(0.f);
++		FullyReversed();
+ 	}
+ 
+ 	UFUNCTION()

@@ -1,0 +1,68 @@
+"""Developer tool: writes config/api_surface.json, what the mod uses of the game, from the installs of every known version.
+
+    python tools/make_api_surface.py <game folder> [<game folder>...]
+
+The folders are only read. Run it with all versions after a change to the mod's scripts or patches.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import api_check  # noqa: E402
+import api_surface  # noqa: E402
+from common import write_json  # noqa: E402
+
+IMPORT = re.compile(r"^\s*import\s+([\w.]+)\s*;", re.MULTILINE)
+
+
+def used(game: Path) -> tuple[set[str], dict[str, set[str]]]:
+    """The names in this game's bindings that the mod's modules and patches were proven against, and the scripts they rely on with
+    the members taken from each."""
+    modules = api_check.own_module_sources()
+    model, added, _ = api_check.build_model(game, modules)
+    names: set[str] = set()
+    scripts: dict[str, set[str]] = {f"{path.replace('.', '/')}.as": set() for text in modules.values() for path in IMPORT.findall(text)}
+    for access in api_check.mod_accesses(model, modules, added):
+        if access.verdict == "proven" and access.detail.startswith("declared"):
+            owner = access.detail.removeprefix("declared on ") if access.detail != "declared" else access.receiver
+            names.update(f"{owner}.{accessor}{access.member}" for accessor in ("", "Get", "Set"))
+            module = model.types[owner].module if owner in model.types else owner
+            scripts.setdefault(module.removeprefix(f"{api_surface.SCRIPTS}/"), set()).add(access.member)
+    patched = {entry["path"].removeprefix(f"{api_surface.SCRIPTS}/") for entry in api_check.manifest_patches(game)}
+    return names, {rel: members for rel, members in scripts.items() if rel not in patched and (game / api_surface.SCRIPTS / rel).is_file()}
+
+
+def export(games: list[Path], path: Path = api_surface.SURFACE) -> int:
+    """Keeps every API the mod uses in any version when all of them declare it, with each version's overloads once."""
+    names, scripts = zip(*[used(game) for game in games])
+    versions = [api_surface.declarations(game / api_surface.BINDS) for game in games]
+    declared = {name for name in set.union(*names) if any(name in version for version in versions)}
+    apis = {}
+    for name in sorted(declared):
+        if all(name in version for version in versions):
+            apis[name] = [list(item) for item in dict.fromkeys(tuple(version[name]) for version in versions)]
+    relied = {}
+    for rel in sorted(set().union(*scripts)):
+        texts = [api_surface.script_text(game / api_surface.SCRIPTS / rel) for game in games]
+        members = sorted(set().union(*[found.get(rel, set()) for found in scripts]))
+        relied[rel] = {"known": list(dict.fromkeys(api_surface.script_digest(game / api_surface.SCRIPTS / rel) for game in games)),
+                       "members": [member for member in members if all(api_surface.has_member(text, member) for text in texts)]}
+    write_json(path, {"schema": 2, "apis": apis, "scripts": relied})
+    for name in sorted(declared - set(apis)):
+        print(f"only in some of the versions: {name}")
+    return len(apis)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("games", type=Path, nargs="+")
+    print(f"{export(parser.parse_args(argv).games)} APIs written to {api_surface.SURFACE}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

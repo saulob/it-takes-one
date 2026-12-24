@@ -1,0 +1,37 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LastBoss/ClockworkLastBossOverlapActor.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LastBoss/ClockworkLastBossOverlapActor.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.Clockwork.Actors.LastBoss.ClockworkLastBossMovingObject;
+ import Cake.LevelSpecific.Clockwork.Actors.LastBoss.ClockworkLastBossMovingObjectsManager;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ event void FClockWorkLastBossOverlapActorSignature(EClockworkMoveNumber ClockworkMoveNumber, bool bOverrideStartDelay, float StartInterval, bool bShouldRemoveActors);
+ event void FClockWorkLastBossOverlapActorSignatureEvent(EClockworkEventNumber EventNumber);
+@@ -65,6 +67,10 @@
+ 			{
+ 				NetTriggerEvents();
+ 			}
++			else if (HasControl() && ItoHumanCountsForBoth())
++			{
++				NetTriggerEvents();
++			}
+ 		}
+ 		else
+ 		{
+@@ -72,6 +78,15 @@
+ 			// straight away when the first player enters.
+ 			TriggerEvents();
+ 		}
++	}
++
++	// Solo: the human reaching the box counts for both players.
++	private bool ItoHumanCountsForBoth()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !PlayersThatHaveTriggered.Contains(Human))
++			return false;
++		return ItoCoop::HumanCountsForBoth(this, Human, "ClockworkLastBossOverlap");
+ 	}
+ 
+ 	UFUNCTION(NetFunction)

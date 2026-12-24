@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/Shed/Grindsection/EndgatePlank.as
++++ b/Cake/LevelSpecific/Shed/Grindsection/EndgatePlank.as
+@@ -3,6 +3,8 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Vino.Movement.Components.GroundPound.GroundpoundedCallbackComponent;
+ import Vino.Movement.MovementSettings;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnDoubleGroundPounded();
+ class AEndGatePlank : AHazeActor
+@@ -112,6 +114,13 @@
+ 		else
+ 		{
+ 			CodyGroundPoundTimer = 1.5f;
++		}
++
++		if (ItoSolo::IsHuman(Player) && ItoSolo::ShouldAdapt(this, "EndGatePlank"))
++		{
++			MayGroundPoundTimer = 1.5f;
++			CodyGroundPoundTimer = 1.5f;
++			ItoLog::Info("Adaptation", "human ground pound counts for both on " + ItoLog::Describe(this));
+ 		}
+ 
+ 		if(CodyGroundPoundTimer > 0 && MayGroundPoundTimer > 0 && HasControl())
+@@ -134,6 +143,9 @@
+         bool bFromSweep, const FHitResult&in Hit)
+     {
+ 		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(OtherActor);
++		// Solo: the lock is never undone, so a following companion would stay stuck on the balance spline.
++		if (ItoSolo::IsCompanion(Player) && ItoSolo::ShouldAdapt(this, "EndGatePlank"))
++			return;
+ 
+         if (Player != nullptr && !LockedPlayers.Contains(Player))
+ 		{

@@ -1,0 +1,125 @@
+--- a/Cake/LevelSpecific/Clockwork/BullMiniBoss/CapabilityBull/ClockworkBullBossChargeCapability.as
++++ b/Cake/LevelSpecific/Clockwork/BullMiniBoss/CapabilityBull/ClockworkBullBossChargeCapability.as
+@@ -3,6 +3,8 @@
+ import Cake.LevelSpecific.Clockwork.BullMiniBoss.ClockworkBullBoss;
+ import Cake.LevelSpecific.Clockwork.BullMiniBoss.ClockworkBullBossTags;
+ import Cake.LevelSpecific.Clockwork.BullMiniBoss.CapabilityBull.ClockworkBullBossMoveCapability;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ class UClockworkBullBossChargeCapability : UClockworkBullBossMoveCapability
+ {
+@@ -30,6 +32,7 @@
+ 	float ExpectedTimeToReachTarget = 0.f;
+ 	float MoveSpeedToReachTarget = 0.f;
+ 	int ActiveFrames = 0;
++	bool bItoCodyDodged = false;
+ 	
+ 	UFUNCTION(BlueprintOverride)
+ 	void Setup(FCapabilitySetupParams SetupParams)
+@@ -108,6 +111,9 @@
+ 				return false;
+ 		}
+ 
++		if (BullOwner.bItoCodyBaits)
++			return ItoCodyCanBait();
++
+ 		if(BullOwner.CurrentTargetPlayer != Game::GetMay() && BullOwner.Settings.bChargeRequiresMayToBeCurrentTarget)
+ 			return false;
+ 
+@@ -134,6 +140,9 @@
+ 
+ 		if(BullOwner.ChargeState == EBullBossChargeStateType::ImpactWithWall)
+ 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
++
++		if (BullOwner.bItoCodyBaits && BullOwner.CurrentTargetPlayer == Game::GetCody())
++			return EHazeNetworkDeactivation::DontDeactivate;
+ 
+ 		if(BullOwner.CurrentTargetPlayer != Game::GetMay())
+ 		{
+@@ -149,6 +158,9 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void ControlPreActivation(FCapabilityActivationSyncParams& ActivationParams)
+ 	{
++		if (BullOwner.bItoCodyBaits)
++			BullOwner.SetPlayerTargetFromControl(Game::GetCody());
++		else
+ 		BullOwner.SetPlayerTargetFromControl(Game::GetMay());
+ 	}
+ 
+@@ -164,6 +176,7 @@
+ 
+ 		BullOwner.ChargeState = EBullBossChargeStateType::MovingToChargePosition;
+ 		LastState = BullOwner.ChargeState;
++		bItoCodyDodged = false;
+ 
+ 		FVector CustomTarget = BullOwner.MovementActor.ChargeFromPosition.WorldLocation;
+ 		BullOwner.SetCustomTargetLocationForFrame(CustomTarget);
+@@ -255,6 +268,8 @@
+ 				case EBullBossChargeStateType::TargetingMay:
+ 				case EBullBossChargeStateType::RushingMay:
+ 				CustomTarget = Game::GetMay().ActorLocation;
++				if (BullOwner.bItoCodyBaits)
++					CustomTarget = Game::GetCody().ActorLocation;
+ 				break;
+ 
+ 				default:
+@@ -363,6 +378,17 @@
+ 				{
+ 					if(!BullOwner.CanTargetPlayer(Player, false))
+ 						continue;
++
++					if (BullOwner.bItoCodyBaits && Player.IsCody())
++					{
++						if (!Player.IsPlayerInIFrame())
++						{
++							bHasCollisionWithMay = true;
++							break;
++						}
++						ItoCodyDodged();
++						continue;
++					}
+ 
+ 					if(Player.IsMay())
+ 					{
+@@ -418,6 +444,13 @@
+ 		BullOwner.ChargeState = ImpactType;
+ 		BullOwner.OnChargeStateChange.Broadcast(ImpactType);
+ 
++		if (ImpactType == EBullBossChargeStateType::ImpactWithMay && BullOwner.bItoCodyBaits)
++		{
++			BullOwner.OnChargeImpact.Broadcast(Game::GetCody());
++			BullOwner.TriggerDamageStartCollisionWithPlayer(BullOwner.CollisionData[int(EBullBossDamageInstigatorType::Head)], Game::GetCody(), true);
++			return;
++		}
++
+ 		if(ImpactType == EBullBossChargeStateType::ImpactWithMay)
+ 		{	
+ 			BullOwner.OnChargeImpact.Broadcast(Game::GetMay());
+@@ -434,6 +467,26 @@
+ 		}
+ 	}
+ 
++	// Solo: the charge waits for its bait as May's does; the human Cody is the bait.
++	bool ItoCodyCanBait() const
++	{
++		if (BullOwner.CurrentTargetPlayer != Game::GetCody() && BullOwner.Settings.bChargeRequiresMayToBeCurrentTarget)
++			return false;
++		return BullOwner.CanTargetPlayer(Game::GetCody(), false);
++	}
++
++	// Solo: Cody's dodge in the escape window takes the place of May's teleport, so the charge runs on toward the pillar.
++	void ItoCodyDodged()
++	{
++		if (bItoCodyDodged || !BullOwner.bValidEscapeWindowIsActive || BullOwner.ChargeState != EBullBossChargeStateType::RushingMay)
++			return;
++		if (!ItoSolo::IsHuman(Game::GetCody()))
++			return;
++		bItoCodyDodged = true;
++		BullOwner.ChangeChargeState(EBullBossChargeStateType::RushingForward);
++		ItoLog::Info("Adaptation", "the human Cody dodged the bull's charge in the escape window; the charge runs on");
++	}
++
+ 	void JumpToSide()
+ 	{
+ 		const FVector TargetLocation = BullOwner.CenterPillar.JumpToSidePosition.GetWorldLocation();

@@ -1,0 +1,42 @@
+--- a/Cake/LevelSpecific/Hopscotch/CrushingNumberCubes.as
++++ b/Cake/LevelSpecific/Hopscotch/CrushingNumberCubes.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.Hopscotch.NumberCube;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoSolo;
+ 
+ class ACrushingNumberCubes : AHazeActor 
+ {
+@@ -206,6 +207,8 @@
+     UFUNCTION()
+     void CrushCube()
+     {
++        if (bItoHeldOpen)
++            return;
+         if (bActivated && ActivationCounter == 0)
+         {
+             bActivated = false;
+@@ -222,6 +225,22 @@
+ 	UFUNCTION()
+ 	void MoveCubeWithLever(float LeverValue)
+ 	{
++		if (bItoHeldOpen)
++			return;
+ 		CubeMesh.SetRelativeLocation(FMath::VLerp(CubeInitialLocation, TargetLiftLocation, FVector(LeverValue, LeverValue, LeverValue)));
+ 	}
++
++	bool bItoHeldOpen = false;
++
++	// Solo: once the grind route opens, no tile, level event or later CrushCube lowers this cube again.
++	void ItoHoldOpen()
++	{
++		if (!ItoSolo::ShouldAdapt(this, "GrindSection"))
++			return;
++		bItoHeldOpen = true;
++		if (bActivated)
++			return;
++		ActivationCounter = 0;
++		NetLiftCube();
++	}
+ }
+\ No newline at end of file

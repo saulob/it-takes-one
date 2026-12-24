@@ -1,0 +1,13 @@
+--- a/Vino/Audio/Capabilities/FullscreenListenerFollowCapability.as
++++ b/Vino/Audio/Capabilities/FullscreenListenerFollowCapability.as
+@@ -47,6 +47,10 @@
+ 		{
+ 			Camera = PlayerOwner.OtherPlayer.GetCurrentlyUsedCamera();
+ 		}
++
++		// A direct checkpoint load ticks this before either player has a camera.
++		if (Camera == nullptr)
++			return;
+ 
+ 		FVector TargetPosition = Camera.GetWorldLocation();
+ 		HazeAudio::UpdateListenerTransform(PlayerOwner, TargetPosition,  1);

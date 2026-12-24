@@ -1,0 +1,224 @@
+--- a/Cake/LevelSpecific/Clockwork/Windup/WindupKeyActor.as
++++ b/Cake/LevelSpecific/Clockwork/Windup/WindupKeyActor.as
+@@ -2,6 +2,12 @@
+ import Cake.Interactions.Windup.LocomotionFeatureWindup;
+ import Vino.Pickups.PlayerPickupComponent;
+ import Vino.Pickups.PickupActor;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoAuthority;
+ 
+ event void FOnKeyInsertedEvent(AWindupActor WindupActor);
+ 
+@@ -59,6 +65,21 @@
+ 	default AttachKeyInteraction.FocusShape.InitializeAsBox(FVector(300.f, 300.f, 200.f));
+ 
+ 	AActor KeyToMove;
++
++	const FString ItoFamily = "WindupKey";
++	const float ItoWatchInterval = 0.1f;
++	const float ItoHandleReach = 250.f;
++	const float ItoWalkReach = 1500.f;
++	const float ItoWalkBudget = 4.f;
++	const float ItoSeatGrace = 1.5f;
++	const float ItoRetryDelay = 3.f;
++	const float ItoComingBudget = 8.f;
++	AHazePlayerCharacter ItoJoined;
++	AHazePlayerCharacter ItoReleased;
++	float ItoJoinStarted = -1.f;
++	float ItoSeatedAt = -100.f;
++	float ItoRetryAt = -100.f;
++	float ItoHumanSince = -1.f;
+ 	FVector StartScale = FVector::OneVector;
+ 	FVector TargetScale = FVector::OneVector;
+ 	FHazeMinMax ScaleTimeLeft;
+@@ -102,6 +123,186 @@
+ 		FHazeTriggerActivationDelegate AttachKeyDelegate;
+ 		AttachKeyDelegate.BindUFunction(this, n"OnKeyInserted");
+ 		AttachKeyInteraction.AddActivationDelegate(AttachKeyDelegate);
++		System::SetTimer(this, n"ItoWatchHandles", ItoWatchInterval, true);
++	}
++
++	// Solo: while the human winds, the companion takes the other handle through the original interaction, winds with the
++	// human (UWindupKeyCapability mirrors the direction) and lets go when the human does.
++	UFUNCTION()
++	void ItoWatchHandles()
++	{
++		if (!ItoSolo::IsSessionActive() || ItoReleased != nullptr)
++			return;
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr || Human == Companion)
++			return;
++		if (ItoJoined != nullptr && ItoJoined != Companion)
++			ItoJoined = nullptr;
++		const bool bHuman = PlayerData[int(Human.Player)].bIsInteracting;
++		const bool bCompanion = PlayerData[int(Companion.Player)].bIsInteracting;
++		if (!bHuman)
++		{
++			ItoHumanSince = -1.f;
++			ItoJoinStarted = -1.f;
++			if (ItoJoined == nullptr)
++				return;
++			if (bCompanion)
++				ItoLetGo(ItoJoined, "the human let go");
++			else if (Time::GetGameTimeSeconds() - ItoSeatedAt > ItoSeatGrace)
++				ItoClearSeat("the human let go before the companion reached its handle");
++			return;
++		}
++		if (ItoHumanSince < 0.f)
++			ItoHumanSince = Time::GetGameTimeSeconds();
++		if (bCompanion)
++		{
++			ItoKeepWinding(Human, Companion);
++			return;
++		}
++		if (!IsFinished())
++			ItoJoin(Human, Companion);
++	}
++
++	// The human turns the key alone only after the companion had its time to take the other handle, or when it cannot take it.
++	bool ItoCompanionComing() override
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr || !ItoCoop::IsAvailable(Companion) || ItoFreeHandle(Human) < 0)
++			return false;
++		if (ItoAssist::IsBusy() && !ItoAssist::Owns(this))
++			return false;
++		const float Now = Time::GetGameTimeSeconds();
++		return Now >= ItoRetryAt && (ItoHumanSince < 0.f || Now - ItoHumanSince < ItoComingBudget);
++	}
++
++	// A companion on the other handle stays there with the human, whether it was seated here or kept its handle through a switch.
++	void ItoKeepWinding(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		if (ItoJoined != Companion)
++		{
++			ItoJoined = Companion;
++			ItoLog::Info("WindupKey", ItoLog::PlayerName(Companion) + " winds the other handle of " + ItoLog::Describe(this) + " with the human "
++				+ ItoLog::PlayerName(Human) + "; it lets go when the human does");
++		}
++		ItoJoinStarted = -1.f;
++		if (!ItoCoopTask::IsActive(this))
++			return;
++		ItoCoopTask::Post(this, ItoFamily, "winds " + Name.ToString(), "winds the other handle with the human", "the key to wind up", ActorLocation, ItoHandleReach, false, 30, true);
++		if (IsFinished())
++			ItoCoopTask::Confirm(this, Name.ToString() + " is wound up");
++	}
++
++	// Near: the companion walks to the free handle; far or stuck: it is placed at the handle's own destination.
++	void ItoJoin(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		const float Now = Time::GetGameTimeSeconds();
++		const int Index = ItoFreeHandle(Human);
++		if (Index < 0 || Now < ItoRetryAt || ItoCoop::CompanionPartFor(this, Human, ItoFamily, "the companion takes the other handle and winds with the human") == nullptr)
++			return;
++		const FVector Spot = AllInteractions[Index].GetMovementDestination().Location;
++		const bool bAtHandle = ItoCoopTask::Post(this, ItoFamily, "winds " + Name.ToString(), "takes the other handle of " + Name.ToString(),
++			"the companion on the other handle", Spot, ItoHandleReach, false, 30);
++		if (!ItoCoopTask::CanAct(this))
++			return;
++		if (ItoJoinStarted < 0.f)
++			ItoJoinStarted = Now;
++		const float Away = Companion.ActorLocation.Distance(Spot);
++		if (bAtHandle || Away <= ItoHandleReach)
++			ItoTakeHandle(Index, Companion, false, "walked to it");
++		else if (Away > ItoWalkReach)
++			ItoTakeHandle(Index, Companion, true, "" + int(Away) + " uu away");
++		else if (Now - ItoJoinStarted > ItoWalkBudget)
++			ItoTakeHandle(Index, Companion, true, "no walking path within " + int(ItoWalkBudget) + " s");
++	}
++
++	// The handle on the other side of the key from the human's, pushing the same way when that one is free.
++	int ItoFreeHandle(AHazePlayerCharacter Human)
++	{
++		UInteractionComponent Taken = PlayerData[int(Human.Player)].Interaction;
++		if (Taken == nullptr)
++			return -1;
++		const bool bLeft = Taken == PushLeft || Taken == PullLeft;
++		const bool bPush = Taken == PushLeft || Taken == PushRight;
++		int Best = -1;
++		for (int Index = 0; Index < AllInteractions.Num(); ++Index)
++		{
++			UInteractionComponent Handle = AllInteractions[Index];
++			if (Handle == Taken || (Handle == PushLeft || Handle == PullLeft) == bLeft || !ItoAllowedHandle(Handle))
++				continue;
++			if (Best < 0 || (Handle == PushLeft || Handle == PushRight) == bPush)
++				Best = Index;
++		}
++		return Best;
++	}
++
++	// The single volume's own filter (OnSingleInteractionActivated): OnlyUseInteractionType names the handles it skips.
++	bool ItoAllowedHandle(UInteractionComponent Handle)
++	{
++		if (!bUseOneVolumeForAll)
++			return true;
++		if (OnlyUseInteractionType == EWindupInputDirection::Pull)
++			return Handle != PullLeft && Handle != PullRight;
++		if (OnlyUseInteractionType == EWindupInputDirection::Push)
++			return Handle != PushLeft && Handle != PushRight;
++		return true;
++	}
++
++	// The original single-volume entry: movement blocked, start event, then the move to the handle sets the Windup attribute.
++	void ItoTakeHandle(int Index, AHazePlayerCharacter Companion, bool bPlace, FString How)
++	{
++		if (!HasControl())
++			return;
++		const FTransform Spot = AllInteractions[Index].GetMovementDestination();
++		if (bPlace)
++		{
++			FString Refusal;
++			if (!ItoAuthority::AllowsCompanionAt("WindupKey " + Name.ToString(), Spot.Location, Refusal))
++			{
++				ItoRetryAt = Time::GetGameTimeSeconds() + ItoRetryDelay;
++				ItoCoopTask::Fail(ItoFamily + ": placement at " + AllInteractions[Index].Name.ToString() + " refused (" + Refusal + "); the human winds alone");
++				return;
++			}
++			Companion.TeleportActor(Spot.Location, Spot.Rotator());
++			ItoLog::MarkTeleport(Companion);
++		}
++		ItoJoined = Companion;
++		ItoJoinStarted = -1.f;
++		ItoSeatedAt = Time::GetGameTimeSeconds();
++		SetPendingInteractionCapabiltiesBlocked(Companion, true);
++		OnStartInteractEvent.Broadcast(Companion);
++		NetActivateInteractionIndex(Index, Companion, false);
++		ItoLog::Info("WindupKey", "companion " + ItoLog::PlayerName(Companion) + " takes " + AllInteractions[Index].Name.ToString() + " of " + ItoLog::Describe(this)
++			+ " (" + How + ")" + (bPlace ? ", placed at the handle" : ""));
++	}
++
++	// The key capability only lets go on its own Cancel, which the companion never presses.
++	void ItoLetGo(AHazePlayerCharacter Companion, FString Why)
++	{
++		ItoReleased = Companion;
++		ItoLog::Info("WindupKey", Why + " on " + ItoLog::Describe(this) + "; companion " + ItoLog::PlayerName(Companion) + " lets go of its handle");
++		Companion.BlockCapabilities(CapabilityTags::GameplayAction, this);
++		System::SetTimer(this, n"ItoFinishLetGo", 0.2f, false);
++	}
++
++	UFUNCTION()
++	void ItoFinishLetGo()
++	{
++		AHazePlayerCharacter Companion = ItoReleased;
++		ItoReleased = nullptr;
++		if (Companion != nullptr)
++			Companion.UnblockCapabilities(CapabilityTags::GameplayAction, this);
++		ItoClearSeat("the companion let go");
++	}
++
++	void ItoClearSeat(FString Why)
++	{
++		if (ItoJoined != nullptr)
++			SetPendingInteractionCapabiltiesBlocked(ItoJoined, false);
++		ItoJoined = nullptr;
++		ItoJoinStarted = -1.f;
++		ItoLog::Info("WindupKey", ItoLog::Describe(this) + ": " + Why);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

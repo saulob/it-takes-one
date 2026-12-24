@@ -1,0 +1,24 @@
+--- a/Cake/LevelSpecific/Tree/Wasps/Health/WaspHealthComponent.as
++++ b/Cake/LevelSpecific/Tree/Wasps/Health/WaspHealthComponent.as
+@@ -5,6 +5,7 @@
+ import Peanuts.WeaponTrace.WeaponTraceStatics;
+ import Peanuts.Health.BossHealthBarWidget;
+ import Cake.Weapons.Sap.SapWeaponSettings;
++import ItTakesOne.ItoDamage;
+ 
+ event void FWaspOnTakeDamage(AHazeActor Wasp, int RemainingHitpoints);
+ event void FWaspOnDie(AHazeActor Wasp);
+@@ -167,8 +168,12 @@
+ 		if (Time::GetGameTimeSeconds() < TakeDamageCooldownTime)
+ 			return; // Can't be hurt again yet
+ 
++		const float ScaledDamage = ItoDamage::Scale(Damage, Owner, HitPoints, "wasp");
+ 		FHazeDelegateCrumbParams CrumbParams;
+-		CrumbParams.AddValue(n"Damage", Damage);
++		if (ScaledDamage == Damage)
++			CrumbParams.AddValue(n"Damage", Damage);
++		else
++			CrumbParams.AddValue(n"Damage", ScaledDamage);
+ 		MatchWielderCrumbComp.LeaveAndTriggerDelegateCrumb(FHazeCrumbDelegate(this, n"CrumbTakeDamage"), CrumbParams);
+ 	}
+ 

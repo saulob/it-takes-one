@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/PlayerMagnetLaunchPerchCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/PlayerMagnetLaunchPerchCapability.as
+@@ -4,6 +4,8 @@
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Vino.Pickups.PlayerPickupComponent;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Launching.MagnetBasePad;
++import ItTakesOne.ItoPerch;
++import ItTakesOne.ItoSolo;
+ 
+ UCLASS(Abstract)
+ class UPlayerMagnetLaunchPerchCapability : UCharacterMovementCapability
+@@ -135,6 +137,7 @@
+ 		// Set magnet perch usage
+ 		Player.SetCapabilityActionState(FMagneticTags::IsUsingMagnet, EHazeActionState::Active);
+ 		MagnetPerch.StartUsingPad();
++		ItoPerch::NoteOn(Player, MagnetActor);
+ 
+ 		// Fire perch event
+ 		MagneticPlayerComponent.PlayerMagnet.OnMagnetPerchStarted.Broadcast();
+@@ -181,6 +184,11 @@
+ 		if(MagnetPerch.bIsDisabled)
+ 		 	return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 
++		if(ItoSolo::IsCompanion(Player) && ItoPerch::IsLetGo(Player))
++			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
++		if(ItoPerch::Keeps(Player, IsActioning(ActionNames::PrimaryLevelAbility)))
++			return EHazeNetworkDeactivation::DontDeactivate;
++
+ 		if(!IsActioning(ActionNames::PrimaryLevelAbility))
+ 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 
+@@ -216,6 +224,7 @@
+ 		// Stahp using magnet perch
+ 		Player.SetCapabilityActionState(FMagneticTags::IsUsingMagnet, EHazeActionState::Inactive);
+ 		MagnetPerch.StopUsingPad();
++		ItoPerch::NoteOff(Player);
+ 
+ 		// Clear settings and deactivate magnet perch camera
+ 		Player.ClearCameraSettingsByInstigator(this, MagnetPerch.IsWallPerch() ? 2.f : 1.f);

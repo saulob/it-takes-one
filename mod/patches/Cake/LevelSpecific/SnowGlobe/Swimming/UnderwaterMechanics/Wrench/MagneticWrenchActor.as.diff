@@ -1,0 +1,31 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchActor.as
++++ b/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchActor.as
+@@ -3,6 +3,7 @@
+ import Cake.LevelSpecific.SnowGlobe.Swimming.UnderwaterMechanics.Wrench.WrenchNutActor;
+ import Cake.LevelSpecific.SnowGlobe.Swimming.UnderwaterMechanics.Wrench.MagneticWrenchComponent;
+ import Peanuts.Movement.CollisionSolver;
++import ItTakesOne.ItoCoop;
+ 
+ class AMagneticWrenchActor : AHazeActor
+ {
+@@ -127,9 +128,20 @@
+ 
+ 	bool AreBothPlayersActive()
+ 	{
++		if (ItoOneEndCountsForBoth())
++			return true;
+ 		return
+ 			RedMagnet.GetInfluencerNum() > 0 &&
+ 			BlueMagnet.GetInfluencerNum() > 0;
++	}
++
++	// Solo: the human holding one end gets the two-player force and nut speed; each end keeps its own torque direction.
++	bool ItoOneEndCountsForBoth()
++	{
++		if ((RedMagnet.GetInfluencerNum() > 0) == (BlueMagnet.GetInfluencerNum() > 0))
++			return false;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "MagneticWrench");
++		return Human != nullptr && ItoCoop::HumanCountsForBoth(this, Human, "MagneticWrench");
+ 	}
+ 
+ 	UFUNCTION()

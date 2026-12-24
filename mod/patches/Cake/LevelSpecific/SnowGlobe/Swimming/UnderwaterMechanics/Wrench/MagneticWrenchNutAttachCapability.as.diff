@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchNutAttachCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Swimming/UnderwaterMechanics/Wrench/MagneticWrenchNutAttachCapability.as
+@@ -2,6 +2,7 @@
+ import Cake.LevelSpecific.SnowGlobe.Swimming.UnderwaterMechanics.Wrench.MagneticWrenchActor;
+ import Cake.LevelSpecific.SnowGlobe.Swimming.UnderwaterMechanics.Wrench.WrenchSettings;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoSolo;
+ 
+ class UMagneticWrenchNutAttachCapability : UHazeCapability
+ {
+@@ -191,6 +192,8 @@
+ 		TorqueDirection = FMath::Sign(TorqueDirection);
+ 
+ 		float Acceleration = Wrench.AreBothPlayersActive() ? Settings.AttachAcceleration_Both : Settings.AttachAcceleration_Single;
++		if (ItoSolo::IsSessionActive() && Wrench.ItoOneEndCountsForBoth())
++			Acceleration *= 2.f;
+ 		NutRotationSpeed += TorqueDirection * Acceleration * DeltaTime;
+ 	}
+ 

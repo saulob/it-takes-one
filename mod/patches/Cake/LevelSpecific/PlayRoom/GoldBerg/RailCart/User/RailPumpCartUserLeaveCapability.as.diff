@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/User/RailPumpCartUserLeaveCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/User/RailPumpCartUserLeaveCapability.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.Names;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.RailPumpCartUserComponent;
++import ItTakesOne.ItoCoop;
+ 
+ class URailPumpCartUserLeaveCapability : UHazeCapability
+ {
+@@ -44,6 +45,21 @@
+ 	void OnActivated(FCapabilityActivationParams Params)
+ 	{
+ 		Player.ConsumeButtonInputsRelatedTo(ActionNames::Cancel);
++		ARailPumpCart LeftCart = CartUser.CurrentCart;
+ 		StopUsingRailPumpCart(Player);
++		ItoLeaveWithHuman(LeftCart);
++	}
++
++	private void ItoLeaveWithHuman(ARailPumpCart LeftCart)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionFor(LeftCart, Player, "RailPumpCart", "the companion leaves the cart with the human", false);
++		if (Companion == nullptr)
++			return;
++		URailPumpCartUserComponent CompanionUser = URailPumpCartUserComponent::Get(Companion);
++		if (CompanionUser != nullptr && CompanionUser.CurrentCart == LeftCart)
++		{
++			StopUsingRailPumpCart(Companion);
++			ItoCoop::LeaveSeat(Companion);
++		}
+ 	}
+ }
+\ No newline at end of file

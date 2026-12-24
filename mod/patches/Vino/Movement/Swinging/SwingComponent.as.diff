@@ -1,0 +1,27 @@
+--- a/Vino/Movement/Swinging/SwingComponent.as
++++ b/Vino/Movement/Swinging/SwingComponent.as
+@@ -5,6 +5,7 @@
+ import Vino.Movement.Swinging.SwingRope;
+ import Vino.Camera.Capabilities.CameraTags;
+ import Vino.Movement.MovementSystemTags;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnSwingPointBeginOverlap(USwingPointComponent SwingPoint);
+ event void FOnSwingPointEndOverlap(USwingPointComponent SwingPoint);
+@@ -39,6 +40,7 @@
+ 
+ 	USwingPointComponent ActivatedPoint;
+ 	USwingPointComponent PreviousSwingPoint;
++	USwingPointComponent ItoAssignedPoint;
+ 
+ 	UPROPERTY()
+ 	TSubclassOf<ASwingRope> SwingRopeClass;
+@@ -110,6 +112,8 @@
+ 	UFUNCTION(BlueprintPure)
+ 	USwingPointComponent GetTargetSwingPoint() const property
+ 	{
++		if (ItoSolo::IsCompanion(PlayerOwner) && ItoAssignedPoint != nullptr && ItoAssignedPoint.bEnabled)
++			return ItoAssignedPoint;
+   		return Cast<USwingPointComponent>(PlayerOwner.GetTargetPoint(USwingPointComponent::StaticClass()));
+ 	}
+ 

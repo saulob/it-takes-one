@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/SnowGlobe/WindWalk/DoublePull/WindWalkDoublePullStartTrigger.as
++++ b/Cake/LevelSpecific/SnowGlobe/WindWalk/DoublePull/WindWalkDoublePullStartTrigger.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.SnowGlobe.WindWalk.DoublePull.WindWalkDoublePullActor;
+ import Peanuts.Triggers.BothPlayerTrigger;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ class AWindWalkDoublePullStartTrigger : ABothPlayerTrigger
+ {
+@@ -15,6 +17,7 @@
+ 		// Bind trigger delegates
+ 		OnBothPlayersInside.AddUFunction(this, n"OnPlayersEntered");
+ 		OnStopBothPlayersInside.AddUFunction(this, n"OnPlayersExited");
++		DoublePullComponent.OnEnterDoublePull.AddUFunction(this, n"ItoOnEnterDoublePull");
+ 		Super::BeginPlay();
+ 	}
+ 
+@@ -27,6 +30,17 @@
+ 		WindWalkDoublePull.bIsInStartZone = true;
+ 	}
+ 
++	// Solo: the human may reach the zone before the companion joins the pull; recheck the real state once both pull.
++	UFUNCTION(NotBlueprintCallable)
++	void ItoOnEnterDoublePull(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsSessionActive() || WindWalkDoublePull.bIsInStartZone || !DoublePullComponent.AreBothPlayersInteracting())
++			return;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "DoublePull");
++		if (Human != nullptr && Trace::ComponentOverlapComponent(BrushComponent, Human.CapsuleComponent))
++			OnPlayersEntered();
++	}
++
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void OnPlayersExited()
+ 	{

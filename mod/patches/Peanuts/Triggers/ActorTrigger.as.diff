@@ -1,0 +1,35 @@
+--- a/Peanuts/Triggers/ActorTrigger.as
++++ b/Peanuts/Triggers/ActorTrigger.as
+@@ -1,4 +1,6 @@
+ import Peanuts.Triggers.HazeTriggerBase;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
+ 
+ event void FActorTriggerEvent(AHazeActor Actor);
+ 
+@@ -32,9 +34,25 @@
+         return false;
+     }
+ 
++	// The frog pond's progress points wait until both riders have entered once, on foot or on their frogs.
++	private bool ItoCountsForBoth(AActor Actor, AHazePlayerCharacter Human)
++	{
++		if (Human == nullptr || (Actor != Human && Human.GetAttachParentActor() != Actor))
++			return false;
++		if (!Name.ToString().Contains("ProgressTrigger") || !System::GetPathName(this).Contains("Garden_FrogPond_BP"))
++			return false;
++		if (!ItoSolo::IsHuman(Human) || !ItoSolo::ShouldAdapt(this, "BothPlayerTrigger"))
++			return false;
++		ItoLog::Info("Adaptation", "human counts as both players in " + ItoLog::Describe(this));
++		return true;
++	}
++
+     void EnterTrigger(AActor Actor) override
+     {
+         OnActorEnter.Broadcast(Cast<AHazeActor>(Actor));
++		AHazePlayerCharacter ItoHuman = ItoSolo::GetHuman();
++		if (ItoCountsForBoth(Actor, ItoHuman))
++			OnActorEnter.Broadcast(ItoHuman.OtherPlayer);
+     }
+ 
+     void LeaveTrigger(AActor Actor) override

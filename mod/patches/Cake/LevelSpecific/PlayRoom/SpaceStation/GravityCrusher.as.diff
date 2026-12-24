@@ -1,0 +1,16 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/GravityCrusher.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/GravityCrusher.as
+@@ -1,4 +1,5 @@
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoLethal;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ class AGravityCrusher : AHazeActor
+@@ -92,6 +93,7 @@
+ 
+ 		if (bPlayerInKillTrigger && bCanKillPlayer)
+ 		{
++			ItoLethal::NoteStructural(Game::GetCody(), "UFO gravity crusher");
+ 			Game::GetCody().KillPlayer();
+ 			bPlayerInKillTrigger = false;
+ 		}

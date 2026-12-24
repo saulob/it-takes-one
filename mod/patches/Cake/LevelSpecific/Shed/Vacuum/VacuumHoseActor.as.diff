@@ -1,0 +1,74 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VacuumHoseActor.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VacuumHoseActor.as
+@@ -8,6 +8,8 @@
+ import Peanuts.Audio.AudioStatics;
+ import Cake.LevelSpecific.Shed.Vacuum.VacuumHub;
+ import Vino.Movement.MovementSystemTags;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnLaunchedFromHose(AHazePlayerCharacter Player, AVacuumHoseActor Hose, EVacuumMountLocation Location);
+ event void FOnObjectLaunchedFromHose(AHazeActor Actor);
+@@ -427,6 +429,9 @@
+ 
+ 	UPROPERTY()
+ 	bool bUseShadows = false;
++
++	bool bItoAssistSteering = false;
++	FVector2D ItoAssistStick;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -1003,6 +1008,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void EnterFrontCapsule(UPrimitiveComponent OverlappedComponent, AActor OtherActor, UPrimitiveComponent OtherComponent, int OtherBodyIndex, bool bFromSweep, FHitResult& Hit)
+ 	{
++		if (ItoKeepsCompanionOut(OtherActor))
++			return;
+ 		if(OtherActor.HasControl())
+ 		{
+ 			if(ActorsInHose.Contains(Cast<AHazeActor>(OtherActor)) || ActorsAtFrontExhaust.Contains(Cast<AHazeActor>(OtherActor)) || OtherActor == FrontPlayer)
+@@ -1018,6 +1025,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void EnterBackCapsule(UPrimitiveComponent OverlappedComponent, AActor OtherActor, UPrimitiveComponent OtherComponent, int OtherBodyIndex, bool bFromSweep, FHitResult& Hit)
+ 	{
++		if (ItoKeepsCompanionOut(OtherActor))
++			return;
+ 		if(OtherActor.HasControl())
+ 		{
+ 			if(ActorsInHose.Contains(Cast<AHazeActor>(OtherActor)) || ActorsAtBackExhaust.Contains(Cast<AHazeActor>(OtherActor)) || OtherActor == BackPlayer)
+@@ -1030,6 +1039,16 @@
+ 		}
+ 	}
+ 	
++	// Solo: the companion only follows the human, so airflow never pulls it in or launches it.
++	private bool ItoKeepsCompanionOut(AActor OtherActor)
++	{
++		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(OtherActor);
++		if (!ItoSolo::IsCompanion(Player) || !ItoSolo::ShouldAdapt(this, "CompanionHazardGuard"))
++			return false;
++		ItoLog::Limited("hoseguard:" + System::GetPathName(this), 20.f, "Adaptation", "companion kept out of the airflow of " + ItoLog::Describe(this));
++		return true;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetAddActorToExhaust(AHazeActor Actor, EVacuumMountLocation ExhaustLocation)
+ 	{
+@@ -1150,6 +1169,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void EnterFrontEntrance(UPrimitiveComponent OverlappedComponent, AActor OtherActor, UPrimitiveComponent OtherComponent, int OtherBodyIndex, bool bFromSweep, const FHitResult&in Hit)
+ 	{
++		if (ItoKeepsCompanionOut(OtherActor))
++			return;
+ 		if(OtherActor.HasControl())
+ 		{
+ 			if(OtherActor == FrontPlayer)
+@@ -1172,6 +1193,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void EnterBackEntrance(UPrimitiveComponent OverlappedComponent, AActor OtherActor, UPrimitiveComponent OtherComponent, int OtherBodyIndex, bool bFromSweep, const FHitResult&in Hit)
+ 	{
++		if (ItoKeepsCompanionOut(OtherActor))
++			return;
+ 		if(OtherActor.HasControl())
+ 		{
+ 			if(OtherActor == BackPlayer)

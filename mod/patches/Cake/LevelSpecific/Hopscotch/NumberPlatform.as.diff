@@ -1,0 +1,174 @@
+--- a/Cake/LevelSpecific/Hopscotch/NumberPlatform.as
++++ b/Cake/LevelSpecific/Hopscotch/NumberPlatform.as
+@@ -3,6 +3,10 @@
+ import Cake.LevelSpecific.Hopscotch.CrushingNumberCubes;
+ import Cake.LevelSpecific.Hopscotch.CardboardNumberCube;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAuthority;
++import ItTakesOne.ItoHopscotch;
+ 
+ event void NumberPlatformPlayerIn();
+ event void NumberPlatformPlayerOut();
+@@ -114,6 +118,7 @@
+ 		BindOnDownImpactEndedByPlayer(this, NoImpactDelegate);
+ 
+ 		POILocationWorld = GetActorTransform().TransformPosition(POILocation);
++		System::SetTimer(this, n"ItoRestoreHeld", 0.5f, false);
+     }
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -154,6 +159,8 @@
+ 	UFUNCTION()
+ 	void PlayerLandedOnActor(AHazePlayerCharacter Player, const FHitResult& Hit)
+ 	{		
++		if (bItoHeld)
++			return;
+ 		AmountOfPlayersOnButton++;
+ 
+ 		if (AmountOfPlayersOnButton == 1)
+@@ -185,6 +192,7 @@
+ 						CardboardCube.NetActivateCube();
+ 				}
+ 			}
++			ItoHold(ItoLog::PlayerName(Player));
+ 		}
+ 
+ 		if (bShouldApplyPOI)
+@@ -194,6 +202,11 @@
+ 	UFUNCTION()
+ 	void PlayerLeftActor(AHazePlayerCharacter Player)
+ 	{
++		if (bItoHeld)
++		{
++			ClearPOI();
++			return;
++		}
+ 		AmountOfPlayersOnButton--;
+ 
+ 		if (AmountOfPlayersOnButton == 0)
+@@ -223,6 +236,123 @@
+ 			}
+ 		}
+ 		ClearPOI();
++	}
++
++	bool bItoHeld = false;
++	float ItoHeldAt = 0.f;
++	FTimerHandle ItoConfirmTimer;
++
++	// Solo: nobody stays on the number for the other player, so what it raised stays raised for the rest of the attempt and
++	// other numbers add to it; landing and leaving no longer count.
++	void ItoHold(FString Who)
++	{
++		if (bItoHeld || !ItoSolo::ShouldAdapt(this, "NumberPlatform") || Game::IsInLoadingScreen())
++			return;
++		bItoHeld = true;
++		ItoHeldAt = Time::GetGameTimeSeconds();
++		ItoHopscotch::RememberHeld(this);
++		ItoLog::Info("Hopscotch", "number " + ItoHopscotch::NumberName(HopscotchNumber) + " activated by " + Who + " on " + Name.ToString() + ": "
++			+ ItoExpected() + " to raise; held for this attempt");
++		ItoConfirmTimer = System::SetTimer(this, n"ItoConfirmRaised", 0.25f, true);
++	}
++
++	// A restart from a checkpoint reloads the level: the numbers activated in this visit are raised again through the same calls.
++	UFUNCTION()
++	void ItoRestoreHeld()
++	{
++		if (bItoHeld || AmountOfPlayersOnButton != 0 || !HasControl() || !ItoHopscotch::WasHeld(this)
++			|| !ItoSolo::ShouldAdapt(this, "NumberPlatform"))
++			return;
++		AmountOfPlayersOnButton = 1;
++		bShouldIncreaseIndex = true;
++		SetActorTickEnabled(true);
++		for (AFlippingPlatform FlippingPlatform : FlippingPlatformsToActivate)
++		{
++			if (HopscotchNumber == FlippingPlatform.HopscotchNumber)
++				FlippingPlatform.NetFlipPlatform();
++		}
++		for (ACrushingNumberCubes CrushingCube : CrushingCubesToActivate)
++		{
++			if (HopscotchNumber == CrushingCube.HopscotchNumber)
++				CrushingCube.NetLiftCube();
++		}
++		for (ACardboardNumberCube CardboardCube : CardboardNumberCubeToActivate)
++		{
++			if (HopscotchNumber == CardboardCube.HopscotchNumber)
++				CardboardCube.NetActivateCube();
++		}
++		ItoHold("the reload of a number held earlier in this visit");
++	}
++
++	bool ItoCubeRises(ANumberCube Cube)
++	{
++		return Cube != nullptr && ItoHopscotch::CubeRises(Cube.bShouldBeHidden, Cube.bVisibleWhileDeactivated, HopscotchNumber == Cube.HopScotchNumber);
++	}
++
++	FString ItoExpected()
++	{
++		int Cubes = 0;
++		for (ANumberCube Cube : NumberCubesToActivate)
++		{
++			if (ItoCubeRises(Cube))
++				Cubes += 1;
++		}
++		int Crushing = 0;
++		for (ACrushingNumberCubes CrushingCube : CrushingCubesToActivate)
++		{
++			if (CrushingCube != nullptr && CrushingCube.HopscotchNumber == HopscotchNumber)
++				Crushing += 1;
++		}
++		int Flips = 0;
++		for (AFlippingPlatform FlippingPlatform : FlippingPlatformsToActivate)
++		{
++			if (FlippingPlatform != nullptr && FlippingPlatform.HopscotchNumber == HopscotchNumber)
++				Flips += 1;
++		}
++		int Cardboard = 0;
++		for (ACardboardNumberCube CardboardCube : CardboardNumberCubeToActivate)
++		{
++			if (CardboardCube != nullptr && CardboardCube.HopscotchNumber == HopscotchNumber)
++				Cardboard += 1;
++		}
++		return "" + Cubes + " number cube(s), " + Crushing + " crushing cube(s), " + Flips + " flipping platform(s), " + Cardboard + " cardboard cube(s)";
++	}
++
++	// The timelines end where the original placed each cube; the cube keeps its own collision.
++	UFUNCTION()
++	void ItoConfirmRaised()
++	{
++		int Expected = 0;
++		int Raised = 0;
++		for (ANumberCube Cube : NumberCubesToActivate)
++		{
++			if (!ItoCubeRises(Cube))
++				continue;
++			Expected += 1;
++			if (ItoHopscotch::CubeRaised(Cube.bPlatformActive, Cube.MeshRoot.RelativeLocation.Size(), Cube.Cube.IsCollisionEnabled()))
++				Raised += 1;
++		}
++		for (ACrushingNumberCubes CrushingCube : CrushingCubesToActivate)
++		{
++			if (CrushingCube == nullptr || CrushingCube.HopscotchNumber != HopscotchNumber)
++				continue;
++			Expected += 1;
++			if (ItoHopscotch::CrushingOpen(CrushingCube))
++				Raised += 1;
++		}
++		const bool bTimedOut = Time::GetGameTimeSeconds() - ItoHeldAt > ItoHopscotch::ConfirmLimit;
++		if (Raised < Expected && !bTimedOut)
++			return;
++		System::ClearAndInvalidateTimerHandle(ItoConfirmTimer);
++		const FString Result = "number " + ItoHopscotch::NumberName(HopscotchNumber) + " on " + Name.ToString() + ": " + Raised + " of " + Expected
++			+ " cube(s) raised and locked at their original final position, collision on";
++		if (Raised < Expected)
++		{
++			ItoLog::Info("Hopscotch", Result + "; the rest did not arrive within " + int(ItoHopscotch::ConfirmLimit) + " s");
++			return;
++		}
++		ItoLog::Info("Hopscotch", Result);
++		ItoAuthority::Confirm(Result);
+ 	}
+ 
+ 	void SetCameraPointOfInterest(AHazePlayerCharacter Player)

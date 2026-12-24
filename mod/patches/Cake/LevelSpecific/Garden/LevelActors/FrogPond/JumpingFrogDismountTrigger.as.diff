@@ -1,0 +1,28 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/FrogPond/JumpingFrogDismountTrigger.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/FrogPond/JumpingFrogDismountTrigger.as
+@@ -2,6 +2,7 @@
+ import Vino.Tutorial.TutorialStatics;
+ import Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogPlayerRideComponent;
+ import Peanuts.Triggers.ActorTrigger;
++import ItTakesOne.ItoSolo;
+ 
+ class AJUmpingFrogDismountTrigger : AHazeActor
+ {
+@@ -82,6 +83,8 @@
+ 			Frog = PlayerFrogComp.Frog;
+ 		}
+ 
++		if (Frog.MountedPlayer == nullptr && ItoSolo::IsSessionActive())
++			return;
+ 		if(Frog.MountedPlayer.IsCody())
+ 		{
+ 			if(bActiveForCody)
+@@ -176,6 +179,8 @@
+ 			Frog = PlayerFrogComp.Frog;
+ 		}
+ 
++		if (Frog.MountedPlayer == nullptr && ItoSolo::IsSessionActive())
++			return;
+ 		if(Frog.MountedPlayer.IsCody())
+ 		{
+ 			if(bActiveForCody)

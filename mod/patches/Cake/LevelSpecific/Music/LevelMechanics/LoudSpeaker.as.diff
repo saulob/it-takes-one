@@ -1,0 +1,31 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/LoudSpeaker.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/LoudSpeaker.as
+@@ -1,4 +1,5 @@
+ import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class ALoudSpeaker : AHazeActor
+@@ -84,7 +85,7 @@
+ 			float SideOffsetDif = FMath::Abs(MaySideOffset - CodySideOffset);
+ 			DistanceToMay = GetHorizontalDistanceTo(Game::GetMay());
+ 
+-			if (bCodyShielding && SideOffsetDif < 100.f && DistanceToMay > DistanceToCody && DistanceToMay - DistanceToCody < 750.f) 
++			if (bCodyShielding && SideOffsetDif < 100.f && DistanceToMay > DistanceToCody && DistanceToMay - DistanceToCody < 750.f || ItoShieldCoversMay())
+ 			{
+ 
+ 			}
+@@ -93,6 +94,13 @@
+ 				Game::GetMay().AddImpulse(SoundDirection.ForwardVector * 7000.f * DeltaTime);
+ 			}
+ 		}
++	}
++
++	// Solo: a human May counts as behind the companion's shield, and the companion May is covered while the human Cody shields.
++	bool ItoShieldCoversMay()
++	{
++		return ItoCoop::HumanCountsForBoth(this, Game::GetMay(), "CymbalShieldCover")
++			|| (bCodyShielding && ItoCoop::HumanCountsForBoth(this, Game::GetCody(), "CymbalShieldCover"));
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)

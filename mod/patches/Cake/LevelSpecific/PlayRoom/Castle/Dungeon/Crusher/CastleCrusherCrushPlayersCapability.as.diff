@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherCrushPlayersCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherCrushPlayersCapability.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.Dungeon.Crusher.CastleCrusher;
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.CastleComponent;
++import ItTakesOne.ItoCoop;
+ 
+ class UCastleCrusherCrushPlayersCapability : UHazeCapability
+ {
+@@ -63,7 +64,9 @@
+ 		for (AHazePlayerCharacter Player : Game::GetPlayers())
+ 		{
+ 			UCastleComponent CastleComp = UCastleComponent::GetOrCreate(Player);
+-			KillPlayer(Player);
++			// The final crush is a designed failure for both; the companion's blocked death would leave the human respawning beside it.
++			if (!ItoCoop::TakeOriginalDeath(Player, Crusher, "the giant doll's final crush"))
++				KillPlayer(Player);
+ 		}
+ 	}
+ 

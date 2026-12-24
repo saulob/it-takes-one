@@ -1,0 +1,34 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerMagnetControllerCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerMagnetControllerCapability.as
+@@ -3,6 +3,9 @@
+ import Vino.ActivationPoint.ActivationPointStatics;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.BaseMagneticComponent;
+ import Vino.Movement.Capabilities.Sprint.CharacterSprintComponent;
++import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagnetGenericComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoSnowGlobe;
+ 
+ class UPlayerMagnetControllerCapability : UHazeCapability
+ {
+@@ -85,7 +88,7 @@
+ 		if(ActiveMagnet == nullptr)
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 
+-		if(!IsActioning(ActionNames::PrimaryLevelAbility))
++		if(!IsActioning(ActionNames::PrimaryLevelAbility)) if (!(ItoSolo::IsCompanion(PlayerOwner) && ItoKeepsGenericMagnet()))
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 
+ 		if(SprintComponent.bSprintActive)
+@@ -111,6 +114,12 @@
+ 		PlayerOwner.UnblockCapabilities(MovementSystemTags::SlopeSlide, this);
+ 	}
+ 
++	// Only generic magnets: their player capability is the one that also keeps the hold.
++	bool ItoKeepsGenericMagnet() const
++	{
++		return Cast<UMagnetGenericComponent>(ActiveMagnet) != nullptr && ItoSnowGlobe::KeepsMagnet(PlayerOwner, ActiveMagnet.Owner);
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	FString GetDebugString()
+ 	{

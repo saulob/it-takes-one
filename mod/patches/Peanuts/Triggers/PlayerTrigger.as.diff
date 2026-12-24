@@ -1,0 +1,79 @@
+--- a/Peanuts/Triggers/PlayerTrigger.as
++++ b/Peanuts/Triggers/PlayerTrigger.as
+@@ -1,4 +1,6 @@
+ import Peanuts.Triggers.HazeTriggerBase;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
+ 
+ event void FPlayerTriggerEvent(AHazePlayerCharacter Player);
+ 
+@@ -46,9 +48,69 @@
+         return false;
+     }
+ 
++	// The Evil Bird room's fall trigger restarts the checkpoint for whoever enters it; only the human's own fall may do that.
++	private bool ItoSparesCompanion(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsCompanion(Player) || Name.ToString() != "PlayerTrigger_1" || !System::GetPathName(this).Contains("Clockwork_ClockTowerLower_EvilBirdRoom_BP"))
++			return false;
++		ItoLog::Info("SwingAssist", ItoLog::PlayerName(Player) + " reached the Evil Bird fall trigger as the companion: no restart");
++		return true;
++	}
++
++	private AHazePlayerCharacter ItoHeldBack;
++
++	// One player here ends the mole chase, so a companion ahead of the human would end it without them.
++	private bool ItoWaitsForHuman(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsCompanion(Player) || Name.ToString() != "PlayerTrigger24_2" || !System::GetPathName(this).Contains("Garden_MoleTunnels_Chase_BP"))
++			return false;
++		ItoLog::Info("Chase", ItoLog::PlayerName(Player) + " reached the end of the chase as the companion: the human ends it");
++		ItoHeldBack = Player;
++		System::SetTimer(this, n"ItoRetryHeldBack", 0.25f, false);
++		return true;
++	}
++
++	// A character switch makes the one held back the human without a new overlap.
++	UFUNCTION(NotBlueprintCallable)
++	private void ItoRetryHeldBack()
++	{
++		AHazePlayerCharacter Held = ItoHeldBack;
++		if (Held == nullptr || !IsOverlappingActor(Held))
++		{
++			ItoHeldBack = nullptr;
++			return;
++		}
++		if (ItoSolo::IsCompanion(Held))
++		{
++			System::SetTimer(this, n"ItoRetryHeldBack", 0.25f, false);
++			return;
++		}
++		ItoHeldBack = nullptr;
++		EnterTrigger(Held);
++	}
++
++	// The level scripts behind these progress points wait until both players have entered once.
++	private bool ItoCountsForBoth(AHazePlayerCharacter Player)
++	{
++		const FString Label = Name.ToString();
++		const bool bGarden = System::GetPathName(this).Contains("/Maps/Garden/") && (Label == "ProgressTriggerEnterlog" || Label == "ProgressTriggerSprinkler"
++			|| Label == "BeanStalkProgressTrigger" || Label == "BurrowerProgressTrigger" || Label == "GreenhouseWindowProgressTrigger"
++			|| Label == "GreenHouseWindowProgressTrigger" || (Label == "PlayerTrigger_5" && System::GetPathName(this).Contains("Garden_VegetablePatch_BP")));
++		if (!bGarden && Label != "ProgressPoint_TownGate" && Label != "ProgressPoint_LevelStream_Cave" && Label != "ProgressPoint_LevelStream_Collapse")
++			return false;
++		if (!ItoSolo::IsHuman(Player) || !ItoSolo::ShouldAdapt(this, "BothPlayerTrigger"))
++			return false;
++		ItoLog::Info("Adaptation", "human counts as both players in " + ItoLog::Describe(this));
++		return true;
++	}
++
+     void EnterTrigger(AActor Actor) override
+     {
++		if (ItoSparesCompanion(Cast<AHazePlayerCharacter>(Actor)) || ItoWaitsForHuman(Cast<AHazePlayerCharacter>(Actor)))
++			return;
+         OnPlayerEnter.Broadcast(Cast<AHazePlayerCharacter>(Actor));
++		if (ItoCountsForBoth(Cast<AHazePlayerCharacter>(Actor)))
++			OnPlayerEnter.Broadcast(Cast<AHazePlayerCharacter>(Actor).OtherPlayer);
+     }
+ 
+     void LeaveTrigger(AActor Actor) override

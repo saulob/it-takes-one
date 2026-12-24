@@ -1,0 +1,20 @@
+--- a/Cake/FlyingMachine/FlyingMachine.as
++++ b/Cake/FlyingMachine/FlyingMachine.as
+@@ -6,6 +6,7 @@
+ import Vino.Camera.Components.CameraSpringArmComponent;
+ import Cake.FlyingMachine.FlyingMachineHealthWidget;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoVehicleHealth;
+ 
+ event void FFlyingMachineCollisionEvent(FHitResult Hit);
+ event void FFlyingMachineBoostEvent();
+@@ -322,7 +323,8 @@
+ 		if (!CanPlayerBeDamaged(Game::GetCody()))
+ 			return;
+ 
+-		Health -= Amount;
++		if (!ItoVehicleHealth::Absorbs(this, "flying machine", Amount, Health))
++			Health -= Amount;
+ 		OnTakeDamage.Broadcast(Amount);
+ 		CallOnTakeDamageEvent(Amount);
+ 

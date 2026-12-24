@@ -1,0 +1,77 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleChaseManager.as
+@@ -4,6 +4,8 @@
+ import Vino.Time.ActorTimeDilationStatics;
+ import Vino.Movement.MovementSettings;
+ import Vino.Checkpoints.Checkpoint;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoChaseRestart;
+ 
+ struct FMoleChaseManagerReplicatedPosition
+ {
+@@ -81,6 +83,7 @@
+ 		}
+ 		
+ 		SetActorTickEnabled(false);
++		ItoChaseRestart::Register(this);
+ 	}
+ 
+ 
+@@ -304,6 +307,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoChaseRestart::Update(this, DeltaTime);
+ 		if(MainMole != nullptr && RubberBandingSpline != nullptr)
+ 		{
+ 			if(!bHasCustomMoveSettings)
+@@ -344,13 +348,38 @@
+ 		}
+ 	}
+ 
++	// The trailing companion would drag the median back and slow the human; the chase follows the human alone. Once the human is
++	// dead the companion counts again, so the respawn point and the moles keep following the living character.
++	private bool ItoOutOfRace(AHazePlayerCharacter Player)
++	{
++		return ItoSolo::IsCompanion(Player) && !Player.OtherPlayer.IsPlayerDead() && ItoSolo::ShouldAdapt(this, "GardenMoleChase");
++	}
++
++	const float ItoCatchUpAcceleration = 400.f;
++
++	// The original rule for the second player, measured to the human, so the companion runs and jumps as fast as the way needs.
++	private void ItoPaceCompanion(float DeltaTime)
++	{
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Companion == nullptr || !ItoOutOfRace(Companion))
++			return;
++		const float Gap = FMath::Max(Companion.ActorLocation.Distance(Companion.OtherPlayer.ActorLocation) - PlayerRubberBandingDistance.Min, 0.f);
++		const float Alpha = FMath::Min(Gap / (PlayerRubberBandingDistance.Max - PlayerRubberBandingDistance.Min), 1.f);
++		const float Wanted = FMath::Lerp(PlayerBaseSpeed, PlayerRubberBandingSpeed.Max, FMath::EaseOut(0.f, 1.f, Alpha, 1.5f));
++		USprintSettings Pace = USprintSettings::GetSettings(Companion);
++		const float Current = Pace.MoveSpeed;
++		const float Speed = FMath::FInterpConstantTo(Current, Wanted, DeltaTime, ItoCatchUpAcceleration);
++		USprintSettings::SetMoveSpeed(Companion, Speed, this);
++		UMovementSettings::SetHorizontalAirSpeed(Companion, Speed, this);
++	}
++
+ 	void CalculateRubberBanding(float DeltaTime)
+ 	{
+ 		auto Cody = Game::Cody;
+ 		auto May = Game::May;
+ 
+-		const bool bCodyIsDead = Cody.IsPlayerDead();
+-		const bool bMayIsDead = May.IsPlayerDead();
++		const bool bCodyIsDead = Cody.IsPlayerDead() || ItoOutOfRace(Game::GetCody());
++		const bool bMayIsDead = May.IsPlayerDead() || ItoOutOfRace(Game::GetMay());
+ 
+ 		if(bCodyIsDead && bMayIsDead)
+ 		{
+@@ -488,6 +517,8 @@
+ 			if(bAllowTimeDilation)
+ 				ModifyActorTimeDilation(Player, NewTimeDiliation, this, false);
+ 		}
++
++		ItoPaceCompanion(DeltaTime);
+ 
+ 		// Update active moles
+ 		const FVector TargetPlayerPos = PlayerMedianPosition;

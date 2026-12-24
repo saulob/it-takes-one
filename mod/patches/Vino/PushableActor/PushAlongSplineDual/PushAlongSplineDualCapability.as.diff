@@ -1,0 +1,20 @@
+--- a/Vino/PushableActor/PushAlongSplineDual/PushAlongSplineDualCapability.as
++++ b/Vino/PushableActor/PushAlongSplineDual/PushAlongSplineDualCapability.as
+@@ -1,6 +1,8 @@
+ import Vino.PushableActor.PushAlongSpline.PushAlongSplineComponent;
+ import Vino.Movement.Components.MovementComponent;
+ import Peanuts.Spline.SplineComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ class UPushAlongSplineDualCapability : UHazeCapability
+ {
+@@ -119,6 +121,8 @@
+     UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkDeactivation ShouldDeactivate() const
+ 	{
++        if (ItoSolo::IsCompanion(PlayerOwner) && ItoAssist::ShouldLetGo(PlayerOwner))
++        	return EHazeNetworkDeactivation::DeactivateFromControl;
+         if(WasActionStarted(ActionNames::Cancel))
+         {
+             return EHazeNetworkDeactivation::DeactivateFromControl;

@@ -1,0 +1,67 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/DanglingPlanet.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/DanglingPlanet.as
+@@ -7,6 +7,7 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Vino.Camera.Components.WorldCameraShakeComponent;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class ADanglingPlanet : AHazeActor
+@@ -143,6 +144,9 @@
+ 	FVector HitDir;
+ 
+ 	bool bHit = false;
++
++	bool bItoMayOn = false;
++	const float ItoHitDelay = 1.5f;
+ 
+     UFUNCTION(BlueprintOverride)
+     void BeginPlay()
+@@ -209,6 +213,11 @@
+ 	{
+ 		BouncePhysValue.AddImpulse(-350.f);
+ 		HazeAkComp.HazePostEvent(LandOnPlanetAudioEvent);
++		if (Player.IsMay())
++		{
++			bItoMayOn = true;
++			System::SetTimer(this, n"ItoCompanionHits", ItoHitDelay, false);
++		}
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)
+@@ -216,6 +225,34 @@
+ 	{
+ 		BouncePhysValue.AddImpulse(-220.f);
+ 		HazeAkComp.HazePostEvent(LeavePlanetAudioEvent);
++		if (Player.IsMay())
++			bItoMayOn = false;
++	}
++
++	// Solo: May rides the dangling planet and only a Large Cody's punch swings her to the ledge; for the human May the
++	// companion's large punch is applied once she stands on it, swinging the planet the way her camera looks.
++	UFUNCTION()
++	void ItoCompanionHits()
++	{
++		AHazePlayerCharacter May = Game::GetMay();
++		if (!bItoMayOn || !May.HasControl())
++			return;
++		if (bHit || ItoCoop::CompanionPartFor(this, May, "DanglingPlanetRide", "companion Cody punches the planet") == nullptr)
++		{
++			System::SetTimer(this, n"ItoCompanionHits", 1.f, false);
++			return;
++		}
++		FVector Swing = May.ViewRotation.Vector();
++		Swing.Z = 0.f;
++		InteractionPoint.Disable(n"Swinging");
++		bCollided = false;
++		SpringSpeed = 0.f;
++		HitDir = Swing.GetSafeNormal();
++		SwingPhysValue.AddImpulse(120.f);
++		ForceFeedbackComp.Play();
++		CamShakeComp.Play();
++		HazeAkComp.HazePostEvent(HitSuccessAudioEvent);
++		bHit = true;
+ 	}
+ 
+     UFUNCTION(BlueprintOverride)

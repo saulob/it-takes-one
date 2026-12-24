@@ -1,0 +1,26 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossMayExplosionCapability.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossMayExplosionCapability.as
+@@ -1,6 +1,8 @@
+ import Vino.Time.ActorTimeDilationStatics;
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCompanionMove;
+ 
+ /* 
+ 	Used during the explosion gameplay in Clockwork Last boss.
+@@ -72,5 +74,13 @@
+ 		LeftInputClamped = FMath::GetMappedRangeValueClamped(FVector2D(0.f, 1.f), FVector2D(0.4f, 0.5f), LeftInput.Size());
+ 		TimeDilationValue = FMath::FInterpTo(TimeDilationValue, LeftInputClamped, DeltaTime, 10.f);
+ 		ModifyActorTimeDilation(Player, LeftInputClamped, this, false);
++		ItoPaceCompanion();
++	}
++
++	// The companion May walks without a stick, so she gets the pace of a fully pushed one.
++	void ItoPaceCompanion()
++	{
++		if (ItoSolo::IsCompanion(Player) && ItoCompanionMove::IsMoving("ClockBoss"))
++			ModifyActorTimeDilation(Player, 0.5f, this, false);
+ 	}
+ }
+\ No newline at end of file

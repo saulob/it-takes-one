@@ -1,0 +1,274 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelActor.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelActor.as
+@@ -1,5 +1,12 @@
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Interactions.InteractionComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCircus;
++import ItTakesOne.ItoHopscotch;
++import Cake.LevelSpecific.PlayRoom.Circus.Marble.MarbleButton;
++import Cake.LevelSpecific.PlayRoom.GoldBerg.MarbleBall.MarbleBall;
+ 
+ UCLASS(Abstract)
+ class AHamsterWheelActor : AHazeActor
+@@ -103,6 +110,7 @@
+     UFUNCTION(BlueprintOverride)
+     void Tick(float DeltaTime)
+     {
++		ItoTick();
+         if(InWheel)
+         {
+             UpdateWheelRotation(DeltaTime);
+@@ -110,6 +118,10 @@
+ 			HazeAudio::SetPlayerPanning(HazeAkComponent, Cast<AHazeActor>(PlayerInWheel));
+         }
+ 		
++		else if (ItoHoldsAngle())
++		{
++			UpdateWheelBlueprint(DeltaTime);
++		}
+ 		else
+ 		{
+ 			RotateWheelToUpposition(DeltaTime);
+@@ -262,4 +274,238 @@
+         InWheel = false;
+         CurrentSpeed=0;
+     }
++
++	// An empty wheel turns back to 90 degrees while the other player crosses; solo, the angle the human left stays set and
++	// the Blueprint still locks a marble at either end, so nobody has to hold the wheel.
++	bool ItoHoldsAngle()
++	{
++		return HasBeenInteractedOnce && ItoCoop::Simplifies(this, "HamsterWheel");
++	}
++
++	EItoWheelStep ItoStep = EItoWheelStep::Idle;
++	AHamsterWheelActor ItoPartner;
++	AHazePlayerCharacter ItoPart;
++	float ItoGateAt = -100.f;
++	float ItoPressedAt = -1.f;
++	float ItoDriveTarget = 0.f;
++	bool bItoDrive = false;
++	bool bItoLeave = false;
++	bool bItoActive = false;
++	bool bItoHandler = false;
++	bool bItoPounded = false;
++	bool bItoMarbleInExit = false;
++
++	FVector ItoBucket() const
++	{
++		return Wheel.WorldTransform.TransformPosition(FVector(0.f, -310.f, 0.f));
++	}
++
++	bool ItoHoldsMarble() const
++	{
++		TArray<AActor> Marbles;
++		Gameplay::GetAllActorsOfClass(AMarbleBall::StaticClass(), Marbles);
++		const FVector Bucket = ItoBucket();
++		for (AActor Marble : Marbles)
++		{
++			if (Marble != nullptr && !Marble.bHidden && Marble.ActorLocation.Distance(Bucket) <= ItoCircus::BucketReach)
++				return true;
++		}
++		return false;
++	}
++
++	AHamsterWheelActor ItoOtherWheel()
++	{
++		if (ItoPartner != nullptr)
++			return ItoPartner;
++		TArray<AActor> Wheels;
++		Gameplay::GetAllActorsOfClass(AHamsterWheelActor::StaticClass(), Wheels);
++		float Best = 3000.f;
++		for (AActor Actor : Wheels)
++		{
++			AHamsterWheelActor Other = Cast<AHamsterWheelActor>(Actor);
++			if (Other != nullptr && Other != this && Other.ActorLocation.Distance(ActorLocation) < Best)
++			{
++				Best = Other.ActorLocation.Distance(ActorLocation);
++				ItoPartner = Other;
++			}
++		}
++		return ItoPartner;
++	}
++
++	// The button that restarts the marble from the clown tube above the entry wheel.
++	AMarbleButton ItoRestartButton(AHamsterWheelActor Entry)
++	{
++		TArray<AActor> Buttons;
++		Gameplay::GetAllActorsOfClass(AMarbleButton::StaticClass(), Buttons);
++		AMarbleButton Nearest;
++		float Best = 2000.f;
++		for (AActor Actor : Buttons)
++		{
++			if (Actor != nullptr && Actor.ActorLocation.Distance(Entry.ActorLocation) < Best)
++			{
++				Best = Actor.ActorLocation.Distance(Entry.ActorLocation);
++				Nearest = Cast<AMarbleButton>(Actor);
++			}
++		}
++		return Nearest;
++	}
++
++	bool ItoCompanionLeaves(AHazePlayerCharacter Player) const
++	{
++		return bItoLeave && PlayerInWheel == Player;
++	}
++
++	// The companion has no stick: in its wheel it pushes toward the angle its task needs, and stands still otherwise.
++	FVector ItoMoveDirection(AHazePlayerCharacter Player, FVector Original)
++	{
++		if (!ItoSolo::IsCompanion(Player))
++			return Original;
++		if (!bItoDrive)
++			return FVector::ZeroVector;
++		return ActorRightVector * ItoCircus::WheelPush(WheelAngle, ItoDriveTarget);
++	}
++
++	// Runs on the wheel the human is in and gives the companion the other wheel, the restart button and the turn.
++	void ItoTick()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "HamsterWheel");
++		if (Human == nullptr || !InWheel || PlayerInWheel != Human || ItoCircus::IsDone(EItoCircusStep::HamsterWheels))
++		{
++			ItoEnd(Human != nullptr && InWheel && PlayerInWheel == Human ? "the marble already passed the wheels" : "the human left the wheel");
++			return;
++		}
++		AHamsterWheelActor Other = ItoOtherWheel();
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		if (Other == nullptr || Companion == nullptr)
++		{
++			ItoCircus::Block("no second hamster wheel near " + Name.ToString());
++			return;
++		}
++		if (ItoPart == nullptr)
++		{
++			if (ItoCircus::Now() - ItoGateAt < 1.f)
++				return;
++			ItoGateAt = ItoCircus::Now();
++			ItoPart = ItoCoop::CompanionPartFor(this, Human, "HamsterWheel", "the companion takes the other wheel, restarts the marble and turns its wheel");
++			if (ItoPart == nullptr)
++				return;
++		}
++		const FVector OtherAt = Other.ActorLocation;
++		const FVector OwnAt = ActorLocation;
++		const bool bOwnIsEntry = OtherAt.Z > OwnAt.Z;
++		AHamsterWheelActor Entry = bOwnIsEntry ? Other : this;
++		AHamsterWheelActor Exit = bOwnIsEntry ? this : Other;
++		if (!bItoActive)
++		{
++			bItoActive = true;
++			bItoMarbleInExit = false;
++			ItoCircus::Assign(EItoCircusStep::HamsterWheels, this, "turns " + Name.ToString() + (bOwnIsEntry ? " (exit wheel)" : " (entry wheel)"),
++				"turns " + Other.Name.ToString() + (bOwnIsEntry ? " (entry wheel)" : " (exit wheel)") + " and restarts the marble");
++		}
++		AMarbleButton Button = ItoRestartButton(Entry);
++		const bool bNeedsPound = Button != nullptr && Button.bShouldUpdateSpring;
++		if (bNeedsPound && bItoPounded)
++		{
++			bItoPounded = false;
++			bItoMarbleInExit = false;
++			ItoCircus::Transfer("marble", "despawner", "lost before the exit wheel; " + Button.Name.ToString() + " re-armed");
++		}
++		const bool bMarbleInOwn = Other.ItoHoldsMarble();
++		const bool bMarbleInOther = ItoHoldsMarble();
++		if (Exit.ItoHoldsMarble())
++		{
++			if (!bItoMarbleInExit)
++				ItoCircus::Transfer("marble", Exit.Name.ToString(), "locked in the exit wheel's bucket");
++			bItoMarbleInExit = true;
++		}
++		else if (Entry.ItoHoldsMarble())
++			ItoCircus::Transfer("marble", Entry.Name.ToString(), "in the entry wheel's bucket");
++		const bool bPassed = bItoMarbleInExit && !bNeedsPound && ItoCircus::AtEnd(Exit.WheelAngle, Exit.Minangle) && !Exit.ItoHoldsMarble();
++		const bool bInWheel = Other.InWheel && Other.PlayerInWheel == Companion;
++		const EItoWheelStep Step = ItoCircus::WheelStep(bInWheel, ItoCircus::AtEnd(Other.WheelAngle, Other.MaxAngle), bOwnIsEntry, bMarbleInOwn, bMarbleInOther,
++			ItoCircus::AtEnd(WheelAngle, MaxAngle), bNeedsPound, ItoCircus::AtEnd(Entry.WheelAngle, Entry.MaxAngle), bPassed);
++		if (Step != ItoStep)
++		{
++			ItoLog::Info("Circus", "hamster wheels: " + ItoCircus::WheelStepName(ItoStep) + " -> " + ItoCircus::WheelStepName(Step) + " (companion wheel " + Other.Name.ToString()
++				+ " at " + int(Other.WheelAngle) + ", human wheel at " + int(WheelAngle) + ", marble own " + ItoLog::YesNo(bMarbleInOwn) + ", other " + ItoLog::YesNo(bMarbleInOther)
++				+ ", restart button armed " + ItoLog::YesNo(bNeedsPound) + ")");
++			ItoStep = Step;
++			ItoPressedAt = -1.f;
++			bItoHandler = false;
++		}
++		Other.bItoLeave = Step == EItoWheelStep::PoundButton || Step == EItoWheelStep::Released;
++		Other.bItoDrive = bInWheel && Step != EItoWheelStep::Wait;
++		Other.ItoDriveTarget = Step == EItoWheelStep::TurnDown ? Other.Minangle : Other.MaxAngle;
++		if (Step == EItoWheelStep::Released)
++		{
++			ItoCircus::Transfer("marble", "clown tube " + Exit.Name.ToString() + " -> " + "seal and carousel", "released at the exit wheel's bottom end");
++			ItoCircus::Finish("the marble left " + Exit.Name.ToString() + " at its bottom end toward the next clown tube");
++			ItoEnd("the marble passed the wheels");
++			return;
++		}
++		if (Step == EItoWheelStep::EnterWheel)
++			ItoEnterWheel(Other, Companion);
++		else if (Step == EItoWheelStep::PoundButton)
++			ItoPound(Button, Other, Companion);
++		else
++			ItoCircus::Task(ItoCircus::WheelStepName(Step), "Hamster wheels: the companion " + ItoCircus::WheelStepName(Step) + " in " + Other.Name.ToString() + ".",
++				"the marble locked at the top and released at the bottom", "the marble leaves the exit wheel at its bottom end");
++	}
++
++	void ItoEnd(FString Why)
++	{
++		if (!bItoActive)
++			return;
++		bItoActive = false;
++		ItoPart = nullptr;
++		ItoStep = EItoWheelStep::Idle;
++		AHamsterWheelActor Other = ItoOtherWheel();
++		if (Other != nullptr)
++		{
++			Other.bItoDrive = false;
++			Other.bItoLeave = ItoCircus::IsDone(EItoCircusStep::HamsterWheels);
++		}
++		ItoCircus::Leave(EItoCircusStep::HamsterWheels, Why);
++	}
++
++	void ItoEnterWheel(AHamsterWheelActor Other, AHazePlayerCharacter Companion)
++	{
++		ItoCircus::Task("enter wheel", "Hamster wheels: the companion walks into " + Other.Name.ToString() + ".", "the companion in its wheel", "the marble leaves the exit wheel");
++		if (Other.InWheel)
++		{
++			ItoCircus::Block(Other.Name.ToString() + " is occupied by " + ItoLog::PlayerName(Other.PlayerInWheel));
++			return;
++		}
++		if (!ItoHopscotch::WalkCompanion("wheel " + Other.Name.ToString(), "walk into " + Other.Name.ToString(), Other.HamsterWheelInteraction.WorldLocation, ItoCircus::WheelReach))
++			return;
++		if (ItoPressedAt < 0.f)
++		{
++			ItoPressedAt = ItoCircus::Now();
++			if (Other.HamsterWheelInteraction.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++				ItoCircus::Block(Other.Name.ToString() + "'s interaction is disabled for the companion");
++			else
++			{
++				ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(Companion) + " reached " + Other.Name.ToString() + " and starts its original interaction");
++				Other.HamsterWheelInteraction.StartActivating(Companion);
++			}
++		}
++		else if (!bItoHandler && ItoHopscotch::PenHandlerDue(ItoCircus::Now() - ItoPressedAt) && ItoCircus::Attempt("enter " + Other.Name.ToString(), "the interaction did not seat the companion"))
++		{
++			bItoHandler = true;
++			Other.OnInteracted(Other.HamsterWheelInteraction, Companion);
++		}
++	}
++
++	void ItoPound(AMarbleButton Button, AHamsterWheelActor Other, AHazePlayerCharacter Companion)
++	{
++		ItoCircus::Task("pound button", "Hamster wheels: the companion leaves " + Other.Name.ToString() + " and pounds " + Button.Name.ToString() + ".",
++			"the marble restarted from the clown tube", "the marble leaves the exit wheel");
++		if (Other.PlayerInWheel == Companion || bItoPounded)
++			return;
++		if (!ItoHopscotch::WalkCompanion("button " + Button.Name.ToString(), "walk to " + Button.Name.ToString(), Button.ActorLocation, ItoCircus::ButtonReach))
++			return;
++		bItoPounded = true;
++		ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(Companion) + " pounds " + Button.Name.ToString() + " (original ButtonGroundPounded): the clown tube restarts the marble");
++		Button.ButtonGroundPounded(Companion);
++	}
+ }
+\ No newline at end of file

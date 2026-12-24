@@ -1,0 +1,205 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMemory.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMemory.as
+@@ -1,6 +1,10 @@
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkChallenge;
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkMemoryCard;
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkMemoryBook;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoAuthority;
+ 
+ UCLASS(Abstract, HideCategories = "Cooking Replication Input Actor Capability LOD")
+ class AHomeworkChallengeMemory : AHomeworkChallenge
+@@ -74,6 +78,8 @@
+ 	void StartChallenge()
+ 	{
+ 		AHomeworkChallenge::StartChallenge();
++		bItoStarted = true;
++		ItoPhase = "the cards are shown and shuffled";
+ 		StartIntialFlip();
+ 	}
+ 
+@@ -168,6 +174,7 @@
+ 			Card.SetInteractionPointEnabled(true);
+ 		}
+ 		NumberOfFails = 0;
++		ItoPhase = "";
+ 		
+ 		if (bHasFailedAtLeastOnce)
+ 			HomeworkMemoryBook.UpdateTries(NumberOfFails);
+@@ -193,6 +200,8 @@
+ 			}
+ 
+ 			CardsFlippedCounter++;
++			if (CardsFlippedCounter == 1)
++				ItoQueueMatch(Animal, MemoryCard);
+ 
+ 			if (CardsFlippedCounter == 2)
+ 			{
+@@ -238,6 +247,7 @@
+ 			MemoryCardArray.Empty();
+ 			GetAllActorsOfClass(MemoryCardArray);
+ 			UnflipFlippedCards();
++			ItoPhase = "out of tries; the cards are shuffled again";
+ 			FailedChallenge();
+ 			bHasFailedAtLeastOnce = true;
+ 		}
+@@ -266,6 +276,157 @@
+ 	{
+ 		ChallengeCompleted.Broadcast(this);
+ 		bMemoryChallengeCompleted = true;
++		ItoHopscotch::EndTask("Memory desk", "ChallengeCompleted with every pair found");
++	}
++
++	UFUNCTION(BlueprintOverride)
++	void Tick(float DeltaTime)
++	{
++		Super::Tick(DeltaTime);
++		ItoPostMemory();
++		ItoWalkToPartner();
++		ItoWatchTries();
++	}
++
++	bool bItoStarted = false;
++	FString ItoPhase = "";
++	AHomeworkMemoryCard ItoTurned;
++	AHomeworkMemoryCard ItoPartner;
++	AHazePlayerCharacter ItoCompanion;
++	float ItoTurnedAt = 0.f;
++	float ItoPressedAt = -1.f;
++	bool bItoHandler = false;
++	bool bItoReached = false;
++	int ItoFails = -1;
++	FString ItoNoted = "";
++
++	// Solo: the second card is the true match of the one the human turned, read from the cards' own fruit after the shuffle.
++	// The companion walks to it and turns it through the card's own interaction, as a second player would.
++	void ItoQueueMatch(EMemoryFruit Fruit, AHomeworkMemoryCard Turned)
++	{
++		ItoPartner = nullptr;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "HomeworkMemory");
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Human, "HomeworkMemory", "the companion walks to the matching card and turns it");
++		if (Companion == nullptr)
++			return;
++		for (AHomeworkMemoryCard Card : MemoryCardArray)
++		{
++			if (Card != nullptr && Card != Turned && !Card.bCardIsFlipped && Card.MemoryFruit == Fruit)
++				ItoPartner = Card;
++		}
++		if (ItoPartner == nullptr)
++		{
++			ItoLog::Warning("Hopscotch", "memory: no face-down card matches the " + ItoHopscotch::FruitName(int(Fruit)) + " on " + Turned.Name.ToString());
++			return;
++		}
++		ItoTurned = Turned;
++		ItoCompanion = Companion;
++		ItoTurnedAt = Time::GetGameTimeSeconds();
++		ItoPressedAt = -1.f;
++		bItoHandler = false;
++		bItoReached = false;
++		ItoLog::Info("Hopscotch", "memory: the human turned " + ItoHopscotch::FruitName(int(Fruit)) + " on " + Turned.Name.ToString() + "; the matching card is "
++			+ ItoPartner.Name.ToString() + " and companion " + ItoLog::PlayerName(Companion) + " walks to it");
++	}
++
++	void ItoDropMatch(FString Why)
++	{
++		ItoLog::Info("Hopscotch", "memory: the companion's turn of " + ItoPartner.Name.ToString() + " ends: " + Why);
++		ItoPartner = nullptr;
++		ItoCompanion = nullptr;
++		ItoTurned = nullptr;
++		bItoReached = false;
++	}
++
++	void ItoWalkToPartner()
++	{
++		if (ItoPartner == nullptr || ItoCompanion == nullptr)
++			return;
++		const float Now = Time::GetGameTimeSeconds();
++		if (ItoPressedAt >= 0.f && ItoPartner.bCardIsFlipped)
++		{
++			if (MemoryCardArray.Contains(ItoPartner))
++				ItoLog::Warning("Hopscotch", "memory: " + ItoPartner.Name.ToString() + " turned but was not accepted as the pair");
++			else
++				ItoAuthority::Confirm("memory pair " + ItoHopscotch::FruitName(int(ItoPartner.MemoryFruit)) + " found; " + MemoryCardArray.Num() + " card(s) left");
++			ItoLog::Info("Hopscotch", "memory: companion " + ItoLog::PlayerName(ItoCompanion) + " turned " + ItoPartner.Name.ToString() + "; "
++				+ MemoryCardArray.Num() + " card(s) left; the companion waits for the human's next card");
++			ItoDropMatch("pair confirmed");
++			return;
++		}
++		if (CardsFlippedCounter != 1 || MemoryCard01 != ItoTurned || ItoPartner.bCardIsFlipped || !MemoryCardArray.Contains(ItoPartner))
++		{
++			ItoDropMatch("the human's turn changed");
++			return;
++		}
++		if (ItoHopscotch::CardGiveUpDue(Now - ItoTurnedAt))
++		{
++			ItoLog::Warning("Hopscotch", "memory: the companion could not turn " + ItoPartner.Name.ToString() + " in " + int(Now - ItoTurnedAt) + " s");
++			ItoDropMatch("given up; the human can turn the matching card");
++			return;
++		}
++		const FVector Target = ItoPartner.InteractionPoint.WorldLocation;
++		if (!ItoHopscotch::WalkCompanion("memory " + ItoPartner.Name.ToString(), "walk to " + ItoPartner.Name.ToString(), Target, ItoHopscotch::CardReach))
++			return;
++		if (!bItoReached)
++		{
++			bItoReached = true;
++			ItoLog::Info("Hopscotch", "memory: companion " + ItoLog::PlayerName(ItoCompanion) + " reached " + ItoPartner.Name.ToString());
++		}
++		if (!ItoHopscotch::CardPressDue(Now - ItoTurnedAt))
++			return;
++		if (ItoPressedAt < 0.f)
++		{
++			ItoPressedAt = Now;
++			EHazePlayerCondition Condition = EHazePlayerCondition::May;
++			if (ItoCompanion.IsCody())
++				Condition = EHazePlayerCondition::Cody;
++			if (ItoPartner.InteractionPoint.IsDisabledForAnyReason(Condition))
++				ItoLog::Warning("Hopscotch", "memory: the interaction of " + ItoPartner.Name.ToString() + " is not available to the companion yet");
++			else
++			{
++				ItoLog::Info("Hopscotch", "memory: the companion starts the original interaction of " + ItoPartner.Name.ToString());
++				ItoPartner.InteractionPoint.StartActivating(ItoCompanion);
++			}
++		}
++		else if (!bItoHandler && ItoHopscotch::CardHandlerDue(Now - ItoPressedAt))
++		{
++			bItoHandler = true;
++			ItoLog::Info("Hopscotch", "memory: the interaction did not turn " + ItoPartner.Name.ToString()
++				+ " in time; the card's own handler runs for the companion");
++			ItoPartner.InteractActivated(ItoPartner.InteractionPoint, ItoCompanion);
++		}
++	}
++
++	// The original desk has no time limit: it counts mismatched pairs against MaxTries, the chalkboard shows the tries left,
++	// and the cards are shuffled again once they are spent.
++	void ItoWatchTries()
++	{
++		if (!bItoStarted || bMemoryChallengeCompleted)
++			return;
++		if (NumberOfFails == ItoFails)
++			return;
++		ItoLog::Info("Hopscotch", "memory: " + (MaxTries - NumberOfFails) + " of " + MaxTries + " tries left on the chalkboard; the desk has no countdown, only the tries");
++		ItoFails = NumberOfFails;
++	}
++
++	void ItoPostMemory()
++	{
++		if (!bItoStarted || bMemoryChallengeCompleted || ItoCoop::HumanOf(this, "HomeworkMemory") == nullptr)
++			return;
++		FString Step = "pairs";
++		FString Objective = "Memory: waiting for the human to turn a card.";
++		if (!ItoPhase.IsEmpty())
++		{
++			Step = "shuffle";
++			Objective = "Memory: " + ItoPhase + ".";
++		}
++		else if (ItoPartner != nullptr && !bItoReached)
++			Objective = "Memory: the companion walks to the matching " + ItoHopscotch::FruitName(int(ItoPartner.MemoryFruit)) + ".";
++		else if (ItoPartner != nullptr)
++			Objective = "Memory: the companion turns the matching " + ItoHopscotch::FruitName(int(ItoPartner.MemoryFruit)) + ".";
++		ItoHopscotch::PostTask("Memory desk", Step, "turns one card", "walks to the card that matches it and turns it", Objective,
++			"the two turned cards show the same fruit", "every pair found (" + MemoryCardArray.Num() + " card(s) left)");
+ 	}
+ 
+ 	void SetRandomAnimalsOnCards()

@@ -1,0 +1,42 @@
+--- a/Cake/LevelSpecific/Garden/Greenhouse/BossDestroyableBeamPlant.as
++++ b/Cake/LevelSpecific/Garden/Greenhouse/BossDestroyableBeamPlant.as
+@@ -5,6 +5,8 @@
+ import Cake.LevelSpecific.Garden.Greenhouse.Joy;
+ import Cake.LevelSpecific.Garden.Greenhouse.Audio.GardenBossPurpleSapAudioComponent;
+ import Cake.LevelSpecific.Garden.Sickle.Enemy.SickleCuttableComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoGardenPlant;
+ 
+ event void FOnPlantDestroyed();
+ event void FOnEnterAnimFinished();
+@@ -134,6 +136,7 @@
+ 	UFUNCTION()
+ 	void OnCutWithSickle(int DamageAmount)
+ 	{
++		ItoSickleCountsAsDash();
+ 		if(Game::GetMay().HasControl())
+ 		{
+ 			if(VOReactivateTimerForSickleHit <= 0)
+@@ -142,6 +145,22 @@
+ 			}
+ 		}
+ 	}
++	float ItoLastSickleDash = -10.f;
++
++	// Only Cody's tomato dash breaks the bark; with a companion Cody, one sickle hit per second by the human May counts as one dash.
++	private void ItoSickleCountsAsDash()
++	{
++		if (ItoGardenPlant::IsTransformed(Game::GetCody()))
++			return;
++		if (ItoCoop::CompanionFor(this, Game::GetMay(), "GardenTomatoTarget", "a sickle hit by the human May counts as one tomato dash", false) == nullptr)
++			return;
++		const float Now = Time::GetGameTimeSeconds();
++		if (Now - ItoLastSickleDash < 1.f)
++			return;
++		ItoLastSickleDash = Now;
++		OnHitByTomatoDash();
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void PlayVOLineMayHitPlant()
+ 	{

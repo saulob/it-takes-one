@@ -1,0 +1,29 @@
+--- a/Cake/LevelSpecific/Tree/Boat/TreeBoat.as
++++ b/Cake/LevelSpecific/Tree/Boat/TreeBoat.as
+@@ -3,6 +3,7 @@
+ import Cake.LevelSpecific.Tree.Boat.TreeBoatForceVolume;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Cake.LevelSpecific.Tree.Boat.TreeBoatHealthWidget;
++import ItTakesOne.ItoVehicleHealth;
+ 
+ event void FOnTreeBoatImpact(ATreeBoat ImpactingBoat, AActor OtherActor);
+ event void FOnTreeBoatDestroyed(ATreeBoat DestroyedBoat);
+@@ -443,6 +444,8 @@
+ 	UFUNCTION(BlueprintEvent, BlueprintCallable)
+ 	void DestroyTreeBoat()
+ 	{
++		if (TreeBoatHealth > 0.f && ItoVehicleHealth::PreventsCrash(this, "boat", "crash destroy"))
++			return;
+ 		Niagara::SpawnSystemAtLocation(DeathEffect, RotationPivot.WorldLocation, RotationPivot.WorldRotation);
+ 		OnTreeBoatDestroyed.Broadcast(this);
+ 	}
+@@ -815,7 +818,8 @@
+ 			float Damage = ImpactStrength - 1.f;
+ 
+ 			if (!bIndestructible && Game::GetMay().GetGodMode() != EGodMode::God)
+-				TreeBoatHealth -= Damage;
++				if (!ItoVehicleHealth::Absorbs(this, "boat", Damage, TreeBoatHealth))
++					TreeBoatHealth -= Damage;
+ 
+ 			/* DAMAGE MESH */
+ 			UpdateDamageMesh();

@@ -1,0 +1,125 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleTunnelDoubleGroundpound.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/MoleTunnelDoubleGroundpound.as
+@@ -2,6 +2,12 @@
+ import Vino.Movement.Components.FloorJumpCallbackComponent;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Peanuts.Triggers.PlayerTrigger;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoCompanionMove;
++import Vino.Movement.Components.MovementComponent;
+ 
+ event void FOnGroundPoundSuccessful();
+ 
+@@ -70,6 +76,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{	
++		ItoStepPartner();
+ 		if(!BothPlayersHasGroundPounded)
+ 		{
+ 			MayTimer -= DeltaTime;
+@@ -115,6 +122,7 @@
+ 	UFUNCTION()
+ 	void WasGroundPounded(AHazePlayerCharacter Player)
+ 	{
++		ItoNotePound(Player);
+ 		if (Player.IsMay() && !BothPlayersHasGroundPounded)
+ 		{
+ 			MayTimer = 2.f;
+@@ -136,6 +144,93 @@
+ 		System::SetTimer(this, n"BendUpwards", 0.1f, false);
+ 	}
+ 
++	const float ItoFloorReach = 450.f;
++	const float ItoStationSide = 150.f;
++	const float ItoAnswerLimit = 1.6f;
++	const FString ItoMoveOwner = "DoubleGroundPound";
++	private bool bItoMirroring = false;
++	private bool bItoAnswering = false;
++	private bool bItoStarted = false;
++	private float ItoPoundedAt = -100.f;
++
++	private void ItoNotePound(AHazePlayerCharacter Player)
++	{
++		if (bItoMirroring || !ItoSolo::IsSessionActive())
++			return;
++		if (ItoSolo::IsCompanion(Player))
++		{
++			bItoAnswering = false;
++			ItoLog::Info("DoubleGroundPound", ItoLog::PlayerName(Player) + " pounded " + ItoLog::Describe(this) + " by itself");
++			return;
++		}
++		if (!ItoSolo::ShouldAdapt(this, "DoubleGroundPound") || bItoAnswering)
++			return;
++		ItoAssist::ReportMechanism(this, "DoubleGroundPound", "DoubleGroundPound", "needs both players to ground pound within 2 s; the companion pounds beside the human");
++		bItoAnswering = true;
++		bItoStarted = false;
++		ItoPoundedAt = Time::GetGameTimeSeconds();
++	}
++
++	private FVector ItoStation(AHazePlayerCharacter Human) const
++	{
++		const FVector Offset = Human.ActorLocation - ActorLocation;
++		const float Side = Offset.DotProduct(ActorForwardVector) > 0.f ? -ItoStationSide : ItoStationSide;
++		return ActorLocation + ActorForwardVector * Side;
++	}
++
++	// The companion waits on the free half of the floor and answers the human's pound with its own, inside the original two seconds.
++	private void ItoStepPartner()
++	{
++		if (DoubleGroundPoundAmount > 0)
++		{
++			if (bItoAnswering || ItoCoopTask::IsActive(this))
++			{
++				bItoAnswering = false;
++				ItoCompanionMove::Release(ItoMoveOwner, "both pounds landed");
++				ItoCoopTask::Confirm(this, "both players ground pounded " + Name.ToString());
++			}
++			return;
++		}
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !ItoSolo::IsSessionActive() || !ItoSolo::ShouldAdapt(this, "DoubleGroundPound"))
++			return;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		if (Companion == nullptr || Human.IsPlayerDead())
++		{
++			bItoAnswering = false;
++			return;
++		}
++		if (!bItoAnswering && Human.ActorLocation.Distance(ActorLocation) > ItoFloorReach)
++			return;
++		const FVector Station = ItoStation(Human);
++		const bool bReady = ItoCoopTask::Post(this, "DoubleGroundPound", "ground pound " + Name.ToString(), "Ground Pound: beside you", "the human's ground pound", Station, 100.f, true, 20);
++		if (!bItoAnswering)
++			return;
++		if (Time::GetGameTimeSeconds() - ItoPoundedAt >= ItoAnswerLimit)
++		{
++			bItoAnswering = false;
++			ItoCompanionMove::Release(ItoMoveOwner, "its ground pound did not land in time");
++			ItoMirrorPound(Companion);
++			return;
++		}
++		if (!bItoStarted && !(bReady && ItoCoopTask::CanAct(this)))
++			return;
++		ItoCompanionMove::MoveToward(ItoMoveOwner, "ground pound beside the human", Station, false, 60.f);
++		if (bItoStarted)
++			return;
++		bItoStarted = true;
++		ItoCompanionMove::Pound(ItoMoveOwner, "with the human on " + Name.ToString());
++	}
++
++	// Recovery only: the human's pound counts for a companion whose own did not land, so the original window and counter still decide.
++	private void ItoMirrorPound(AHazePlayerCharacter Companion)
++	{
++		ItoLog::Info("DoubleGroundPound", ItoLog::Describe(this) + ": the pound of " + ItoLog::PlayerName(Companion) + " did not land in " + ItoAnswerLimit + " s; the human's counts for both");
++		bItoMirroring = true;
++		WasGroundPounded(Companion);
++		bItoMirroring = false;
++	}
++
+ 	UFUNCTION()
+ 	void BendUpwards()
+ 	{

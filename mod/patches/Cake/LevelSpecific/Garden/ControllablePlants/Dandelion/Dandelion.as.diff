@@ -1,0 +1,92 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/Dandelion.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/Dandelion.as
+@@ -8,6 +8,8 @@
+ import Cake.LevelSpecific.Garden.ControllablePlants.Dandelion.DandelionSettings;
+ 
+ import USubmersibleSoilComponent GetActivatingSoilComponentFromPlayer(AHazePlayerCharacter) from "Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent";
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ settings DandelionSettingsDefault for UDandelionSettings 
+ {
+@@ -150,6 +152,7 @@
+ 		bKilledBySomething = false;
+ 		bDandelionActive = true;
+ 		WantedDirection = FVector::ZeroVector;
++		ItoBoosts = 0;
+ 		HorizontalVelocity = FVector::ZeroVector;
+ 		
+ 		MovementComponent.StopMovement();
+@@ -200,6 +203,10 @@
+ 
+ 	void OnDeactivatePlant()
+ 	{
++		const FVector Here = GetActorLocation();
++		if (ItoSolo::IsCompanion(OwnerPlayer) && ItoCoopTask::CanAct(ActivatingSoil)
++			&& Here.Distance(ItoLanding()) < 850.f)
++			ItoCoopTask::Confirm(ActivatingSoil, "dandelion landed at the far checkpoint");
+ 		TriggerCameraTransitionToPlayer();
+ 		SetActorHiddenInGame(true);
+ 		OnUnpossessPlant(ActorLocation, HorizontalVelocity.GetSafeNormal().Rotation(), EControllablePlantExitBehavior::PlantLocation);
+@@ -210,11 +217,61 @@
+ 	void UpdateInput(const FVector& InWantedDirection, bool bInExitDandelion)
+ 	{
+ 		WantedDirection = InWantedDirection;
++		if (ItoSolo::IsCompanion(OwnerPlayer) && ItoCoopTask::CanAct(ActivatingSoil))
++			WantedDirection = ItoFlightInput();
+ 	}
+ 
+ 	void LaunchDandelion(float InLaunchHeight, float InLaunchTime)
+ 	{
++		if (ItoSolo::IsCompanion(OwnerPlayer) && InLaunchHeight > 0.f)
++			++ItoBoosts;
+ 		PendingLaunchHeight = InLaunchHeight;
+ 		PendingLaunchTime = InLaunchTime;
+ 	}
++
++	int ItoBoosts = 0;
++
++	// Two launch pads lead over the gap of the shrubbery; the patch is one single flight.
++	bool ItoPadsAhead() const
++	{
++		return ActivatingSoil.ActorLocation.X < 10000.f;
++	}
++
++	FVector ItoLanding() const
++	{
++		return ActivatingSoil.ActorLocation + (ItoPadsAhead() ? FVector(9800.f, -1544.f, -27.f) : FVector(-3895.f, 4912.f, 1741.f));
++	}
++
++	FVector ItoFlightInput()
++	{
++		const FVector Here = GetActorLocation();
++		FVector Goal = ItoLanding();
++		if (ItoPadsAhead())
++		{
++			if (ItoBoosts < 2)
++				Goal = ActivatingSoil.ActorLocation + FVector(2915.f, -660.f, 905.f);
++			else if (ItoBoosts == 2)
++				Goal = ActivatingSoil.ActorLocation + FVector(5525.f, -1175.f, 905.f);
++		}
++		else if (Here.Z < ActivatingSoil.ActorLocation.Z + 1500.f && VerticalDelta > 0.f)
++			return FVector::ZeroVector;
++		FVector Offset = Goal - ActorLocation;
++		Offset.Z = 0.f;
++		if (Offset.Size() < 220.f && Goal.Equals(ItoLanding(), 1.f) && Here.Z > Goal.Z)
++		{
++			FHitResult Floor;
++			TArray<AActor> Ignore;
++			Ignore.Add(this);
++			Ignore.Add(OwnerPlayer);
++			if (System::LineTraceSingle(ActorLocation, Goal - FVector::UpVector * 250.f, ETraceTypeQuery::Visibility, false, Ignore, EDrawDebugTrace::None, Floor, true)
++				&& Floor.ImpactNormal.Z > 0.7f && FMath::Abs(Floor.ImpactPoint.Z - Goal.Z) < 220.f)
++			{
++				ItoCoopTask::Confirm(ActivatingSoil, "dandelion reached the far landing above walkable ground");
++				ExitPlant();
++				return FVector::ZeroVector;
++			}
++		}
++		const FVector Steering = Offset - HorizontalVelocity * 0.2f;
++		return Steering.GetSafeNormal2D();
++	}
+ }

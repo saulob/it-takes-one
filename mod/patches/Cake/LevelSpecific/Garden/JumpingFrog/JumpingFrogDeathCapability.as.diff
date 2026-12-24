@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDeathCapability.as
++++ b/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDeathCapability.as
+@@ -3,6 +3,7 @@
+ import Vino.PlayerHealth.PlayerHealthComponent;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Peanuts.Foghorn.FoghornStatics;
++import ItTakesOne.ItoSolo;
+ 
+ enum EJumpingFrogDeathType
+ {
+@@ -55,6 +56,9 @@
+ 	EHazeNetworkActivation ShouldActivate() const
+ 	{
+ 		if(!HasControl())
++			return EHazeNetworkActivation::DontActivate;
++
++		if (OwningFrog.MountedPlayer != nullptr && ItoSolo::IsCompanion(OwningFrog.MountedPlayer))
+ 			return EHazeNetworkActivation::DontActivate;
+ 
+ 		if(IsActioning(n"ForceDeath"))

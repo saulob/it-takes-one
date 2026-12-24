@@ -1,0 +1,71 @@
+--- a/Cake/LevelSpecific/Hopscotch/PumpPaddle.as
++++ b/Cake/LevelSpecific/Hopscotch/PumpPaddle.as
+@@ -1,5 +1,10 @@
+ import Vino.Movement.Components.GroundPound.GroundpoundedCallbackComponent;
+ import Cake.LevelSpecific.Hopscotch.WhoopeeCushion;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoHopscotch;
++import ItTakesOne.ItoLog;
++import Vino.Movement.Components.MovementComponent;
+ import Peanuts.Spline.SplineComponent;
+ import Vino.Bounce.BounceComponent;
+ 
+@@ -74,6 +79,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoPumpForHuman(DeltaTime);
+ 		FVector PumpLoc;
+ 		PumpLoc = PumpBoneStartLoc + (CollisionMesh.WorldLocation - CollisionMeshStartLoc);
+ 		Pump.SetBoneLocationByName(n"Pump", PumpLoc, EBoneSpaces::WorldSpace);
+@@ -144,4 +150,47 @@
+ 
+     	WhopeeCushionToTrigger.DeflateCushion();
+ 	}
+-}
+\ No newline at end of file
++
++	float ItoStanding = 0.f;
++
++	// One player pounds the paddle while the other stands on its cushion. In solo the companion's pound goes through the paddle's
++	// own ButtonGroundPounded once the human has stood on the cushion, so the original inflate delay and launch follow.
++	void ItoPumpForHuman(float DeltaTime)
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (WhopeeCushionToTrigger == nullptr || Human == nullptr || bGroundPounded || !ItoSolo::IsSessionActive())
++		{
++			ItoStanding = 0.f;
++			return;
++		}
++		const float Distance = WhopeeCushionToTrigger.ActorLocation.Distance(Human.ActorLocation);
++		if (Distance > ItoHopscotch::PumpApproach)
++		{
++			ItoStanding = 0.f;
++			return;
++		}
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(Human);
++		const bool bOnCushion = WhopeeCushionToTrigger.BoxCollision.IsOverlappingActor(Human) && Movement != nullptr && Movement.IsGrounded();
++		if (!bOnCushion)
++		{
++			ItoStanding = 0.f;
++			if (ItoCoop::HumanOf(this, "PumpPaddle") != nullptr)
++				ItoHopscotch::PostTask("Air pump", "waiting", "stands on the cushion", "pounds the pump", "Air Pump: waiting for the human to stand on the launcher.",
++					"the human on " + WhopeeCushionToTrigger.Name.ToString(), "the cushion launches the human");
++			return;
++		}
++		ItoStanding += DeltaTime;
++		if (ItoStanding < ItoHopscotch::PumpSettle)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Human, "PumpPaddle", "the companion pounds the pump under the human");
++		if (Companion == nullptr)
++			return;
++		ItoLog::Info("Hopscotch", "air pump " + Name.ToString() + ": human " + ItoLog::PlayerName(Human) + " on " + WhopeeCushionToTrigger.Name.ToString()
++			+ "; companion " + ItoLog::PlayerName(Companion) + " pounds the pump through ButtonGroundPounded");
++		// CushionOverlapCheck launches the first player it finds on the cushion, so the companion stands on its pump instead.
++		if (WhopeeCushionToTrigger.BoxCollision.IsOverlappingActor(Companion))
++			Companion.SmoothSetLocationAndRotation(ActorLocation + FVector(0.f, 0.f, 100.f), Companion.ActorRotation);
++		ButtonGroundPounded(Companion);
++		ItoHopscotch::EndTask("Air pump", "pump pounded for the human; the cushion inflates after its own delay");
++	}
++}

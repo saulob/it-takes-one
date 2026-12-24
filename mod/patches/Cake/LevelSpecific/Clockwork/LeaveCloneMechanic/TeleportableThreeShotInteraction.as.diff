@@ -1,0 +1,150 @@
+--- a/Cake/LevelSpecific/Clockwork/LeaveCloneMechanic/TeleportableThreeShotInteraction.as
++++ b/Cake/LevelSpecific/Clockwork/LeaveCloneMechanic/TeleportableThreeShotInteraction.as
+@@ -1,13 +1,30 @@
+ import Vino.Interactions.ThreeShotInteraction;
+ import Cake.LevelSpecific.Clockwork.LeaveCloneMechanic.PlayerTimeSequenceComponent;
++import Vino.Buttons.OneShotButton;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoMechanisms;
++import ItTakesOne.ItoCoopTask;
++import Vino.Animations.ThreeShotAnimation;
+ 
+ /* A three shot interaction that may can teleport out of with her clockwork ability. */
+ class ATeleportableThreeShotInteraction : AThreeShotInteraction
+ {
++	const FString ItoDoorButton = "BP_ClockworkOneShotButton_2";
++	const FString ItoFamily = "ClockworkThreeShotLever";
++	const float ItoPartnerReach = 4000.f;
++	bool bItoBound = false;
++	ATeleportableThreeShotInteraction ItoPartner;
++	float ItoPullTried = -100.f;
++	bool bItoDoorOpened = false;
++	AOneShotButton ItoButton;
++
+     UFUNCTION(NotBlueprintCallable, BlueprintOverride)
+     void OnTriggerComponentActivated(UHazeTriggerComponent Trigger, AHazePlayerCharacter Player)
+     {
+ 		Super::OnTriggerComponentActivated(Trigger, Player);
++		ItoWatchPull(Player);
+ 		if (Player.IsMay())
+ 		{
+ 			Player.AddCapability(n"TeleportableThreeShotCancelCapability");
+@@ -20,6 +37,116 @@
+ 		if (ActivePlayer != nullptr)
+ 			ActivePlayer.SetCapabilityActionState(n"ThreeShotTeleportable", EHazeActionState::Inactive);
+ 		Super::AnimationEndBlendingOut();
++	}
++
++	private void ItoWatchPull(AHazePlayerCharacter Player)
++	{
++		if (bItoBound || !ItoSolo::IsSessionActive() || !ItoCoop::Simplifies(this, ItoFamily))
++			return;
++		OnEndBlendingOut.AddUFunction(this, n"ItoOnLetGo");
++		OnMHTick.AddUFunction(this, n"ItoOnHolds");
++		bItoBound = true;
++	}
++
++	// May's press beyond the door disables the button as Used; a reusable button re-enables later, so the first press is kept.
++	bool ItoDoorOpened()
++	{
++		if (bItoDoorOpened)
++			return true;
++		if (!System::IsValid(ItoButton))
++			ItoButton = Cast<AOneShotButton>(ItoMechanisms::LevelActor(this, ItoDoorButton));
++		if (ItoButton == nullptr || !ItoButton.IsInteractionDisabledForReason(n"Used"))
++			return false;
++		bItoDoorOpened = true;
++		ItoLog::Info("Lever", ItoDoorButton + " pressed: the timing door of " + ItoLog::Describe(this) + " opens for good");
++		return true;
++	}
++
++	UFUNCTION()
++	void ItoOnLetGo(AHazePlayerCharacter Player, AThreeShotInteraction Interaction)
++	{
++		if (!ItoSolo::IsHuman(Player))
++			return;
++		ItoReleaseCompanionPull();
++	}
++
++	// While the human holds this lever, the companion walks to the other one and pulls it through its own trigger. The door
++	// stays May's: she teleports through to her clone and presses the button beyond, as in co-op.
++	UFUNCTION()
++	void ItoOnHolds(AHazePlayerCharacter Player, AThreeShotInteraction Interaction)
++	{
++		if (ItoSolo::IsCompanion(Player))
++		{
++			ItoLetGoOnceOpen(Player);
++			return;
++		}
++		if (!ItoSolo::IsHuman(Player) || !ItoCoop::Simplifies(this, ItoFamily) || ItoDoorOpened())
++			return;
++		ATeleportableThreeShotInteraction Partner = ItoFindPartner();
++		AHazePlayerCharacter Companion = Player.OtherPlayer;
++		if (Partner == nullptr || Companion == nullptr)
++			return;
++		const FString Goal = "pulls " + Partner.Name.ToString() + " with the human";
++		if (Partner.ActivePlayer == Companion)
++		{
++			ItoCoopTask::Post(Partner, ItoFamily, "holds " + Name.ToString(), Goal, "the human to let go", Partner.TriggerComponent.WorldLocation, 150.f, false, 30);
++			ItoCoopTask::Observe(Partner, "both levers pulled; the timing door opens");
++			return;
++		}
++		if (Partner.ActivePlayer != nullptr)
++			return;
++		const bool bAtStation = ItoCoopTask::Post(Partner, ItoFamily, "holds " + Name.ToString(), Goal, "the companion at " + Partner.Name.ToString(),
++			Partner.TriggerComponent.WorldLocation, 150.f, true, 30);
++		const float Now = Time::GetGameTimeSeconds();
++		if (!bAtStation || Now - ItoPullTried < 1.f || !ItoCoop::CanDoPart(Companion, Partner, ItoFamily))
++			return;
++		ItoPullTried = Now;
++		Partner.TriggerComponent.StartActivating(Companion);
++		ItoLog::Info("Lever", "companion " + ItoLog::PlayerName(Companion) + " pulls " + ItoLog::Describe(Partner) + " beside the human's " + Name.ToString());
++	}
++
++	ATeleportableThreeShotInteraction ItoFindPartner()
++	{
++		if (System::IsValid(ItoPartner))
++			return ItoPartner;
++		ItoPartner = nullptr;
++		TArray<AActor> Levers;
++		Gameplay::GetAllActorsOfClass(ATeleportableThreeShotInteraction::StaticClass(), Levers);
++		float Best = ItoPartnerReach;
++		for (AActor Actor : Levers)
++		{
++			ATeleportableThreeShotInteraction Lever = Cast<ATeleportableThreeShotInteraction>(Actor);
++			if (Lever == nullptr || Lever == this || Lever.GetLevel() != GetLevel())
++				continue;
++			const float Distance = Lever.ActorLocation.Distance(ActorLocation);
++			if (Distance < Best)
++			{
++				Best = Distance;
++				ItoPartner = Lever;
++			}
++		}
++		return ItoPartner;
++	}
++
++	// The companion lets go through the original end of its three-shot, as the door's own release check expects.
++	void ItoReleaseCompanionPull()
++	{
++		ATeleportableThreeShotInteraction Partner = ItoFindPartner();
++		if (Partner == nullptr || Partner.ActivePlayer == nullptr || !ItoSolo::IsCompanion(Partner.ActivePlayer))
++			return;
++		AHazePlayerCharacter Companion = Partner.ActivePlayer;
++		ItoCoopTask::Confirm(Partner, "both levers were pulled until the human let go");
++		EndThreeShotAnimation(Partner.CurrentAnimation);
++		ItoLog::Info("Lever", "companion " + ItoLog::PlayerName(Companion) + " lets go of " + ItoLog::Describe(Partner) + " with the human");
++	}
++
++	// A companion kept on a lever through a switch lets go once May's button has opened the door for good.
++	void ItoLetGoOnceOpen(AHazePlayerCharacter Companion)
++	{
++		if (CurrentAnimation == nullptr || !ItoDoorOpened())
++			return;
++		ItoLog::Info("Lever", "the timing door is open for good; companion " + ItoLog::PlayerName(Companion) + " lets go of " + ItoLog::Describe(this));
++		EndThreeShotAnimation(CurrentAnimation);
+ 	}
+ };
+ 

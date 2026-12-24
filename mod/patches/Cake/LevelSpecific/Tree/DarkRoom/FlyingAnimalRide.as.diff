@@ -1,0 +1,77 @@
+--- a/Cake/LevelSpecific/Tree/DarkRoom/FlyingAnimalRide.as
++++ b/Cake/LevelSpecific/Tree/DarkRoom/FlyingAnimalRide.as
+@@ -11,6 +11,8 @@
+ import Vino.Camera.Capabilities.CameraTags;
+ import Peanuts.Audio.AudioStatics;
+ import Peanuts.Network.RelativeBoneCrumbLocationCalculator;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ 
+ struct FCatFishRotations
+@@ -226,6 +228,8 @@
+ 
+ 	TArray<AHazePlayerCharacter> RidingPlayers;
+ 	TArray<AHazePlayerCharacter> FallenPlayers;
++	AHazePlayerCharacter ItoRider;
++	float ItoBoardAt = -100.f;
+ 
+ 	UPROPERTY(DefaultComponent)
+ 	UHazeDisableComponent DisableComp;
+@@ -400,6 +404,8 @@
+ 		// DEBUG to see where checkpoint is located at all times:
+ 		// System::DrawDebugCapsule(CheckPointPosition, 200.f, 100.f, CheckPointRotation);
+ 
++		ItoKeepCompanionAboard();
++
+ 		// Check if players have fallen off and should die
+ 		FVector CenterLocation = CurrentSpline.GetLocationAtDistanceAlongSpline(CurrentDistanceAlongSpline + Offsets.Spine1, ESplineCoordinateSpace::World);
+ 		for (int i = RidingPlayers.Num() - 1; i >= 0; i--)
+@@ -467,6 +473,47 @@
+ 		RidingPlayers.Add(Player);
+ 		FHazeFocusTarget PlayerFocus;
+ 		PlayerFocus.Actor = Player; 
++	}
++
++	// Solo: the ride starts only with both players on the fish and kills a rider left behind, so the companion is put where
++	// the human stands; its own overlap with BoxCollision sets its flag and the original start path runs.
++	void ItoKeepCompanionAboard()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "CatfishRide");
++		const bool bHumanOn = Human != nullptr && (Human.IsCody() ? bCodyIsOnTheAnimal : bMayIsOnTheAnimal);
++		const bool bRideActive = Human != nullptr && bTransitioningToPath && (RidingPlayers.Num() > 0 || FallenPlayers.Num() > 0);
++		const bool bBoarding = !bTransitioningToPath && bHumanOn;
++		AHazePlayerCharacter Companion = bRideActive || bBoarding ? ItoCoop::CompanionPartFor(this, Human, "CatfishRide", "the companion rides the fish with the human") : nullptr;
++		if (Companion == nullptr)
++		{
++			if (ItoRider != nullptr && !bRideActive && !bBoarding)
++			{
++				ItoCoop::LeaveSeat(ItoRider);
++				ItoRider = nullptr;
++			}
++			return;
++		}
++		if (ItoRider != Companion)
++		{
++			ItoCoop::EnterSeat(Companion, this, "catfish rider");
++			ItoRider = Companion;
++		}
++		const bool bCompanionOn = Companion.IsCody() ? bCodyIsOnTheAnimal : bMayIsOnTheAnimal;
++		const bool bAboard = bRideActive ? RidingPlayers.Contains(Companion) && Companion.ActorLocation.IsNear(Human.ActorLocation, FallenBehindDistance * 0.5f) : bCompanionOn;
++		const bool bHumanStands = bRideActive ? RidingPlayers.Contains(Human) : bHumanOn;
++		if (bAboard || !bHumanStands || !UHazeMovementComponent::Get(Human).IsGrounded() || Time::GetGameTimeSeconds() - ItoBoardAt < 2.f)
++			return;
++		ItoBoardAt = Time::GetGameTimeSeconds();
++		FVector Toward = SkelMesh.GetSocketLocation(n"Spine1") - Human.ActorLocation;
++		Toward.Z = 0.f;
++		const FVector Spot = Human.ActorLocation + Toward.GetSafeNormal() * FMath::Min(150.f, Toward.Size()) + FVector(0.f, 0.f, 100.f);
++		const FVector From = Companion.ActorLocation;
++		Companion.TeleportActor(Spot, Human.ActorRotation);
++		UHazeMovementComponent::Get(Companion).StopMovement();
++		Companion.CleanupCurrentMovementTrail();
++		ItoLog::MarkTeleport(Companion);
++		ItoLog::Info("CatfishRide", ItoLog::PlayerName(Companion) + " put on " + ItoLog::Describe(this) + " beside the human from " + ItoLog::Location(From)
++			+ (bRideActive ? " (fell off during the ride)" : " (the ride waits for both players)"));
+ 	}
+ 
+ 	bool IsLeftBehind(AHazePlayerCharacter Player, const FVector& CenterLocation)

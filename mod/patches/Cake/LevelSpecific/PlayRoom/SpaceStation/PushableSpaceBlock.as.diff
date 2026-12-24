@@ -1,0 +1,59 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/PushableSpaceBlock.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/PushableSpaceBlock.as
+@@ -4,6 +4,7 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeaturePlasmaCube;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class APushableSpaceBlock : AHazeActor
+@@ -89,6 +90,11 @@
+ 	bool bBlockingHitActive = false;
+ 	bool bAtBottom = false;
+ 
++	bool bItoPushing = false;
++	bool bItoRestKnown = false;
++	float ItoRestHeight = 0.f;
++	const float ItoClearOfCube = 300.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
+@@ -177,6 +183,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoPushForCody();
+ 		if (Game::GetMay().HasControl())
+ 		{
+ 			float SizeMultiplier = 0.f;
+@@ -247,6 +254,28 @@
+ 		}
+ 	}
+ 
++	// Solo: May pushes the cube up the wall while the human Cody rides it and back to where it rests once he is off and clear of it;
++	// Cody's weight keeps acting through the original size multiplier.
++	void ItoPushForCody()
++	{
++		if (!bItoRestKnown)
++		{
++			bItoRestKnown = true;
++			ItoRestHeight = CubeMesh.WorldLocation.Z;
++		}
++		AHazePlayerCharacter Cody = Game::GetCody();
++		FVector Input = FVector::ZeroVector;
++		const bool bHuman = ItoCoop::HumanCountsForBoth(this, Cody, "PushableSpaceBlock");
++		if (bHuman && bCodyOnBlock)
++			Input = FVector::UpVector;
++		else if (bHuman && CubeMesh.WorldLocation.Z > ItoRestHeight + 10.f && Math::ConstrainVectorToPlane(Cody.ActorLocation - CubeMesh.WorldLocation, FVector::UpVector).Size() > ItoClearOfCube)
++			Input = -FVector::UpVector;
++		if (Input.IsZero() && !bItoPushing)
++			return;
++		bItoPushing = !Input.IsZero();
++		UpdatePushDirection(Input);
++	}
++
+ 	UFUNCTION()
+ 	void UpdateVelocityDeltaRTPC(float DeltaTime)
+ 	{

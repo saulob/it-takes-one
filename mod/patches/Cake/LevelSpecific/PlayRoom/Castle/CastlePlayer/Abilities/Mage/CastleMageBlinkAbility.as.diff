@@ -1,0 +1,17 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageBlinkAbility.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageBlinkAbility.as
+@@ -1,4 +1,5 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.Abilities.CastleAbilityCapability;
++import ItTakesOne.ItoCastleCheats;
+ 
+ class UCastleMageBlinkAbility : UCastleAbilityCapability
+ {    
+@@ -194,6 +195,8 @@
+     {
+         if (CooldownCurrent > 0)
+             CooldownCurrent -= DeltaTime;
++		if (CooldownCurrent > 0.f && ItoCastleCheats::NoCooldown(OwningPlayer, "Blink"))
++			CooldownCurrent = 0.f;
+     }
+ 
+ 	UFUNCTION(BlueprintOverride)

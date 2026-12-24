@@ -1,0 +1,50 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LaunchingCassettePlayer.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LaunchingCassettePlayer.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.Music.Cymbal.CymbalImpactComponent;
+ import Peanuts.Aiming.AutoAimTarget;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ event void FLaunchedPlayers();
+ 
+@@ -191,7 +193,7 @@
+ 			bRightHatchFullyClosed = false;
+ 		}
+ 
+-		if (bCodyStandOnHatch01 || bMayStandOnHatch01)
++		if (bCodyStandOnHatch01 || bMayStandOnHatch01 || ItoHumanHoldsOtherHatch(true))
+ 		{
+ 			LeftHatchLerpValue += DeltaTime * 2.f;
+ 			LeftHatchLerpValue = FMath::Min(LeftHatchLerpValue, 1.f);
+@@ -215,7 +217,7 @@
+ 			}
+ 		}
+ 
+-		if (bCodyStandOnHatch02 || bMayStandOnHatch02)
++		if (bCodyStandOnHatch02 || bMayStandOnHatch02 || ItoHumanHoldsOtherHatch(false))
+ 		{
+ 			RightHatchLerpValue += DeltaTime * 2.f;
+ 			RightHatchLerpValue = FMath::Min(RightHatchLerpValue, 1.f);
+@@ -276,6 +278,20 @@
+ 		}
+ 	}
+ 
++	// Solo: the human standing on one hatch also holds the other one down, as the companion would.
++	bool ItoHumanHoldsOtherHatch(bool bFirstHatch)
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (!ItoSolo::IsHuman(Human))
++			return false;
++		bool bHumanOnOther = false;
++		if (Human == Game::GetCody())
++			bHumanOnOther = bFirstHatch ? bCodyStandOnHatch02 : bCodyStandOnHatch01;
++		else
++			bHumanOnOther = bFirstHatch ? bMayStandOnHatch02 : bMayStandOnHatch01;
++		return bHumanOnOther && ItoCoop::HumanCountsForBoth(this, Human, "CassetteHatches");
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	private void NetSetWidgetVisible(bool bVisible)
+ 	{

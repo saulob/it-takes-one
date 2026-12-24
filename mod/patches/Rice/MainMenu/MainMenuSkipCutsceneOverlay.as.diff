@@ -1,0 +1,30 @@
+--- a/Rice/MainMenu/MainMenuSkipCutsceneOverlay.as
++++ b/Rice/MainMenu/MainMenuSkipCutsceneOverlay.as
+@@ -1,4 +1,5 @@
+ import Vino.Camera.Actors.MenuCameraUser;
++import ItTakesOne.ItoCutsceneSkip;
+ 
+ class UMainMenuSkipCutsceneOverlay : UHazeUserWidget
+ {
+@@ -48,7 +49,10 @@
+ 		{
+ 			EHazePlayer SkipPlayer = GetPlayerForInput(InKeyEvent);
+ 			if (SkipPlayer != EHazePlayer::MAX && CameraUser.ActiveLevelSequenceActor != nullptr)
++			{
+ 				CameraUser.ActiveLevelSequenceActor.NetSetPlayerWantsToSkipSequence(SkipPlayer, true);
++				ItoCutsceneSkip::MirrorForCompanion(CameraUser.ActiveLevelSequenceActor, SkipPlayer, true, true);
++			}
+ 		}
+ 		return FEventReply::Unhandled();
+ 	}
+@@ -60,7 +64,10 @@
+ 		{
+ 			EHazePlayer SkipPlayer = GetPlayerForInput(InKeyEvent);
+ 			if (SkipPlayer != EHazePlayer::MAX && CameraUser.ActiveLevelSequenceActor != nullptr)
++			{
+ 				CameraUser.ActiveLevelSequenceActor.NetSetPlayerWantsToSkipSequence(SkipPlayer, false);
++				ItoCutsceneSkip::MirrorForCompanion(CameraUser.ActiveLevelSequenceActor, SkipPlayer, false, true);
++			}
+ 		}
+ 		return FEventReply::Unhandled();
+ 	}

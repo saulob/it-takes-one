@@ -1,0 +1,58 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePortal.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePortal.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.SpacePortal.SpacePortalExitCapability;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.SpacePortal.SpacePortalExitPoint;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnSpacePortalEntered(AHazePlayerCharacter Player);
+ event void FOnSpacePortalExit(AHazePlayerCharacter Player);
+@@ -95,6 +97,7 @@
+ 	TArray<UStaticMeshComponent> Stars;
+ 	TArray<UNiagaraComponent> StarEffects;
+ 	int StarsActivated = 0;
++	float ItoCompanionEnterTime = -1000.f;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void ConstructionScript()
+@@ -142,11 +145,38 @@
+ 	void EnterPortal(UPrimitiveComponent OverlappedComponent, AActor OtherActor, UPrimitiveComponent OtherComponent, int OtherBodyIndex, bool bFromSweep, FHitResult& Hit)
+ 	{
+ 		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(OtherActor);
++		if (ItoCompanionAlreadyEntered(Player))
++			return;
+ 
+ 		if (Player != nullptr && Player.HasControl() && !Player.IsAnyCapabilityActive(USpacePortalExitCapability::StaticClass()))
+ 		{
+ 			NetEnterPortal(Player);
+-		}
++			ItoBringCompanion(Player);
++		}
++	}
++
++	// Station levels are shown per player as each enters: the companion goes through with the human, so it is never
++	// left in, or recalled into, a station hidden for it.
++	void ItoBringCompanion(AHazePlayerCharacter Player)
++	{
++		if (Time::GameTimeSeconds - ItoCompanionEnterTime < 5.f)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "SpacePortal", "the companion goes through the portal with the human");
++		if (Companion == nullptr || Companion.IsAnyCapabilityActive(USpacePortalExitCapability::StaticClass()))
++			return;
++		ItoCompanionEnterTime = Time::GameTimeSeconds;
++		NetEnterPortal(Companion);
++	}
++
++	// One entry per crossing: a companion already sent through, or one that walked in first, is not entered twice.
++	bool ItoCompanionAlreadyEntered(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsCompanion(Player))
++			return false;
++		if (Time::GameTimeSeconds - ItoCompanionEnterTime < 5.f)
++			return true;
++		ItoCompanionEnterTime = Time::GameTimeSeconds;
++		return false;
+ 	}
+ 
+ 	UFUNCTION(NetFunction)

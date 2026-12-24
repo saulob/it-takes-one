@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/DandelionLaunchPad.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/Dandelion/DandelionLaunchPad.as
+@@ -2,6 +2,7 @@
+ import Cake.LevelSpecific.Garden.ControllablePlants.Dandelion.Dandelion;
+ import Cake.LevelSpecific.Garden.ControllablePlants.Dandelion.DandelionLaunchComponent;
+ import Cake.LevelSpecific.Garden.LevelActors.WateringPlantActor;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract, HideCategories = "Rendering Debug Actor Input Replication LOD Cooking")
+ class ADandelionLaunchPad : AHazeActor
+@@ -138,6 +139,21 @@
+ 			return 1.0f;
+ 		}
+ 
++		if (ItoHumanCodyLaunches())
++			return 1.0f;
++
+ 		return WateringPlant.WaterHoseComp.CurrentWaterLevel;
+ 	}
++
++	const float ItoPadReach = 4000.f;
++
++	// The pad's flower takes water only while May stands in the level trigger; a human Cody launching counts for her.
++	private bool ItoHumanCodyLaunches() const
++	{
++		if (WateringPlant == nullptr || WateringPlant.WaterHoseComp.PlayerCanValidate(Game::GetMay()))
++			return false;
++		if (Game::GetCody().GetActorLocation().Distance(GetActorLocation()) > ItoPadReach)
++			return false;
++		return ItoCoop::HumanCountsForBoth(WateringPlant, Game::GetCody(), "GardenLaunchPad");
++	}
+ }

@@ -1,0 +1,26 @@
+--- a/Cake/LevelSpecific/Garden/Vine/VineWhipCapability.as
++++ b/Cake/LevelSpecific/Garden/Vine/VineWhipCapability.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.Garden.Vine.VineComponent;
+ import Vino.Camera.Capabilities.CameraTags;
+ import Cake.LevelSpecific.Garden.Sickle.Enemy.SickleEnemy;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenAim;
+ 
+ class UVineWhipCapability : UHazeCapability
+ {
+@@ -32,6 +34,14 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkActivation ShouldActivate() const
+ 	{
++		if (ItoSolo::IsCompanion(Player) && ItoGardenAim::UsesVine(Player))
++		{
++			if (VineComp.VineActiveType == EVineActiveType::Inactive && VineComp.bCanActivateVine && !VineComp.CanAttachToTarget()
++				&& ItoGardenAim::FiresVine(Player, VineComp.GetValidVineImpactComponent()))
++				return EHazeNetworkActivation::ActivateUsingCrumb;
++			return EHazeNetworkActivation::DontActivate;
++		}
++
+ 		if (!WasActionStarted(ActionNames::WeaponFire))
+         	return EHazeNetworkActivation::DontActivate;
+ 

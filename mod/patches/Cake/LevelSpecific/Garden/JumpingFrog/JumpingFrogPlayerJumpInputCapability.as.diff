@@ -1,0 +1,33 @@
+--- a/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerJumpInputCapability.as
++++ b/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerJumpInputCapability.as
+@@ -5,6 +5,8 @@
+ import Vino.Movement.Components.MovementComponent;
+ import Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogTags;
+ import Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogPlayerRideComponent;
++import ItTakesOne.ItoSkate;
++import ItTakesOne.ItoSolo;
+ 
+ class UJumpingFrogPlayerJumpInputCapability : UHazeCapability
+ {
+@@ -28,6 +30,21 @@
+ 	{
+ 		Player = Cast<AHazePlayerCharacter>(Owner);
+ 		RideComponent = UJumpingFrogPlayerRideComponent::Get(Owner);
++	}
++
++	UFUNCTION(BlueprintOverride)
++	void PreTick(float DeltaTime)
++	{
++		if (RideComponent.Frog == nullptr || !RideComponent.Frog.bJumping || !WasActionStarted(ActionNames::MovementJump))
++			return;
++		if (!ItoSolo::IsHuman(Player) || !ItoSkate::JumpsAgain(Player) || IsBlocked() || RideComponent.Frog.bTongueIsActive)
++			return;
++		UHazeFrogMovementComponent ItoMove = RideComponent.Frog.FrogMoveComp;
++		const FVector ItoUp = ItoMove.WorldUp;
++		const FVector ItoVelocity = ItoMove.Velocity;
++		ItoMove.SetVelocity(ItoVelocity.ConstrainToPlane(ItoUp));
++		ItoMove.AddImpulse(ItoUp * RideComponent.Frog.MovementSettings.JumpForce);
++		RideComponent.Frog.VerticalTravelDirection = 1;
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

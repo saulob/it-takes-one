@@ -1,0 +1,49 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastleLevelScripts/CastleFirePlatform.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastleLevelScripts/CastleFirePlatform.as
+@@ -1,4 +1,5 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastleEnemy.CastleFreezableComponent;
++import ItTakesOne.ItoCoop;
+ 
+ event void FOnPlatformFrozen();
+ 
+@@ -62,6 +63,9 @@
+ 	UPROPERTY()
+ 	float StartTimeOverride = 0.f;
+ 
++	const float ItoFreezeReach = 900.f;
++	const float ItoRefreezeAt = 1.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{		
+@@ -87,6 +91,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoFreezeForMay();
++
+ 		if (bFrozen)
+ 		{
+ 			FreezeDurationCurrent -= DeltaTime;
+@@ -100,6 +106,21 @@
+ 		Fireball.AddRelativeRotation(FQuat(FireballRotationRate * DeltaTime));
+ 	}
+ 
++	// Solo: only Cody's ice turns the fireballs into platforms, so for the human May the companion Cody freezes the ones
++	// around her through the original freeze path and refreezes the one she is on before it thaws.
++	void ItoFreezeForMay()
++	{
++		AHazePlayerCharacter Cody = Game::GetCody();
++		if (!Cody.HasControl() || (bFrozen && FreezeDurationCurrent > ItoRefreezeAt) || (!bFrozen && !PlatformMovement.IsPlaying()))
++			return;
++		AHazePlayerCharacter May = Game::GetMay();
++		const FTransform Transform = ActorTransform;
++		if (May.ActorLocation.Dist2D(Transform.TransformPosition(EndLocation)) > ItoFreezeReach)
++			return;
++		if (ItoCoop::CompanionPartFor(this, May, "CastleFirePlatform", "companion Cody freezes the fireball") != nullptr)
++			FreezableComponent.HitFreezableActor(Cody);
++	}
++
+ 	UFUNCTION()
+ 	void OnMovementUpdate(float CurrentValue)
+ 	{

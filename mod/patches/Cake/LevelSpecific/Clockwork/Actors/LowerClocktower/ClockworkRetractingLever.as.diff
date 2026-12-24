@@ -1,0 +1,43 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkRetractingLever.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkRetractingLever.as
+@@ -1,5 +1,7 @@
+ import Vino.Interactions.InteractionComponent;
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCoop;
+ event void FClockworkRetractingLeverSignature(float PullAlpha);
+ event void FClockworkRetractingLeverSignatureNoValue();
+ event void FClockworkRetractingLeverInstigatorEvent(AHazePlayerCharacter Player);
+@@ -58,6 +60,7 @@
+ 	FHazeAnimationDelegate BlendOut;
+ 
+ 	bool bLeverHasBeenPulled = false;
++	const float ItoSoloRetractScale = 1.f / 3.f;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -76,6 +79,7 @@
+ 		if (!PullLeverTimeline.IsPlaying() && bShouldRetract)
+ 		{
+ 			PullAmount -= DeltaTime * 0.3f;
++			PullAmount += ItoSlowedRetraction(DeltaTime);
+ 			ActualPullAmount = FMath::ExpoOut(0.f, 1.f, PullAmount);
+ 
+ 			if (ActualPullAmount <= 0.f)
+@@ -94,6 +98,16 @@
+ 			bLeverHasBeenPulled = false;
+ 			LeverWasPulledEvent.Broadcast();
+ 		}
++	}
++
++	// Solo: May can pass by teleporting to a clone, Cody cannot; for a human Cody the lever retracts at a third of its speed.
++	private float ItoSlowedRetraction(float DeltaTime)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "ClockworkRetractingLever");
++		if (Human == nullptr || !Human.IsCody())
++			return 0.f;
++		ItoLog::Limited("retractinglever:" + System::GetPathName(this), 10.f, "Adaptation", ItoLog::Describe(this) + " retracts slowly for the human Cody");
++		return DeltaTime * 0.3f * (1.f - ItoSoloRetractScale);
+ 	}
+ 
+ 	UFUNCTION()

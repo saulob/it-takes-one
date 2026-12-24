@@ -1,0 +1,779 @@
+--- a/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlComponent.as
++++ b/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlComponent.as
+@@ -2,6 +2,30 @@
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.CodyTimeControlWatch;
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlParams;
+ import Vino.Checkpoints.Statics.DeathStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoMovingWalls;
++import Vino.Movement.Components.MovementComponent;
++import Vino.Movement.Capabilities.WallSlide.CharacterWallSlideComponent;
++import Cake.LevelSpecific.Clockwork.LeaveCloneMechanic.PlayerTimeSequenceComponent;
++
++// Solo: the time objects a human May needs held are collected on Cody's component, which forces one at a time.
++void ItoOfferSoloHold(UTimeControlActorComponent ActorTimeComp, float Need)
++{
++	UTimeControlComponent CodyComp = UTimeControlComponent::Get(Game::GetCody());
++	if (CodyComp != nullptr)
++		CodyComp.ItoOffer(ActorTimeComp, Need);
++}
++
++FString ItoDescribeMovingWalls()
++{
++	UTimeControlComponent CodyComp = UTimeControlComponent::Get(Game::GetCody());
++	return CodyComp != nullptr ? CodyComp.ItoDescribeWalls() + "; " + ItoMovingWalls::Describe() : "not loaded";
++}
+ 
+ bool CanActivateTimeComponent(AHazePlayerCharacter Player, const UTimeControlActorComponent ActorTimeComp)
+ {
+@@ -96,6 +120,60 @@
+ 	UTimeControlActorComponent ForcedTimeControlComponent;
+ 	UTimeControlActorComponent ActiveTimeControlComponent;
+ 
++	const float ItoOfferLifetime = 0.6f;
++	const float ItoReleaseDelay = 1.5f;
++	const float ItoMiddleTolerance = 0.02f;
++	const float ItoStandingNeed = 3.f;
++	UTimeControlActorComponent ItoHeld;
++	float ItoHeldNeed = 0.f;
++	float ItoHeldSeenAt = -100.f;
++	bool bItoSeated = false;
++	UTimeControlActorComponent ItoCandidate;
++	float ItoCandidateNeed = 0.f;
++	float ItoCandidateAt = -100.f;
++	const float ItoSwitchWait = 5.f;
++	const float ItoHandBackGrace = 0.5f;
++	const float ItoKeptDrift = 600.f;
++	bool bItoKept = false;
++	bool bItoKeptCompanion = false;
++	bool bItoKeptLeased = false;
++	float ItoKeptPoint = 0.f;
++	float ItoKeptSince = -100.f;
++	float ItoHandBackAt = -1.f;
++	FVector ItoKeptSpot;
++	const float ItoTransferGrace = 1.5f;
++	const float ItoNearHysteresis = 2.5f;
++	const float ItoCloneNear = 4000.f;
++	const float ItoCloneLeft = 6000.f;
++	const float ItoLaunchSettle = 0.4f;
++	const float ItoLaunchArmPoint = 0.1f;
++	const float ItoLaunchFiredPoint = 0.98f;
++	const float ItoLaunchCooldown = 4.f;
++	bool bItoTransfer = false;
++	bool bItoLaunching = false;
++	float ItoOnPadSince = -1.f;
++	UTimeControlActorComponent ItoRested;
++	float ItoRestedUntil = -1.f;
++	bool bItoCloneWait = false;
++	bool bItoCloneWasActive = false;
++	const FString ItoSeparatedKind = "Separated";
++	const float ItoWallArea = 3000.f;
++	const float ItoWallTop = 1900.f;
++	const float ItoWallBase = 2000.f;
++	const float ItoWallFace = 167.f;
++	const float ItoWallClear = 150.f;
++	const float ItoWallFlightSpeed = 400.f;
++	UTimeControlActorComponent ItoWalls;
++	int ItoWallNow = 0;
++	int ItoWallNext = 0;
++	int ItoWallContacts = 0;
++	int ItoWallMisses = 0;
++	float ItoWallBest = 0.f;
++	FString ItoWallState = "";
++	FString ItoWallWait = "";
++	FString ItoWallRecovery = "";
++	FString ItoWallResult = "";
++
+     UFUNCTION(BlueprintOverride)
+     void BeginPlay()
+     {
+@@ -133,7 +211,9 @@
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+-	{	
++	{
++		ItoTickWalls();
++		ItoTickSoloHold();
+ 		auto TargetComponent = GetCurrentTargetComponent();
+ 		
+ 		if(TargetComponent != nullptr)
+@@ -152,6 +232,673 @@
+ 		SetUnwitherAndTimeWarpParameters(Owner.GetActorLocation(), 800.0f, CurrentTimeOffset);
+ 	}
+ 
++	void ItoOffer(UTimeControlActorComponent ActorTimeComp, float Need)
++	{
++		const float Now = Time::GetGameTimeSeconds();
++		if (ActorTimeComp == ItoHeld)
++		{
++			ItoHeldSeenAt = Now;
++			ItoHeldNeed = Need;
++			return;
++		}
++		if (ItoResting(ActorTimeComp))
++			return;
++		if (ActorTimeComp == ItoCandidate || ItoCandidate == nullptr || Now - ItoCandidateAt > ItoOfferLifetime || Need > ItoCandidateNeed)
++		{
++			ItoCandidate = ActorTimeComp;
++			ItoCandidateNeed = Need;
++			ItoCandidateAt = Now;
++		}
++	}
++
++	// Solo: the human Cody switches to May while scrubbing time. Forcing the held object keeps the original capability active
++	// through the swap (it never deactivates while forced), so the companion Cody stays on it at the point the human chose.
++	bool ItoKeepForSwitch()
++	{
++		UTimeControlActorComponent LockedOn = GetLockedOnComponent();
++		if (LockedOn == nullptr || ForcedTimeControlComponent != nullptr || ItoHeld != nullptr || !ItoSolo::IsHuman(PlayerOwner)
++			|| !ItoSolo::ShouldAdapt(LockedOn.Owner, "ClockworkTimeHold"))
++			return false;
++		ItoHeld = LockedOn;
++		bItoKept = true;
++		bItoKeptCompanion = false;
++		bItoKeptLeased = false;
++		ItoKeptPoint = LockedOn.GetPointInTime();
++		ItoKeptSince = Time::GetGameTimeSeconds();
++		ItoHandBackAt = -1.f;
++		ItoKeptSpot = PlayerOwner.ActorLocation;
++		ForcedTimeControlComponent = LockedOn;
++		ItoLog::Info("TimeHold", "transfer: the human Cody switches to May while controlling " + ItoLog::Describe(LockedOn.Owner) + " at point " + ItoKeptPoint
++			+ " (" + ItoMotion(LockedOn) + "); Cody keeps it from " + ItoLog::Location(ItoKeptSpot));
++		return true;
++	}
++
++	bool ItoIsKeeping() const
++	{
++		return bItoKept && ItoHeld != nullptr;
++	}
++
++	FString ItoMotion(UTimeControlActorComponent ActorTimeComp) const
++	{
++		if (ActorTimeComp.IsTimeProgressing())
++			return "progressing";
++		if (ActorTimeComp.IsTimeReversing())
++			return "reversing";
++		return "held still";
++	}
++
++	// The kept object stays under the original capability with no input: HoldTime keeps the point, and an object whose own
++	// rules force full travel or progress while held keeps doing so, as with a human holding it.
++	private void ItoTickKept()
++	{
++		const FString Why = ItoKeptReleaseReason();
++		if (!Why.IsEmpty())
++		{
++			ItoRelease(Why);
++			return;
++		}
++		const float Now = Time::GetGameTimeSeconds();
++		if (ItoSolo::IsHuman(PlayerOwner))
++		{
++			if (ItoHandBackAt < 0.f && bItoKeptCompanion)
++			{
++				ItoHandBackAt = Now;
++				ItoLog::Info("TimeHold", "control returned to the human Cody on " + ItoLog::Describe(ItoHeld.Owner) + " at point " + ItoHeld.GetPointInTime()
++					+ "; the stick drives time again and the original release follows");
++			}
++			if (ItoHandBackAt >= 0.f && Now - ItoHandBackAt >= (bItoTransfer ? ItoTransferGrace : ItoHandBackGrace))
++				ItoRelease("control handed back to the human Cody");
++			else if (ItoHandBackAt < 0.f && Now - ItoKeptSince > ItoSwitchWait)
++				ItoRelease("the switch to May did not happen");
++			return;
++		}
++		bItoKeptCompanion = true;
++		ItoHandBackAt = -1.f;
++		if (!bItoKeptLeased)
++		{
++			ItoTakeKeptLease(Now);
++			return;
++		}
++		if (!ItoAssist::Owns(ItoHeld.Owner))
++			ItoRelease("its task ended (" + (ItoAssist::IsBusy() ? "taken by " + ItoAssist::Describe() : "recall or release") + ")");
++		else if (ItoAssist::TakeReleaseRequest(ItoHeld.Owner))
++			ItoRelease("the human asked for it (companion command or recall)");
++		else if (ItoIsLaunchPad(ItoHeld))
++			ItoDrivePad(ETimeControlPlayerAction::Nothing);
++		else if (ItoHeld == ItoWalls)
++			ItoDriveWalls();
++		else
++			ItoAssist::NoteActivity("Holding Time: " + ItoLog::Describe(ItoHeld.Owner) + " at point " + ItoHeld.GetPointInTime());
++	}
++
++	// A switch to Cody while he holds for May hands the object over held still, so a lift carrying May does not drop before
++	// the human takes the stick; without it the original capability then lets go, as in co-op.
++	private void ItoHandToHuman()
++	{
++		const float Now = Time::GetGameTimeSeconds();
++		ItoHeld.ForcedPlayerAction = ETimeControlPlayerAction::Nothing;
++		if (bItoSeated)
++			ItoCoop::LeaveSeat(PlayerOwner);
++		bItoSeated = false;
++		bItoKept = true;
++		bItoKeptCompanion = true;
++		bItoKeptLeased = false;
++		bItoTransfer = true;
++		bItoLaunching = false;
++		ItoOnPadSince = -1.f;
++		ItoKeptPoint = ItoHeld.GetPointInTime();
++		ItoKeptSince = Now;
++		ItoHandBackAt = Now;
++		ItoKeptSpot = PlayerOwner.ActorLocation;
++		ItoLog::Info("TimeHold", "transfer: the human switched to Cody while he held " + ItoLog::Describe(ItoHeld.Owner) + " for May at point " + ItoKeptPoint
++			+ "; it stays still for " + ItoTransferGrace + " s while the human takes the stick");
++	}
++
++	bool ItoIsLaunchPad(UTimeControlActorComponent ActorTimeComp) const
++	{
++		if (ActorTimeComp == nullptr || ActorTimeComp.Owner == nullptr)
++			return false;
++		const FString Own = ActorTimeComp.Owner.Name.ToString();
++		return Own.StartsWith("BP_WeightAndLaunchPad");
++	}
++
++	// The objects whose co-op step is May placing a clone while Cody holds, then using it after he lets go.
++	bool ItoIsCloneStep(UTimeControlActorComponent ActorTimeComp) const
++	{
++		if (ActorTimeComp == nullptr || ActorTimeComp.Owner == nullptr)
++			return false;
++		const FString Own = ActorTimeComp.Owner.Name.ToString();
++		return Own.StartsWith("BP_TimeControllablePlatformAndWheel") || Own.StartsWith("BP_TimeControlElevator");
++	}
++
++	// The pad launches whoever stands in it when its timeline passes the launch event going forward: the weight is pulled up
++	// first (point 0), time goes forward only once May has settled on the pad, then Cody lets go and waits.
++	private void ItoDrivePad(ETimeControlPlayerAction Approach)
++	{
++		UTimeControlActorComponent Pad = ItoHeld;
++		const float Point = Pad.GetPointInTime();
++		if (bItoLaunching && Point >= ItoLaunchFiredPoint)
++		{
++			Pad.ForcedPlayerAction = ETimeControlPlayerAction::Nothing;
++			ItoReleaseForStep("launched May from " + ItoLog::Describe(Pad.Owner), false, ItoLaunchCooldown);
++			return;
++		}
++		ETimeControlPlayerAction Wanted = Approach;
++		if (bItoLaunching)
++			Wanted = ETimeControlPlayerAction::ProgressTime;
++		else if (Point <= ItoLaunchArmPoint)
++			Wanted = ItoArmPad(Pad);
++		if (Pad.ForcedPlayerAction != Wanted)
++			Pad.ForcedPlayerAction = Wanted;
++	}
++
++	ETimeControlPlayerAction ItoArmPad(UTimeControlActorComponent Pad)
++	{
++		const float Now = Time::GetGameTimeSeconds();
++		AHazePlayerCharacter May = PlayerOwner.OtherPlayer;
++		if (Pad.ItoNeedOf(May) < ItoStandingNeed)
++		{
++			ItoOnPadSince = -1.f;
++			ItoAssist::NoteActivity("Waiting for Launch: May to stand on " + ItoLog::Describe(Pad.Owner));
++			return ETimeControlPlayerAction::Nothing;
++		}
++		if (ItoOnPadSince < 0.f)
++			ItoOnPadSince = Now;
++		if (Now - ItoOnPadSince < ItoLaunchSettle)
++		{
++			ItoAssist::NoteActivity("Waiting for Launch: May settling on " + ItoLog::Describe(Pad.Owner));
++			return ETimeControlPlayerAction::Nothing;
++		}
++		bItoLaunching = true;
++		ItoLog::Info("TimeHold", "May stands on " + ItoLog::Describe(Pad.Owner) + " (grounded on it for " + ItoLaunchSettle + " s); Cody moves time forward to launch her");
++		return ETimeControlPlayerAction::ProgressTime;
++	}
++
++	// Two facing walls that slide together along the actor's X: point 0 brings the right one in, point 1 the left one.
++	bool ItoIsWallPair(UTimeControlActorComponent ActorTimeComp) const
++	{
++		if (ActorTimeComp == nullptr || ActorTimeComp.Owner == nullptr)
++			return false;
++		const FString Own = ActorTimeComp.Owner.Name.ToString();
++		return Own.StartsWith("BP_TimeControlWallJumpWall") && USceneComponent::Get(ActorTimeComp.Owner, n"LeftWall") != nullptr
++			&& USceneComponent::Get(ActorTimeComp.Owner, n"RightWall") != nullptr;
++	}
++
++	FString ItoWallName(int Side) const
++	{
++		if (Side == 0)
++			return "none";
++		return Side > 0 ? "Right" : "Left";
++	}
++
++	// The climb outlives each hold: a missed jump, a death or a switch ends none of it.
++	private void ItoTickWalls()
++	{
++		if (ItoWalls == nullptr)
++		{
++			UTimeControlActorComponent Pair = ItoHeld != nullptr ? ItoHeld : GetLockedOnComponent();
++			if (!System::IsValid(Pair) || !ItoIsWallPair(Pair) || !ItoSolo::ShouldAdapt(Pair.Owner, "ClockworkTimeHold"))
++				return;
++			if (ItoWallsReached(Pair) || !ItoWallsLeft(Pair).IsEmpty())
++				return;
++			ItoEnterWalls(Pair);
++		}
++		const FString Left = ItoWallsLeft(ItoWalls);
++		if (!Left.IsEmpty())
++		{
++			ItoLeaveWalls(Left, false);
++			return;
++		}
++		if (ItoWallsReached(ItoWalls))
++		{
++			ItoLeaveWalls("May reached the floor above the walls", true);
++			return;
++		}
++		ItoAssist::NoteSeparation(ItoWalls.Owner, "moving wall jump (" + ItoWalls.Owner.Name.ToString() + ")");
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Companion != nullptr && !Companion.IsPlayerDead() && (!ItoAssist::HoldsPosition(Companion) || !ItoAssist::StationIsStrategic()))
++			ItoAssist::HoldPosition(Companion, ItoWalls.Owner, "the moving walls are climbed by May while Cody moves them", false, ItoSeparatedKind);
++		ItoTrackClimb();
++		if (ItoHeld == nullptr && ItoSolo::IsCompanion(PlayerOwner))
++			ItoOffer(ItoWalls, 2.f);
++	}
++
++	private void ItoEnterWalls(UTimeControlActorComponent Pair)
++	{
++		ItoWalls = Pair;
++		ItoWallNow = 0;
++		ItoWallNext = 0;
++		ItoWallContacts = 0;
++		ItoWallMisses = 0;
++		ItoWallBest = 0.f;
++		ItoWallState = "";
++		ItoWallWait = "";
++		ItoWallRecovery = "";
++		ItoWallResult = "";
++		ItoMovingWalls::NoteWalls(Pair.Owner);
++		ItoLog::Info("MovingWalls", "climb of " + ItoLog::Describe(Pair.Owner) + " starts at point " + Pair.GetPointInTime() + "; Cody brings the wall May jumps to toward her");
++	}
++
++	private void ItoLeaveWalls(FString Why, bool bDone)
++	{
++		UTimeControlActorComponent Pair = ItoWalls;
++		const bool bValid = System::IsValid(Pair) && Pair.Owner != nullptr;
++		ItoWalls = nullptr;
++		ItoWallResult = (bDone ? "complete: " : "left: ") + Why;
++		ItoLog::Info("MovingWalls", ItoWallResult + " (" + ItoWallContacts + " wall contacts, " + ItoWallMisses + " missed, best height " + int(ItoWallBest * 100.f) + "%)");
++		if (bDone && bValid && ItoHeld == Pair && !bItoKept)
++			ItoCoopTask::Confirm(Pair.Owner, Why);
++		if (ItoHeld == Pair)
++			ItoRelease(Why);
++		if (bValid)
++			ItoAssist::EndSeparation(Pair.Owner, Why);
++	}
++
++	FString ItoWallsLeft(UTimeControlActorComponent Pair) const
++	{
++		if (!System::IsValid(Pair) || Pair.Owner == nullptr || Pair.Owner.IsActorBeingDestroyed())
++			return "the walls were unloaded";
++		if (!ItoSolo::IsSessionActive())
++			return "the solo session ended";
++		if (Game::IsInLoadingScreen())
++			return "a loading screen";
++		if (!Pair.bCanBeTimeControlled || Pair.IsTimeControlDisabled())
++			return "the walls can no longer be time controlled";
++		AHazePlayerCharacter May = PlayerOwner.OtherPlayer;
++		const FVector Away = Math::ConstrainVectorToPlane(May.ActorLocation - Pair.Owner.ActorLocation, FVector::UpVector);
++		if (!May.IsPlayerDead() && Away.Size() > ItoWallArea)
++			return "May left the corridor";
++		return "";
++	}
++
++	float ItoWallHeight(UTimeControlActorComponent Pair) const
++	{
++		return PlayerOwner.OtherPlayer.ActorLocation.Z - Pair.Owner.ActorLocation.Z;
++	}
++
++	bool ItoWallsReached(UTimeControlActorComponent Pair) const
++	{
++		AHazePlayerCharacter May = PlayerOwner.OtherPlayer;
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(May);
++		return Movement != nullptr && !May.IsPlayerDead() && Movement.IsGrounded() && Movement.DownHit.Actor != Pair.Owner
++			&& ItoWallHeight(Pair) > ItoWallTop;
++	}
++
++	private void ItoTrackClimb()
++	{
++		AHazePlayerCharacter May = PlayerOwner.OtherPlayer;
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(May);
++		UCharacterWallSlideComponent Slide = UCharacterWallSlideComponent::Get(May);
++		if (Movement == nullptr || Slide == nullptr)
++			return;
++		if (May.IsPlayerDead())
++		{
++			ItoEndFlight("respawning", "May to respawn", "May died");
++			return;
++		}
++		const FVector Axis = ItoWalls.Owner.ActorForwardVector;
++		if (Slide.IsSliding() && Slide.ActiveWallHit.Component != nullptr && Slide.ActiveWallHit.Component.Owner == ItoWalls.Owner)
++		{
++			const int Side = Slide.NormalPointingAwayFromWall.DotProduct(Axis) < 0.f ? 1 : -1;
++			if (ItoWallNow != Side || ItoWallState != "sliding")
++				ItoWallContacts += 1;
++			ItoWallNow = Side;
++			ItoWallNext = Side;
++			ItoWallBest = FMath::Max(ItoWallBest, FMath::Clamp((ItoWallHeight(ItoWalls) + ItoWallBase) / (2.f * ItoWallBase), 0.f, 1.f));
++			ItoWallRecovery = "";
++			ItoNoteClimb("sliding", "May to jump from the " + ItoWallName(Side) + " wall");
++			return;
++		}
++		if (Movement.IsGrounded())
++		{
++			ItoEndFlight("grounded", "May to jump to a wall", "May landed before the next wall");
++			return;
++		}
++		const float Speed = Movement.Velocity.DotProduct(Axis);
++		if (FMath::Abs(Speed) > ItoWallFlightSpeed)
++			ItoWallNext = Speed > 0.f ? 1 : -1;
++		ItoNoteClimb(ItoWallNext == 0 ? "airborne" : "jumping " + ItoWallName(ItoWallNext),
++			ItoWallNext == 0 ? "May to head for a wall" : "contact with the " + ItoWallName(ItoWallNext) + " wall");
++	}
++
++	private void ItoEndFlight(FString State, FString Wait, FString Recovery)
++	{
++		if (ItoWallNow != 0)
++		{
++			ItoWallMisses += 1;
++			ItoWallRecovery = Recovery + "; the walls wait for a new climb";
++		}
++		ItoWallNow = 0;
++		ItoWallNext = 0;
++		ItoNoteClimb(State, Wait);
++	}
++
++	private void ItoNoteClimb(FString State, FString Wait)
++	{
++		ItoWallWait = Wait;
++		if (State == ItoWallState)
++			return;
++		ItoWallState = State;
++		ItoLog::Info("MovingWalls", "May " + State + ", current wall " + ItoWallName(ItoWallNow) + ", next " + ItoWallName(ItoWallNext) + ", point "
++			+ ItoWalls.GetPointInTime() + ", contacts " + ItoWallContacts + ", waiting for " + Wait + (ItoWallRecovery.IsEmpty() ? "" : "; recovery: " + ItoWallRecovery));
++	}
++
++	float ItoWallPoint() const
++	{
++		if (ItoWallNext == 0 || ItoWallState == "sliding")
++			return ItoWalls.GetPointInTime();
++		return ItoWallNext > 0 ? 0.f : 1.f;
++	}
++
++	// The distance from May to the face of the wall she flies to; the pair stops before it would push her.
++	float ItoWallGap() const
++	{
++		const FVector Axis = ItoWalls.Owner.ActorForwardVector;
++		USceneComponent Wall = USceneComponent::Get(ItoWalls.Owner, ItoWallNext > 0 ? n"RightWall" : n"LeftWall");
++		const FVector ToWall = Wall.WorldLocation - PlayerOwner.OtherPlayer.ActorLocation;
++		return ToWall.DotProduct(Axis) * ItoWallNext - ItoWallFace;
++	}
++
++	private void ItoDriveWalls()
++	{
++		const float Point = ItoWalls.GetPointInTime();
++		const float Target = ItoWallPoint();
++		ETimeControlPlayerAction Wanted = ETimeControlPlayerAction::Nothing;
++		if (Point != Target && ItoWallGap() > ItoWallClear)
++			Wanted = Target > Point ? ETimeControlPlayerAction::ProgressTime : ETimeControlPlayerAction::ReverseTime;
++		if (ItoWalls.ForcedPlayerAction != Wanted)
++			ItoWalls.ForcedPlayerAction = Wanted;
++		ItoAssist::NoteActivity("Moving Walls: " + (ItoWallState.StartsWith("jumping") ? "to " + ItoWallName(ItoWallNext) : "May " + ItoWallState));
++	}
++
++	FString ItoDescribeWalls() const
++	{
++		if (!System::IsValid(ItoWalls))
++			return ItoWallResult.IsEmpty() ? "idle" : ItoWallResult;
++		return ItoWalls.Owner.Name.ToString() + ": wall " + ItoWallName(ItoWallNow) + ", next " + ItoWallName(ItoWallNext) + ", point " + ItoWalls.GetPointInTime()
++			+ " -> " + ItoWallPoint() + ", May " + ItoWallState + ", Cody " + (ItoHeld == ItoWalls ? (bItoKept ? "keeps" : "holds") : "does not hold") + " the walls, waiting for "
++			+ ItoWallWait + ", recovery " + (ItoWallRecovery.IsEmpty() ? "none" : ItoWallRecovery) + ", " + ItoWallContacts + " contacts, " + ItoWallMisses
++			+ " missed, best height " + int(ItoWallBest * 100.f) + "%";
++	}
++
++	bool ItoMayNear(UTimeControlActorComponent ActorTimeComp, float Radius) const
++	{
++		return Radius > 0.f && ActorTimeComp != nullptr && PlayerOwner.OtherPlayer.ActorLocation.Distance(ActorTimeComp.WorldLocation) <= Radius;
++	}
++
++	bool ItoMayCloneActive() const
++	{
++		UTimeControlSequenceComponent Sequence = UTimeControlSequenceComponent::Get(PlayerOwner.OtherPlayer);
++		return Sequence != nullptr && Sequence.IsCloneActive();
++	}
++
++	// An object let go for a step (a clone to use, a launch done) is not taken again until that step is over.
++	bool ItoResting(UTimeControlActorComponent ActorTimeComp) const
++	{
++		if (ActorTimeComp == nullptr || ActorTimeComp != ItoRested)
++			return false;
++		return bItoCloneWait || Time::GetGameTimeSeconds() < ItoRestedUntil;
++	}
++
++	private void ItoTickRest()
++	{
++		const bool bClone = ItoMayCloneActive();
++		const bool bPlaced = bClone && !bItoCloneWasActive;
++		bItoCloneWasActive = bClone;
++		if (bPlaced && System::IsValid(ItoHeld) && ItoSolo::IsCompanion(PlayerOwner) && ItoIsCloneStep(ItoHeld) && ItoMayNear(ItoHeld, ItoCloneNear))
++			ItoReleaseForStep("May placed her clone at " + ItoLog::Location(PlayerOwner.OtherPlayer.ActorLocation) + " for " + ItoLog::Describe(ItoHeld.Owner), true, 0.f);
++		if (ItoRested == nullptr)
++			return;
++		FString Ended = "";
++		if (!System::IsValid(ItoRested) || ItoRested.Owner == nullptr || ItoRested.Owner.IsActorBeingDestroyed())
++			Ended = "the object was unloaded";
++		else if (bItoCloneWait && !bClone)
++			Ended = "May used or removed her clone";
++		else if (bItoCloneWait && !ItoMayNear(ItoRested, ItoCloneLeft))
++			Ended = "May left the puzzle";
++		else if (!bItoCloneWait && Time::GetGameTimeSeconds() >= ItoRestedUntil)
++			Ended = "the step is over";
++		if (Ended.IsEmpty())
++		{
++			if (bItoCloneWait && ItoSolo::IsCompanion(PlayerOwner))
++				ItoAssist::NoteActivity("Waiting for Clone: " + ItoLog::Describe(ItoRested.Owner));
++			return;
++		}
++		if (bItoCloneWait)
++			ItoLog::Info("TimeHold", "clone step of " + (System::IsValid(ItoRested) ? ItoLog::Describe(ItoRested.Owner) : "an unloaded object") + " over: " + Ended
++				+ "; Cody takes it again when May needs it");
++		ItoRested = nullptr;
++		bItoCloneWait = false;
++	}
++
++	// A step release keeps Cody at his station (the human May still works there); an object that ended frees him to follow.
++	private void ItoReleaseForStep(FString Why, bool bCloneWait, float Rest)
++	{
++		UTimeControlActorComponent Held = ItoHeld;
++		ItoRelease(Why);
++		if (!System::IsValid(Held) || Held.Owner == nullptr || !ItoSolo::IsCompanion(PlayerOwner))
++			return;
++		ItoRested = Held;
++		bItoCloneWait = bCloneWait;
++		ItoRestedUntil = Time::GetGameTimeSeconds() + Rest;
++		// A position the human chose (a button, a plate) outlives this step: the time hold only ran on top of it.
++		if (!ItoAssist::StationIsStrategic())
++			ItoAssist::HoldPosition(PlayerOwner, Held.Owner, Why + "; Cody stays at the time-control station", false, ItoAssist::StationStep);
++	}
++
++	private void ItoTakeKeptLease(float Now)
++	{
++		if (!ItoAssist::Acquire(ItoHeld.Owner, "ClockworkTimeHold", "keeps the time the human chose",
++			"the human Cody held it at point " + ItoKeptPoint + " when control moved to May", nullptr, EItoAssistMode::Hold))
++		{
++			if (Now - ItoKeptSince > ItoSwitchWait)
++				ItoRelease("the companion could not take the hold (" + ItoAssist::Describe() + ")");
++			return;
++		}
++		bItoKeptLeased = true;
++		ItoAssist::SetPhase(ItoHeld.Owner, EItoAssistPhase::Holding, "keeps point " + ItoHeld.GetPointInTime());
++		ItoLog::Info("TimeHold", "companion Cody keeps " + ItoLog::Describe(ItoHeld.Owner) + " at point " + ItoHeld.GetPointInTime() + " (chosen "
++			+ ItoKeptPoint + "); Smart Follow suspended by the time hold, distance regroup and automatic recall refused until the companion command,"
++			+ " a switch back to Cody or the object's end");
++	}
++
++	FString ItoKeptReleaseReason()
++	{
++		if (!ItoSolo::IsSessionActive())
++			return "the solo session ended";
++		if (!System::IsValid(ItoHeld) || ItoHeld.Owner == nullptr || ItoHeld.Owner.IsActorBeingDestroyed())
++			return "the object was unloaded";
++		if (ForcedTimeControlComponent != ItoHeld)
++			return "the level took over Cody's time control";
++		if (!ItoHeld.bCanBeTimeControlled || ItoHeld.IsTimeControlDisabled())
++			return "the object can no longer be time controlled";
++		if (Game::IsInLoadingScreen())
++			return "a loading screen";
++		if (PlayerOwner.IsPlayerDead() || PlayerOwner.bIsControlledByCutscene)
++			return "Cody died or a cutscene took Cody";
++		const float Moved = PlayerOwner.ActorLocation.Distance(ItoKeptSpot);
++		if (Moved > ItoKeptDrift)
++			return "the game moved Cody " + int(Moved) + " uu (checkpoint restart or respawn)";
++		return "";
++	}
++
++	private void ItoTickSoloHold()
++	{
++		ItoTickRest();
++		if (bItoKept)
++		{
++			ItoTickKept();
++			return;
++		}
++		if (ItoHeld != nullptr && System::IsValid(ItoHeld) && ItoSolo::IsHuman(PlayerOwner) && ForcedTimeControlComponent == ItoHeld)
++		{
++			ItoHandToHuman();
++			return;
++		}
++		if (ItoHeld == nullptr && bItoSeated)
++		{
++			ItoCoop::LeaveSeat(PlayerOwner);
++			bItoSeated = false;
++		}
++		if (ItoHeld == nullptr && ItoCandidate == nullptr)
++			return;
++		const FString Blocker = ItoHoldBlocker();
++		if (ItoHeld != nullptr)
++		{
++			FString Why = Blocker;
++			if (Why.IsEmpty())
++				Why = ItoHeldReleaseReason();
++			if (Why.IsEmpty())
++				ItoDriveHeld();
++			else if (Why == "the human May no longer needs it")
++				ItoReleaseForStep(Why, false, 0.f);
++			else
++				ItoRelease(Why);
++			return;
++		}
++		if (!Blocker.IsEmpty() || Time::GetGameTimeSeconds() - ItoCandidateAt > ItoOfferLifetime)
++		{
++			ItoCandidate = nullptr;
++			return;
++		}
++		if (ForcedTimeControlComponent == nullptr && !IsTimeControlActive())
++			ItoAcquire();
++	}
++
++	FString ItoHoldBlocker()
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || !ItoSolo::IsHuman(PlayerOwner.OtherPlayer))
++			return "Cody is not the companion of a human May";
++		if (!(ItoConfig::IsOn(ItoConfig::AutoCompanion) || ItoAssist::IsAssistWindowOpen()))
++			return "Automatic Companion is off";
++		if (PlayerOwner.IsPlayerDead() || PlayerOwner.bIsControlledByCutscene)
++			return "the companion is unavailable";
++		return "";
++	}
++
++	FString ItoHeldReleaseReason()
++	{
++		if (!System::IsValid(ItoHeld) || !ItoCoopTask::Drive(ItoHeld.Owner, "ClockworkTimeHold", "uses the time object", "drives time to its useful point", "May to leave the restored object", 40))
++			return "the time hold lost its task";
++		if (ForcedTimeControlComponent != ItoHeld)
++			return "the level took over Cody's time control";
++		if (ItoHeld.Owner == nullptr || ItoHeld.Owner.IsActorBeingDestroyed() || !ItoHeld.bCanBeTimeControlled || ItoHeld.IsTimeControlDisabled())
++			return "the object can no longer be time controlled";
++		if (ItoHeld == ItoWalls)
++			return "";
++		const float Now = Time::GetGameTimeSeconds();
++		// Hysteresis: once held, May may roam wider than the approach radius (jumps, the far end of a bridge) before it lets go.
++		if (Now - ItoHeldSeenAt > ItoReleaseDelay && !ItoMayNear(ItoHeld, ItoHeld.ItoNearRadius * ItoNearHysteresis))
++			return "the human May no longer needs it";
++		if (ItoCandidate != nullptr && Now - ItoCandidateAt <= ItoOfferLifetime && ItoCandidateNeed >= ItoHeldNeed + 1.f)
++			return "the human May needs " + ItoLog::Describe(ItoCandidate.Owner) + " more";
++		return "";
++	}
++
++	bool ItoReachedUseful(UTimeControlActorComponent ActorTimeComp)
++	{
++		const float Target = ActorTimeComp.ItoUsefulTarget();
++		const float Point = ActorTimeComp.GetPointInTime();
++		if (Target <= 0.f)
++			return Point <= 0.f;
++		if (Target >= 1.f)
++			return Point >= 1.f;
++		return FMath::Abs(Point - Target) <= ItoMiddleTolerance;
++	}
++
++	// The forced action drives the object to its useful point; none leaves the zero stick on HoldTime, so it stays there.
++	private void ItoDriveHeld()
++	{
++		if (GetLockedOnComponent() != ItoHeld)
++			return;
++		if (ItoIsLaunchPad(ItoHeld))
++		{
++			ItoDrivePad(ItoHeld.GetPointInTime() > 0.f ? ETimeControlPlayerAction::ReverseTime : ETimeControlPlayerAction::Nothing);
++			return;
++		}
++		if (ItoHeld == ItoWalls)
++		{
++			ItoDriveWalls();
++			return;
++		}
++		ItoAssist::NoteActivity("Holding Time: " + ItoLog::Describe(ItoHeld.Owner) + " at point " + ItoHeld.GetPointInTime());
++		ETimeControlPlayerAction Wanted = ETimeControlPlayerAction::Nothing;
++		if (ItoReachedUseful(ItoHeld) && ItoHeldNeed >= ItoStandingNeed && ItoHeld.ItoIsSpring())
++			ItoHeld.bItoSpringFire = !ItoHeld.bItoSpringFire;
++		if (!ItoReachedUseful(ItoHeld))
++		{
++			if (ItoHeld.GetPointInTime() < ItoHeld.ItoUsefulTarget())
++				Wanted = ETimeControlPlayerAction::ProgressTime;
++			else
++				Wanted = ETimeControlPlayerAction::ReverseTime;
++		}
++		if (ItoHeld.ForcedPlayerAction != Wanted)
++			ItoHeld.ForcedPlayerAction = Wanted;
++	}
++
++	private void ItoAcquire()
++	{
++		UTimeControlActorComponent Candidate = ItoCandidate;
++		const float Need = ItoCandidateNeed;
++		ItoCandidate = nullptr;
++		if (Candidate == nullptr || Candidate.Owner == nullptr)
++			return;
++		if (!ItoCoopTask::Drive(Candidate.Owner, "ClockworkTimeHold", "uses the time object", "drives time to its useful point", "May to leave the restored object", 40))
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionFor(Candidate.Owner, PlayerOwner.OtherPlayer, "ClockworkTimeHold",
++			"the companion Cody holds this time object at its useful point for the human May");
++		if (Companion != PlayerOwner)
++			return;
++		SetTimeControlForcedActive(PlayerOwner, Candidate.Owner);
++		if (ForcedTimeControlComponent != Candidate)
++			ForcedTimeControlComponent = Candidate;
++		ItoHeld = Candidate;
++		ItoHeldNeed = Need;
++		ItoHeldSeenAt = Time::GetGameTimeSeconds();
++		Candidate.bItoSpringFire = false;
++		ItoCoop::EnterSeat(PlayerOwner, Candidate.Owner, "time control");
++		bItoSeated = true;
++		ItoLog::Info("TimeHold", "companion Cody holds " + ItoLog::Describe(Candidate.Owner) + " (need " + Need + ", point "
++			+ Candidate.GetPointInTime() + ", useful point " + Candidate.ItoUsefulTarget() + ")");
++	}
++
++	private void ItoRelease(FString Why)
++	{
++		UTimeControlActorComponent Held = ItoHeld;
++		const bool bValid = System::IsValid(Held);
++		const bool bKept = bItoKept;
++		if (bValid && Why == "the human May no longer needs it" && ItoReachedUseful(Held))
++			ItoCoopTask::Confirm(Held.Owner, "May left after the useful time was reached");
++		ItoHeld = nullptr;
++		bItoKept = false;
++		bItoKeptCompanion = false;
++		bItoKeptLeased = false;
++		bItoTransfer = false;
++		bItoLaunching = false;
++		ItoOnPadSince = -1.f;
++		ItoHandBackAt = -1.f;
++		if (System::IsValid(Held))
++			Held.bItoSpringFire = false;
++		// A kept object's forced action belongs to its own rules (full travel); only the forced control is dropped, and the
++		// original capability then releases it through its own deactivation.
++		if (ForcedTimeControlComponent == Held)
++		{
++			if (!bKept && bValid)
++				Held.ForcedPlayerAction = ETimeControlPlayerAction::Nothing;
++			SetTimeControlForcedActive(PlayerOwner, nullptr);
++		}
++		if (bKept && bValid && ItoAssist::Owns(Held.Owner) && ItoAssist::ModeOf(Held.Owner) == EItoAssistMode::Hold)
++			ItoAssist::Release(Held.Owner, Why);
++		if (bItoSeated)
++			ItoCoop::LeaveSeat(PlayerOwner);
++		bItoSeated = false;
++		const FString HeldName = bValid ? ItoLog::Describe(Held.Owner) : "an unloaded time object";
++		if (bKept)
++			ItoLog::Info("TimeHold", "kept hold of " + HeldName + " released" + (bValid ? " at point " + Held.GetPointInTime() : "") + ": " + Why);
++		else
++			ItoLog::Info("TimeHold", "companion Cody released " + HeldName + ": " + Why);
++	}
++
+ 	UTimeControlActorComponent GetCurrentTargetComponent()const
+ 	{
+ 		if (ForcedTimeControlComponent != nullptr)

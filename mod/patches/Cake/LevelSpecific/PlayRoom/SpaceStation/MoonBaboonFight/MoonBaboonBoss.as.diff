@@ -1,0 +1,188 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonBoss.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonBoss.as
+@@ -13,6 +13,8 @@
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.MoonBaboonInUFO;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
++import ItTakesOne.ItoCoop;
++import Vino.Buttons.GroundPoundButton;
+ 
+ event void FMoonBaboonEvent();
+ 
+@@ -115,6 +117,14 @@
+ 	float CurrentHealth = 1.f;
+ 
+ 	bool bLifted = false;
++	const float ItoLiftDelay = 1.5f;
++	const float ItoLiftValue = 0.8f;
++	const float ItoUfoPoll = 0.25f;
++	const float ItoInteriorReach = 2000.f;
++	TArray<AMoonBaboonLaserSpinner> ItoSpinners;
++	TArray<bool> ItoSpinnerRearmed;
++	AGroundPoundButton ItoEject;
++	bool bItoEjected = false;
+ 
+ 	UPROPERTY(Category = "Level Actors")
+ 	AMoonBaboonLaserSpinner LaserSpinner;
+@@ -248,6 +258,7 @@
+ 		RemoveLaserGunInteraction.OnActivated.AddUFunction(this, n"OnRemoveLaserGunInteractionActivated");
+ 
+ 		EnterUFOTrigger.OnComponentBeginOverlap.AddUFunction(this, n"EnterUFO");
++		System::SetTimer(this, n"ItoWatchUFO", ItoUfoPoll, true);
+ 
+ 		RocketImpactComp.OnHitByRocket.AddUFunction(this, n"HitByRocket");
+ 
+@@ -268,6 +279,11 @@
+ 
+ 		Rockets.Add(MayRocket);
+ 		Rockets.Add(CodyRocket);
++		for (ASpaceRocket Rocket : Rockets)
++		{
++			Rocket.ItoAimTarget = UFOSkelMesh;
++			Rocket.ItoImpact = RocketImpactComp;
++		}
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -401,6 +417,7 @@
+ 		bCodyEnteredUfo = true;
+ 		OnCodyEnteredUFO.Broadcast();
+ 		bBossStunned = false;
++		ItoRearmWave();
+ 
+ 		HazeAudio::SetGlobalRTPC(HazeAudio::RTPC::SpaceStationMoonBaboonHangarAlarmLowPassRight, 1.f, 1000.f);
+ 
+@@ -485,6 +502,7 @@
+ 	void NetEnableLaserGunInteraction()
+ 	{
+ 		RemoveLaserGunInteraction.Enable(n"LiftUFO");
++		ItoScheduleCompanionRip();
+ 		VOBank.PlayFoghornVOBankEvent(n"FoghornDBPlayRoomSpaceStationBossFightUfoPickup");
+ 	}
+ 
+@@ -492,6 +510,24 @@
+ 	void NetDisableLaserGunInteraction()
+ 	{
+ 		RemoveLaserGunInteraction.Disable(n"LiftUFO");
++	}
++
++	// Large Cody keeps the UFO lifted while May rips the gun off; in solo companion May rips it through the interaction's
++	// own handler once the human has held the lift for a moment.
++	void ItoScheduleCompanionRip()
++	{
++		if (ItoCoop::HumanOf(this, "MoonBaboonLaserGun") == Game::GetCody())
++			System::SetTimer(this, n"ItoCompanionRips", 1.f, false);
++	}
++
++	UFUNCTION()
++	void ItoCompanionRips()
++	{
++		if (RemoveLaserGunInteraction.IsDisabled(n"LiftUFO") || RemoveLaserGunInteraction.IsDisabled(n"RippedOff"))
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Game::GetCody(), "MoonBaboonLaserGun", "companion May rips the laser gun off");
++		if (Companion != nullptr)
++			OnRemoveLaserGunInteractionActivated(RemoveLaserGunInteraction, Companion);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -894,6 +930,100 @@
+ 	void EnableGrabInteraction()
+ 	{
+ 		GrabInteraction.Enable(n"Stunned");
++		if (ItoCoop::HumanOf(this, "MoonBaboonLift") == Game::GetMay())
++			System::SetTimer(this, n"ItoCompanionLifts", ItoLiftDelay, false);
++	}
++
++	// Solo: only a small Cody enters the UFO and runs its interior to the eject button while May survives the final laser
++	// spinners outside. For the human May the companion enters once the rocket phase has stunned the UFO and pounds the
++	// eject button once every spinner respawned after the entry is fully up and May is alive.
++	UFUNCTION()
++	void ItoWatchUFO()
++	{
++		AHazePlayerCharacter May = Game::GetMay();
++		AHazePlayerCharacter Cody = Game::GetCody();
++		if (bItoEjected || !Cody.HasControl() || !ItoFindInterior())
++			return;
++		const bool bWaveUp = ItoTrackWave();
++		if (ItoCoop::HumanOf(this, "MoonBaboonEnterUFO") != May || !ItoReady(May) || !ItoReady(Cody))
++			return;
++		if (bRocketPhaseCompleted && bBossStunned && !bCodyEnteredUfo)
++		{
++			if (ItoCoop::CompanionPartFor(this, May, "MoonBaboonEnterUFO", "companion Cody enters the stunned UFO") != nullptr)
++				NetCodyEnteredUFO();
++		}
++		else if (bWaveUp && ItoEject.ActorLocation.Distance(Cody.ActorLocation) < ItoInteriorReach
++			&& ItoCoop::CompanionPartFor(this, May, "MoonBaboonEnterUFO", "companion Cody pounds the eject button") != nullptr)
++		{
++			bItoEjected = ItoEject.IsButtonGroundPounded() || ItoEject.ItoPressForCompanion(Cody);
++		}
++	}
++
++	bool ItoReady(AHazePlayerCharacter Player) const
++	{
++		return ItoCoop::IsAvailable(Player) && Player.GetActiveLevelSequenceActor() == nullptr;
++	}
++
++	bool ItoFindInterior()
++	{
++		if (ItoEject != nullptr)
++			return true;
++		TArray<AActor> Found;
++		Gameplay::GetAllActorsOfClass(AGroundPoundButton::StaticClass(), Found);
++		for (AActor Actor : Found)
++		{
++			if (Actor.Name.ToString() == "GroundPoundButton_MoonBaboonEject")
++				ItoEject = Cast<AGroundPoundButton>(Actor);
++		}
++		if (ItoEject == nullptr)
++			return false;
++		Gameplay::GetAllActorsOfClass(AMoonBaboonLaserSpinner::StaticClass(), Found);
++		for (AActor Actor : Found)
++			ItoSpinners.Add(Cast<AMoonBaboonLaserSpinner>(Actor));
++		ItoRearmWave();
++		return true;
++	}
++
++	void ItoRearmWave()
++	{
++		ItoSpinnerRearmed.Empty();
++		for (int Index = 0; Index < ItoSpinners.Num(); ++Index)
++			ItoSpinnerRearmed.Add(false);
++	}
++
++	// SpawnLaserSpinner clears bFullySpawned for seconds before the lasers reach full length, so a respawn is never missed.
++	bool ItoTrackWave()
++	{
++		bool bUp = ItoSpinners.Num() != 0;
++		for (int Index = 0; Index < ItoSpinners.Num(); ++Index)
++		{
++			if (ItoSpinners[Index] == nullptr)
++				continue;
++			if (!ItoSpinners[Index].bFullySpawned)
++				ItoSpinnerRearmed[Index] = true;
++			bUp = bUp && ItoSpinnerRearmed[Index] && ItoSpinners[Index].bFullySpawned;
++		}
++		return bUp;
++	}
++
++	// Solo: only a Large Cody can lift the stunned UFO, so for the human May the lift is applied through the states the
++	// lift capability drives, above its 0.7 threshold, and she rips the gun off herself.
++	UFUNCTION()
++	void ItoCompanionLifts()
++	{
++		if (bLifted || GrabInteraction.IsDisabled(n"Stunned") || GrabInteraction.IsDisabled(n"Held"))
++			return;
++		if (ItoCoop::CompanionPartFor(this, Game::GetMay(), "MoonBaboonLift", "companion Cody lifts the stunned UFO") == nullptr)
++		{
++			System::SetTimer(this, n"ItoCompanionLifts", ItoLiftDelay, false);
++			return;
++		}
++		GrabInteraction.Disable(n"Held");
++		bLifted = true;
++		SetAnimBoolParamOnSkeletalMeshes(n"CodyPickupUFO");
++		LiftSyncComp.SetValue(ItoLiftValue);
++		UFOSkelMesh.SetAnimFloatParam(n"LiftingUFO", ItoLiftValue);
++		EnableLaserGunInteraction();
+ 	}
+ 
+ 	UFUNCTION()

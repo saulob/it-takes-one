@@ -1,0 +1,72 @@
+--- a/Cake/LevelSpecific/Hopscotch/HopscotchElevator.as
++++ b/Cake/LevelSpecific/Hopscotch/HopscotchElevator.as
+@@ -5,6 +5,8 @@
+ import Peanuts.Audio.AudioStatics;
+ import void ActivateHopscotchElevator(AHazePlayerCharacter, AHopscotchElevator, USceneComponent) from "Cake.LevelSpecific.Hopscotch.HopscotchElevatorComponent";
+ import void DeactivateHopscotchElevator(AHazePlayerCharacter) from "Cake.LevelSpecific.Hopscotch.HopscotchElevatorComponent";
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
+ 
+ struct FFidgetSpinnerData
+ {
+@@ -217,6 +219,7 @@
+ 	default RightProgressionForce = 0.3f;
+ 
+ 	bool bElevatorFinished = false;
++	bool bItoCompanionSeated = false;
+ 
+ 	UPROPERTY()
+ 	TSubclassOf<UHazeCapability> ElevatorCapability;
+@@ -243,6 +246,10 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		if (bItoCompanionSeated && !bElevatorFinished && PlayerOccupyingLeftHandle != nullptr && PlayerOccupyingRightHandle != nullptr
++			&& ItoCoop::HumanOf(this, "HopscotchElevator") != nullptr)
++			ItoHopscotch::PostTask("Fidget elevator", "mashing", "spins one handle", "spins the other handle at the human's rate",
++				"Elevator: both controls active.", "both handles spin the elevator up", "the elevator reaches the top");
+ 		if (PlayerOccupyingLeftHandle != nullptr && PlayerOccupyingRightHandle != nullptr && !bHasActivatedCam)
+ 		{
+ 			bHasActivatedCam = true;
+@@ -387,6 +394,8 @@
+ 		
+ 		StartSequenceEvent.Broadcast(bCodyOnLeft);
+ 		bElevatorFinished = true;
++		if (bItoCompanionSeated)
++			ItoHopscotch::EndTask("Fidget elevator", "the elevator reached the top");
+ 		HazeAkCompElevator.HazePostEvent(ElevatorFinishedAudioEvent);
+ 		HazeAkCompLeftFidget.HazePostEvent(LeftFidgetStopAudioEvent);
+ 		HazeAkCompLeftFidget.HazePostEvent(RightFidgetStopAudioEvent);
+@@ -460,6 +469,7 @@
+ 		Comp.DisableForPlayer(Game::GetMay(), n"ElevatorBeingUsed");
+ 		HazeAudio::SetPlayerPanning(HazeAkCompLeftFidget, Player);
+ 		HazeAkCompLeftFidget.HazePostEvent(LeftFidgetAttachAudioEvent);
++		ItoSeatCompanion(Player, true);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -470,6 +480,24 @@
+ 		Comp.DisableForPlayer(Game::GetCody(), n"ElevatorBeingUsed");
+ 		HazeAudio::SetPlayerPanning(HazeAkCompRightFidget, Player);
+ 		HazeAkCompRightFidget.HazePostEvent(RightFidgetAttachAudioEvent);
++		ItoSeatCompanion(Player, false);
++	}
++
++	// The elevator rises only while both handles spin; the companion attaches its spinner to the free handle
++	// through that handle's own activation, and its mash starts there like a second player's.
++	void ItoSeatCompanion(AHazePlayerCharacter Player, bool bHumanLeft)
++	{
++		if (bItoCompanionSeated || (bHumanLeft ? PlayerOccupyingRightHandle : PlayerOccupyingLeftHandle) != nullptr)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "HopscotchElevator", "the companion spins the other handle");
++		if (Companion == nullptr)
++			return;
++		bItoCompanionSeated = true;
++		if (bHumanLeft)
++			RightFidgetActivated(InteractionCompRight, Companion);
++		else
++			LeftFidgetActivated(InteractionCompLeft, Companion);
++		ItoCoop::EnterSeat(Companion, this, "fidget elevator handle", true);
+ 	}
+ 
+ 	void SetSpinnerMesh(bool bIsYellow, bool bLeft)

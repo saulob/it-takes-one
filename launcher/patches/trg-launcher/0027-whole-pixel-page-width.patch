@@ -1,0 +1,14 @@
+diff --git a/include/trg/layout.h b/include/trg/layout.h
+--- a/include/trg/layout.h
++++ b/include/trg/layout.h
+@@ -135,8 +135,8 @@
+ // The panel drawn over a border softens one pixel of it.
+ inline float PanelBorderWidth(float scale) { return LineThickness(scale) + 1.0f; }
+ 
+-// A page's width with room for its scrollbar, so that the bar appearing moves nothing.
+-inline float StableContentWidth(float body_width, float scrollbar_size) { return body_width - scrollbar_size; }
++// A page's width less its scrollbar, in whole pixels: a fraction would leave the page scrolling sideways.
++inline float StableContentWidth(float body_width, float scrollbar_size) { return std::floor(body_width) - std::ceil(scrollbar_size); }
+ 
+ inline constexpr float SidebarLabelX() { return kSidebarIconInset + kSidebarIcon + kSidebarIconGap; }
+ 

@@ -1,0 +1,29 @@
+--- a/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBossCenterPillar.as
++++ b/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBossCenterPillar.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.Clockwork.BullMiniBoss.ClockworkBullBossData;
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
++import ItTakesOne.ItoSolo;
+ 
+ 
+ class AClockworkBullBossPillar : AHazeActor
+@@ -25,10 +26,19 @@
+ 	UPROPERTY()
+ 	EClockworkBullBossPillarStatus PillarStatus;
+ 
++	const float ItoArenaRadius = 3000.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
++		ItoDescribeSoloHold();
++	}
+ 
++	// Solo: the human May baits the bull anywhere in front of the pillar, so the companion Cody holds it across the arena.
++	private void ItoDescribeSoloHold()
++	{
++		if (ItoSolo::IsSessionActive())
++			TimeComponent.ItoNearRadius = ItoArenaRadius;
+ 	}
+ 
+ 	// UFUNCTION()

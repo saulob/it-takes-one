@@ -1,0 +1,52 @@
+--- a/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBoss.as
++++ b/Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockworkBullBoss.as
+@@ -15,6 +15,8 @@
+ // FUNCTIONS
+ import void SetupBullBossForPlayer(AClockworkBullBoss) from "Cake.LevelSpecific.Clockwork.BullMiniBoss.ClockWorkBullBossPlayerComponent";
+ import void TriggerImpactOnPlayer(FBullValidImpactData, AHazePlayerCharacter) from "Cake.LevelSpecific.Clockwork.BullMiniBoss.ClockWorkBullBossPlayerComponent";
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ delegate void FOnAnimationValidationComplete();
+ event void FOnAnimationValidationCompleteSignature();
+@@ -284,6 +286,8 @@
+ 	float LockedHeight = 0;
+ 	float MoveToChargeSpeed = -1;
+ 	float ActiveTimeControlTime = 0;
++	bool bItoIgnoreCompanion = false;
++	bool bItoCodyBaits = false;
+ 
+ 	private bool bIsWaitingForNetworkAnimationValidation = false;
+ 	private FOnAnimationValidationCompleteSignature OnPendingAnimationValidationComplete;
+@@ -535,6 +539,9 @@
+ 		if(PlayerToTest == nullptr)
+ 			return false;
+ 
++		if (bItoIgnoreCompanion && ItoSolo::IsCompanion(PlayerToTest))
++			return false;
++
+ 		if(PlayerToTest.IsPlayerDead())
+ 			return false;
+ 
+@@ -881,9 +888,21 @@
+ 		TriggerImpactOnPlayer(Impact, Player);
+ 	}
+ 
++	// Solo: the companion is never a target, so attacks and charges go to the human; a human Cody baits the charge himself.
++	private void ItoUpdateSoloRules()
++	{
++		const bool bAdapted = bIsInCombat && ItoSolo::IsSessionActive() && ItoSolo::ShouldAdapt(this, "ClockworkBullBoss");
++		bItoIgnoreCompanion = bAdapted;
++		bItoCodyBaits = bAdapted && ItoSolo::IsHuman(Game::GetCody());
++		if (bAdapted)
++			ItoAssist::ReportMechanism(this, "ClockworkBullBoss", "ClockworkBullBoss",
++				"the companion is never targeted; a human Cody baits the charge and dodges it in the escape window");
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoUpdateSoloRules();
+ 		if(Time::GetGameTimeSeconds() >= RotationBlockTime)
+ 			RotationTimeChangeLeft = FMath::Max(RotationTimeChangeLeft - DeltaTime, 0.f);
+ 

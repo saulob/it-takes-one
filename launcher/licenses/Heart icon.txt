@@ -1,0 +1,3 @@
+"Heart", SVG Repo (www.svgrepo.com), https://www.svgrepo.com/svg/532473/heart
+CC0 1.0 Universal, public domain dedication: https://creativecommons.org/publicdomain/zero/1.0/
+Adapted: drawn in white and exported as a 64x64 PNG.

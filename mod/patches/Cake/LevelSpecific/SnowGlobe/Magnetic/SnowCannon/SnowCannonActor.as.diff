@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/SnowCannonActor.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/SnowCannonActor.as
+@@ -5,6 +5,8 @@
+ import Peanuts.Audio.AudioStatics;
+ 
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ event void FOnActivationEvent();
+ event void FOnThumperCockEvent();
+@@ -284,6 +286,8 @@
+ 		bActivated = true;
+ 		bThumperCocked = false;
+ 		ControllingPlayer = InControllingPlayer;
++		if (ItoSolo::IsHuman(InControllingPlayer))
++			ItoAssist::ReportMechanism(this, "SnowCannonClimb", "SnowCannonClimb", "operator and climber: the companion Cody fires the pads of the human May's way up, the companion May climbs the ones the human Cody fires; the pads stay where they hit, so switching with View works as well");
+ 
+ 		OnActivated.Broadcast();
+ 		OnThumperCockStarted.Broadcast();

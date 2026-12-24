@@ -1,0 +1,47 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseManager.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseManager.as
+@@ -7,6 +7,9 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.MicrophoneChase.MicrophoneChaseRespawnSpline;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.MicrophoneChase.MicrophoneChaseCheckpoint;
+ import Peanuts.AutoMove.CharacterAutoMoveComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FMicrophoneChaseManagerDelegate();
+ 
+@@ -184,7 +187,11 @@
+ 
+ 	void OnDoorInteraction(AHazePlayerCharacter Player)
+ 	{
++		if (bItoDoorCountedForBoth && ItoSolo::IsCompanion(Player))
++			return;
+ 		NumDoorsInteracted++;
++		if (NumDoorsInteracted == 1 && ItoCoop::HumanCountsForBoth(this, Player, "MicrophoneChaseDoors"))
++			ItoCountDoorForBoth();
+ 
+ 		if(NumDoorsInteracted > 1)
+ 		{
+@@ -228,9 +235,22 @@
+ 		bStartedApproachingDoors = true;
+ 	}
+ 
++	bool bItoDoorCountedForBoth = false;
++
++	// Solo: the human's door counts as both doors, so the original "more than one" checks start the approach and save
++	// the players; a later companion door does not start the approach twice.
++	void ItoCountDoorForBoth()
++	{
++		bItoDoorCountedForBoth = true;
++		NumDoorsInteracted++;
++		ItoLog::Info("MicrophoneChase", "the human's door counts for both players");
++	}
++
+ 	void OnClosedDoor()
+ 	{
+ 		NumDoorsClosed++;
++		if (NumDoorsClosed == 1 && ItoCoop::HumanCountsForBoth(this, ItoSolo::GetHuman(), "MicrophoneChaseDoors"))
++			NumDoorsClosed++;
+ 
+ 		if(NumDoorsClosed > 1 && HasControl())
+ 		{

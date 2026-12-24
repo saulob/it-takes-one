@@ -1,0 +1,36 @@
+--- a/Peanuts/ButtonMash/ButtonMashComponent.as
++++ b/Peanuts/ButtonMash/ButtonMashComponent.as
+@@ -1,5 +1,8 @@
+ import Peanuts.ButtonMash.ButtonMashWidget;
+ import Peanuts.ButtonMash.ButtonMashHandleBase;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAttic;
+ 
+ #if TEST
+ const FConsoleVariable CVar_ButtonMashAutoPass("Haze.ButtonMashAutoPass", 0);
+@@ -68,7 +71,24 @@
+ 		float CurRate = GetRatePerSecond(MashCount, MashTimer);
+ 
+ 		CurrentButtonMash.MashRateControlSide = FMath::Lerp(PrevRate, CurRate, MashTimer / TimingWindow);
++		ItoMashForCompanion();
+ 	}
++
++	// The game started a mash for the companion's role: it mashes at the human's rate while the human mashes too, else steadily.
++	void ItoMashForCompanion()
++	{
++		AHazePlayerCharacter Companion = Cast<AHazePlayerCharacter>(Owner);
++		if (!ItoSolo::IsCompanion(Companion) || ItoAttic::PressesItself())
++			return;
++		AHazePlayerCharacter Human = Companion.OtherPlayer;
++		if (ItoCoop::CompanionPartFor(CurrentButtonMash, Human, "ButtonMash", "the companion's mash follows the human") == nullptr)
++			return;
++		UButtonMashComponent HumanMash = UButtonMashComponent::Get(Human);
++		const bool bHumanMashing = HumanMash != nullptr && HumanMash.CurrentButtonMash != nullptr;
++		CurrentButtonMash.MashRateControlSide = bHumanMashing ? HumanMash.CurrentButtonMash.MashRateControlSide : ItoSteadyMashRate;
++	}
++
++	const float ItoSteadyMashRate = 8.f;
+ 
+ 	void DoMashPulse()
+ 	{

@@ -1,0 +1,44 @@
+--- a/Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombExplodeCapability.as
++++ b/Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombExplodeCapability.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.Clockwork.FlyingBomb.FlyingBomb;
+ import Cake.LevelSpecific.Clockwork.Bird.ClockworkBirdFlyingComponent;
+ import Cake.LevelSpecific.Clockwork.FlyingBomb.FlyingBombHitResponseComponent;
++import Cake.LevelSpecific.Clockwork.FlyingBomb.FlyingBombCoreHitbox;
++import ItTakesOne.ItoDamage;
+ 
+ class UFlyingBombExplodeCapability : UHazeCapability
+ {
+@@ -69,6 +71,7 @@
+ 			if (ResponseComp != nullptr)
+ 			{
+ 				ResponseComp.OnHitByFlingBomb.Broadcast(Bomb.ActorLocation, Bomb.LastHeldPlayer);
++				ItoScaleCoreHit(HitActor, ResponseComp);
+ 			}
+ 		}
+ 
+@@ -97,6 +100,24 @@
+ 		Bomb.UnblockCapabilities(n"FlyingBombAI", this);
+ 	}
+ 
++	// The core Blueprint takes 1 health per hit event and destroys itself at 0 without a guard, so extra hits stop at 0.
++	void ItoScaleCoreHit(AActor HitActor, UFlyingBombHitResponseComponent ResponseComp)
++	{
++		AFlyingBombCoreHitbox Core = Cast<AFlyingBombCoreHitbox>(HitActor);
++		if (Core == nullptr)
++			return;
++		const int Remaining = Core.ItoHitsLeftAfterHit();
++		if (Remaining <= 0)
++			return;
++		const float Scaled = ItoDamage::Scale(1.f, Core, float(Remaining + 1), "flying bomb core");
++		const int Extra = FMath::Min(Remaining, FMath::Max(0, FMath::RoundToInt(Scaled) - 1));
++		for (int Index = 0; Index < Extra; ++Index)
++		{
++			Core.ItoHitsTaken += 1;
++			ResponseComp.OnHitByFlingBomb.Broadcast(Bomb.ActorLocation, Bomb.LastHeldPlayer);
++		}
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{

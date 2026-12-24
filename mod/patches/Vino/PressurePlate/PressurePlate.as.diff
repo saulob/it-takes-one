@@ -1,0 +1,495 @@
+--- a/Vino/PressurePlate/PressurePlate.as
++++ b/Vino/PressurePlate/PressurePlate.as
+@@ -1,4 +1,10 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoMechanisms;
++import ItTakesOne.ItoCoopTask;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ event void FOnPressurePlateActivated();
+ event void FOnPressurePlateDeactivated();
+@@ -54,6 +60,27 @@
+     FOnPressurePlateDeactivated OnPressurePlateDeactivated;
+ 
+ 	TArray<AHazeActor> ActorsOnPlate;
++	AActor ItoPowerCore;
++	AHazePlayerCharacter ItoHolder;
++	bool bItoLatched = false;
++	bool bItoDrawbridgePlate = false;
++	FTimerHandle ItoLatchTimer;
++	AActor ItoPipe;
++	AActor ItoCrossingPlatform;
++	bool bItoCrossingHeld = false;
++	AActor ItoPairedPlate;
++	float ItoPairStationTime = 0.f;
++	bool bItoPairHeld = false;
++	bool bItoPairSolved = false;
++	APressurePlate ItoTrioLeader;
++	TArray<APressurePlate> ItoTrio;
++	APressurePlate ItoTrioHeld;
++	AHazePlayerCharacter ItoTrioPresser;
++	float ItoTrioStationTime = 0.f;
++	bool bItoTrioSolved = false;
++	bool bItoTrioLatched = false;
++	float ItoReleasedAt = -100.f;
++	FTimerHandle ItoTrioLatchTimer;
+     bool bActiveLocal = false;
+ 
+ 	UPROPERTY()
+@@ -72,6 +99,7 @@
+ 
+ 		MovePlateTimeLike.BindUpdate(this, n"UpdateMovePlate");
+ 		MovePlateTimeLike.BindFinished(this, n"FinishMovePlate");
++		ItoFindSoloRole();
+     }
+ 
+     UPROPERTY()
+@@ -119,11 +147,31 @@
+ 					Player.PlayForceFeedback(ActivatedForceFeedback, false, true, n"PressurePlate");
+ 			}
+ 
++			if (bItoLatched)
++			{
++				System::ClearAndInvalidateTimerHandle(ItoLatchTimer);
++				bItoLatched = false;
++				ItoHolder = nullptr;
++			}
++			if (bItoTrioLatched)
++			{
++				System::ClearAndInvalidateTimerHandle(ItoTrioLatchTimer);
++				bItoTrioLatched = false;
++			}
++			if (bItoDrawbridgePlate && !bSticky && ItoCoop::Simplifies(this, "CastleDrawbridge"))
++			{
++				bSticky = true;
++				ItoLog::Info("Adaptation", "pressure plate " + ItoLog::Describe(this) + " pressed; it stays down and the drawbridge stays lowered");
++			}
+ 			ActorsOnPlate.AddUnique(ImpactingActor);
+ 		}
+ 		else
+ 		{
+ 			ActorsOnPlate.Remove(ImpactingActor);
++			if (ActorsOnPlate.Num() == 0 && ItoLatchForHuman(ImpactingActor))
++				return;
++			if (ActorsOnPlate.Num() == 0 && ItoTrioLatch(ImpactingActor))
++				return;
+ 
+ 			if (ActorsOnPlate.Num() == 0)
+ 			{
+@@ -134,6 +182,405 @@
+ 					NetSetPlateActive(false);
+ 			}
+ 		}
++	}
++
++	bool ItoLatchForHuman(AHazeActor LeavingActor)
++	{
++		if (!ItoHasLatchAnchor() || !bActiveControl)
++			return false;
++		if (bSticky || !ItoCoop::HumanCountsForBoth(this, Cast<AHazePlayerCharacter>(LeavingActor), "PressurePlateLatch"))
++			return false;
++		if (!bItoLatched)
++		{
++			ItoHolder = Cast<AHazePlayerCharacter>(LeavingActor);
++			bItoLatched = true;
++			ItoLatchTimer = System::SetTimer(this, n"ItoCheckLatch", 0.5f, true);
++			ItoLog::Info("Adaptation", "pressure plate " + ItoLog::Describe(this) + " stays pressed for the solo human");
++		}
++		return true;
++	}
++
++	UFUNCTION()
++	void ItoCheckLatch()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (bItoLatched && ItoHasLatchAnchor() && !ItoHumanOnPartnerPlate(Human)
++			&& ItoSolo::IsHuman(ItoHolder) && ItoCoop::IsAvailable(Human) && !Game::IsInLoadingScreen()
++			&& Human.ActorLocation.Distance(ActorLocation) < ItoLatchReach)
++			return;
++		System::ClearAndInvalidateTimerHandle(ItoLatchTimer);
++		ItoHolder = nullptr;
++		if (!bItoLatched)
++			return;
++		bItoLatched = false;
++		if (!bActiveControl || bSticky)
++			return;
++		if (ActorsOnPlate.Num() != 0)
++			return;
++		MovePlateTimeLike.Reverse();
++		if (HasControl())
++			NetSetPlateActive(false);
++	}
++
++	const float ItoLatchReach = 4000.f;
++	const float ItoCrossingReach = 1800.f;
++	const float ItoCrossingRelease = 2400.f;
++
++	// Moon Baboon pipe plates lock the pipe under them; the Clockwork forest plates give a platform on the far track its type.
++	void ItoFindSoloRole()
++	{
++		const FString Own = Name.ToString();
++		bItoDrawbridgePlate = Own == "BP_PressurePlate_2" && System::GetPathName(this).Contains("/Castle_Dungeon_BP.");
++		if (Own.StartsWith("BP_PressurePlate_"))
++			ItoPipe = ItoMechanisms::LevelActor(this, Own.Replace("BP_PressurePlate_", "BP_SpaceTurnablePipe_"));
++		ItoCrossingPlatform = ItoMechanisms::LevelActor(this, ItoCrossingPlatformName(Own));
++		if (ItoCrossingPlatform != nullptr)
++			System::SetTimer(this, n"ItoHoldForCrossing", 0.5f, true);
++		ItoPairedPlate = ItoMechanisms::LevelActor(this, ItoPairedPlateName(Own));
++		if (ItoPairedPlate != nullptr)
++			System::SetTimer(this, n"ItoTickPairedPlate", ItoPairTick, true);
++		ItoFindTrio(Own);
++	}
++
++	// Gates of Time: the lamp puzzle lights only while its three plates are pressed together (a lamp stays lit 0.95 s after
++	// its plate is left); in co-op one player holds a plate and May's clone covers her run between the other two.
++	void ItoFindTrio(FString Own)
++	{
++		if (!System::GetPathName(this).Contains("/Clockwork_Tutorial_BP.") || !ItoIsTrioPlate(Own))
++			return;
++		ItoTrioLeader = Cast<APressurePlate>(ItoMechanisms::LevelActor(this, "BP_PressurePlate11"));
++		if (ItoTrioLeader != this)
++			return;
++		for (FString Plate : ItoTrioNames())
++		{
++			APressurePlate Member = Cast<APressurePlate>(ItoMechanisms::LevelActor(this, Plate));
++			if (Member != nullptr)
++				ItoTrio.Add(Member);
++		}
++		if (ItoTrio.Num() == 3)
++			System::SetTimer(this, n"ItoTickTrio", ItoPairTick, true);
++	}
++
++	const float ItoTrioReach = 4000.f;
++	const float ItoFar = 1000000000.f;
++	// Just under the lamp manager's 0.95 s DeactivateLight delay, so a lamp counted lit here is still lit in the level.
++	const float ItoLampGrace = 0.9f;
++
++	bool ItoLampLit()
++	{
++		return bActiveControl || Time::GetGameTimeSeconds() - ItoReleasedAt < ItoLampGrace;
++	}
++
++	float ItoTrioDistance(AHazePlayerCharacter Player)
++	{
++		float Nearest = ItoFar;
++		for (APressurePlate Plate : ItoTrio)
++			Nearest = FMath::Min(Nearest, Player.ActorLocation.Distance(Plate.ActorLocation));
++		return Nearest;
++	}
++
++	// The real completion of the plate puzzle this plate belongs to (lamp trio or paired door).
++	bool ItoPuzzleSolved()
++	{
++		if (ItoTrioLeader != nullptr)
++			return ItoTrioLeader.bItoTrioSolved;
++		return bItoPairSolved;
++	}
++
++	TArray<FString> ItoTrioNames()
++	{
++		TArray<FString> Names;
++		Names.Add("BP_PressurePlate10_2");
++		Names.Add("BP_PressurePlate11");
++		Names.Add("BP_PressurePlate12");
++		return Names;
++	}
++
++	bool ItoIsTrioPlate(FString Own)
++	{
++		return ItoTrioNames().Contains(Own);
++	}
++
++	// Solo: once the human stands on a lamp plate the companion holds the plate farthest from it; the human May lights the
++	// other two with her clone, a human Cody has the plate he leaves kept pressed while he runs to the last one.
++	UFUNCTION()
++	void ItoTickTrio()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (bItoTrioSolved || Human == nullptr || Companion == nullptr)
++			return;
++		if (ItoTrio[0].ItoLampLit() && ItoTrio[1].ItoLampLit() && ItoTrio[2].ItoLampLit())
++		{
++			ItoEndTrio("all three lamp plates pressed together; the puzzle launcher starts", true);
++			return;
++		}
++		APressurePlate HumanPlate = ItoTrioPlateOf(Human);
++		if (ItoTrioHeld == nullptr || HumanPlate == ItoTrioHeld)
++		{
++			if (ItoTrioHeld != nullptr)
++				ItoEndTrio("", false);
++			if (HumanPlate != nullptr)
++				ItoPickTrioPlate(HumanPlate, Companion);
++			return;
++		}
++		const FString Stop = ItoTrioStop(Human, Companion);
++		if (!Stop.IsEmpty())
++		{
++			ItoLog::Info("TrioPlates", "the companion leaves " + ItoLog::Describe(ItoTrioHeld) + ": " + Stop);
++			ItoEndTrio("", false);
++			return;
++		}
++		if (IsPlayerDead(Human))
++			return;
++		const bool bAtStation = ItoCoopTask::Post(ItoTrioHeld, "ClockworkTrioPlates", "light the other two lamp plates",
++			"stand on " + ItoTrioHeld.Name.ToString(), "all three lamps lit", ItoTrioHeld.ActorLocation, 60.f);
++		if (!bAtStation)
++		{
++			ItoTrioStationTime = 0.f;
++			return;
++		}
++		ItoTrioStationTime += ItoPairTick;
++		if (ItoTrioStationTime >= 1.f && ItoTrioPresser == nullptr && ItoTrioHeld.ItoHoldForCompanion(Companion, true))
++		{
++			ItoTrioPresser = Companion;
++			ItoLog::Info("TrioPlates", "companion " + ItoLog::PlayerName(Companion) + " holds " + ItoLog::Describe(ItoTrioHeld) + "; the human lights the other two"
++				+ (Human.IsMay() ? " (clone on one, teleport back within the lamp's 0.95 s)" : " (the plate Cody leaves stays pressed while he runs to the last)"));
++		}
++	}
++
++	FString ItoTrioStop(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		if (Game::IsInLoadingScreen())
++			return "a loading screen";
++		if (IsPlayerDead(Companion) || Companion.bIsControlledByCutscene)
++			return "the companion is unavailable";
++		if (ItoTrioPresser != nullptr && ItoTrioPresser != Companion)
++			return "control moved to the character holding it";
++		if (ItoTrioDistance(Human) > ItoTrioReach)
++			return "the human left the lamp puzzle";
++		return "";
++	}
++
++	APressurePlate ItoTrioPlateOf(AHazePlayerCharacter Player)
++	{
++		for (APressurePlate Plate : ItoTrio)
++		{
++			if (Plate.ActorsOnPlate.Contains(Player))
++				return Plate;
++		}
++		return nullptr;
++	}
++
++	// A plate the companion already stands on (left there by a switch) is kept; otherwise it takes the farthest one.
++	void ItoPickTrioPlate(APressurePlate HumanPlate, AHazePlayerCharacter Companion)
++	{
++		float Farthest = -1.f;
++		APressurePlate Own = ItoTrioPlateOf(Companion);
++		if (Own != nullptr && Own != HumanPlate)
++		{
++			ItoTrioHeld = Own;
++			ItoTrioStationTime = 0.f;
++			ItoLog::Info("TrioPlates", "human " + ItoLog::PlayerName(ItoSolo::GetHuman()) + " on " + ItoLog::Describe(HumanPlate) + "; companion "
++				+ ItoLog::PlayerName(Companion) + " stays on " + ItoLog::Describe(Own));
++			return;
++		}
++		for (APressurePlate Plate : ItoTrio)
++		{
++			const float Distance = Plate.ActorLocation.Distance(HumanPlate.ActorLocation);
++			if (Plate != HumanPlate && Distance > Farthest)
++			{
++				Farthest = Distance;
++				ItoTrioHeld = Plate;
++			}
++		}
++		ItoTrioStationTime = 0.f;
++		ItoLog::Info("TrioPlates", "human " + ItoLog::PlayerName(ItoSolo::GetHuman()) + " on " + ItoLog::Describe(HumanPlate) + "; companion "
++			+ ItoLog::PlayerName(Companion) + " walks to " + ItoLog::Describe(ItoTrioHeld));
++	}
++
++	void ItoEndTrio(FString Result, bool bSolved)
++	{
++		APressurePlate Held = ItoTrioHeld;
++		if (Held != nullptr && ItoTrioPresser != nullptr && Held.ActorsOnPlate.Contains(ItoTrioPresser) && ItoTrioPresser.HasControl())
++			Held.NetSetActorOnPlate(ItoTrioPresser, false);
++		ItoTrioPresser = nullptr;
++		ItoTrioHeld = nullptr;
++		ItoTrioStationTime = 0.f;
++		if (!bSolved)
++			return;
++		bItoTrioSolved = true;
++		if (Held != nullptr)
++			ItoCoopTask::Confirm(Held, Result);
++		ItoLog::Info("TrioPlates", Result + "; the companion follows again");
++	}
++
++	// Stands in for May's clone when the human is Cody: the plate he steps off stays pressed until he is back, the puzzle is
++	// solved, the companion stops holding its plate or he leaves.
++	bool ItoTrioLatch(AHazeActor LeavingActor)
++	{
++		AHazePlayerCharacter Leaving = Cast<AHazePlayerCharacter>(LeavingActor);
++		if (ItoTrioLeader == nullptr || !bActiveControl || Leaving == nullptr || !Leaving.IsCody() || !ItoSolo::IsHuman(Leaving))
++			return false;
++		if (ItoTrioLeader.ItoTrioHeld == this || ItoTrioLeader.ItoTrioPresser == nullptr || !ItoCoop::Simplifies(this, "ClockworkTrioPlates"))
++			return false;
++		if (!bItoTrioLatched)
++		{
++			bItoTrioLatched = true;
++			ItoTrioLatchTimer = System::SetTimer(this, n"ItoCheckTrioLatch", 0.2f, true);
++			ItoLog::Info("Adaptation", "lamp plate " + ItoLog::Describe(this) + " stays pressed while the human Cody runs to the last lamp plate");
++		}
++		return true;
++	}
++
++	UFUNCTION()
++	void ItoCheckTrioLatch()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (bItoTrioLatched && ItoTrioLeader != nullptr && !ItoTrioLeader.bItoTrioSolved && ItoTrioLeader.ItoTrioPresser != nullptr
++			&& Human != nullptr && Human.IsCody() && ItoCoop::IsAvailable(Human) && !Game::IsInLoadingScreen()
++			&& ItoTrioLeader.ItoTrioDistance(Human) < ItoTrioReach)
++			return;
++		System::ClearAndInvalidateTimerHandle(ItoTrioLatchTimer);
++		if (!bItoTrioLatched)
++			return;
++		bItoTrioLatched = false;
++		if (!bActiveControl || bSticky || ActorsOnPlate.Num() != 0)
++			return;
++		MovePlateTimeLike.Reverse();
++		if (HasControl())
++			NetSetPlateActive(false);
++	}
++
++	const float ItoPairTick = 0.2f;
++
++	// The dungeon crusher door opens when both plates are pressed together; the level then makes both sticky.
++	FString ItoPairedPlateName(FString Plate)
++	{
++		if (!System::GetPathName(this).Contains("/Castle_Dungeon_Crusher_BP."))
++			return "";
++		if (Plate == "BP_PressurePlate4")
++			return "BP_PressurePlate5";
++		if (Plate == "BP_PressurePlate5")
++			return "BP_PressurePlate4";
++		return "";
++	}
++
++	// Solo: while the human stands on this plate, the companion walks to the paired one and stays until both are pressed.
++	UFUNCTION()
++	void ItoTickPairedPlate()
++	{
++		APressurePlate Partner = Cast<APressurePlate>(ItoPairedPlate);
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Partner == nullptr || Human == nullptr || Companion == nullptr)
++			return;
++		if (bSticky && Partner.bSticky)
++		{
++			ItoFinishPair(Partner, Companion, "both plates pressed; the door opens");
++			return;
++		}
++		if (!ActorsOnPlate.Contains(Human) || IsPlayerDead(Human) || IsPlayerDead(Companion) || Game::IsInLoadingScreen())
++		{
++			ItoFinishPair(Partner, Companion, "");
++			return;
++		}
++		if (Partner.ActorsOnPlate.Contains(Companion) && !bItoPairHeld)
++			return;
++		const bool bAtStation = ItoCoopTask::Post(Partner, "PairedPressurePlate", "stand on " + Name.ToString(),
++			"stand on " + Partner.Name.ToString(), "both plates pressed", Partner.ActorLocation, 60.f);
++		if (!bAtStation)
++		{
++			ItoPairStationTime = 0.f;
++			return;
++		}
++		if (ItoPairStationTime == 0.f)
++			ItoLog::Info("PairedPlate", "human " + ItoLog::PlayerName(Human) + " on " + ItoLog::Describe(this) + "; companion "
++				+ ItoLog::PlayerName(Companion) + " holds " + ItoLog::Describe(Partner));
++		ItoPairStationTime += ItoPairTick;
++		// Standing at the station without a floor impact (a slope or the capsule edge) still counts as holding the plate.
++		if (ItoPairStationTime >= 1.f && !bItoPairHeld && Partner.ItoHoldForCompanion(Companion, true))
++			bItoPairHeld = true;
++	}
++
++	void ItoFinishPair(APressurePlate Partner, AHazePlayerCharacter Companion, FString Result)
++	{
++		ItoPairStationTime = 0.f;
++		if (bItoPairHeld)
++		{
++			bItoPairHeld = false;
++			Partner.ItoHoldForCompanion(Companion, false);
++		}
++		if (Result.IsEmpty() || bItoPairSolved)
++			return;
++		bItoPairSolved = true;
++		Partner.bItoPairSolved = true;
++		ItoCoopTask::Confirm(Partner, Result);
++		ItoLog::Info("PairedPlate", ItoLog::Describe(this) + " and " + ItoLog::Describe(Partner) + ": " + Result + "; the companion follows again");
++	}
++
++	FString ItoCrossingPlatformName(FString Plate)
++	{
++		if (Plate == "BP_PressurePlate1")
++			return "BP_DisappearingTimePlatform7";
++		if (Plate == "BP_PressurePlate2")
++			return "BP_DisappearingTimePlatform8";
++		return "";
++	}
++
++	bool ItoHasLatchAnchor()
++	{
++		AActor Anchor = ItoPowerCore != nullptr ? ItoPowerCore : ItoPipe;
++		return Anchor != nullptr && !Anchor.IsActorBeingDestroyed();
++	}
++
++	// Stepping on the other pipe's plate unlocks this pipe, so one player locks and turns each pipe in turn.
++	bool ItoHumanOnPartnerPlate(AHazePlayerCharacter Human)
++	{
++		if (ItoPipe == nullptr || Human == nullptr)
++			return false;
++		const FString Own = Name.ToString();
++		const FString Partner = Own.EndsWith("Bottomleft") ? "BP_PressurePlate_TopRight" : "BP_PressurePlate_Bottomleft";
++		APressurePlate Plate = Cast<APressurePlate>(ItoMechanisms::LevelActor(this, Partner));
++		return Plate != nullptr && Plate != this && Plate.ActorsOnPlate.Contains(Human);
++	}
++
++	// Solo: the partner holds this plate while the other crosses the far track, so it is held while the human nears its platform.
++	UFUNCTION()
++	void ItoHoldForCrossing()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		bool bHold = false;
++		if (Human != nullptr && ItoCrossingPlatform != nullptr && !ActorsOnPlate.Contains(Human) && ItoCoop::IsAvailable(Human)
++			&& ItoCoop::Simplifies(this, "PressurePlateCrossing"))
++		{
++			FVector Offset = Human.ActorLocation - ItoCrossingPlatform.ActorLocation;
++			Offset.Z = 0.f;
++			bHold = Offset.Size() < (bItoCrossingHeld ? ItoCrossingRelease : ItoCrossingReach);
++		}
++		if (bHold == bItoCrossingHeld || !ItoHoldForCompanion(Companion, bHold))
++			return;
++		bItoCrossingHeld = bHold;
++		ItoLog::Info("Adaptation", "pressure plate " + ItoLog::Describe(this) + (bHold ? " held" : " released") + " for the crossing at " + ItoLog::Describe(ItoCrossingPlatform));
++	}
++
++	// A sticky plate only the companion's ability reaches is stepped on and off through the original path, so it stays pressed.
++	bool ItoPressForCompanion(AHazePlayerCharacter Companion)
++	{
++		if (!bSticky || bActiveControl || ActorsOnPlate.Num() != 0 || !ItoHoldForCompanion(Companion, true))
++			return false;
++		ItoHoldForCompanion(Companion, false);
++		ItoLog::Info("Adaptation", "sticky pressure plate " + ItoLog::Describe(this) + " pressed for companion " + Companion.Name.ToString());
++		return true;
++	}
++
++	bool ItoHoldForCompanion(AHazePlayerCharacter Companion, bool bHold)
++	{
++		if (Companion == nullptr || !Companion.HasControl() || ActorsOnPlate.Contains(Companion) == bHold)
++			return false;
++		NetSetActorOnPlate(Companion, bHold);
++		return true;
+ 	}
+ 
+ 	UFUNCTION(NetFunction, NotBlueprintCallable)
+@@ -179,6 +626,7 @@
+         if(bActiveControl && !bSticky)
+         {
+             bActiveControl = false;
++			ItoReleasedAt = Time::GetGameTimeSeconds();
+             OnPressurePlateDeactivated.Broadcast();
+ 			HazeAkComp.HazePostEvent(PlateDeactivatedAudioEvent);
+         }

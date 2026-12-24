@@ -1,0 +1,49 @@
+{
+  "schema": 2,
+  "game": "It Takes Two",
+  "steam_appid": "1426210",
+  "profiles": [
+    {
+      "id": "steam-26237470",
+      "label": "Steam build 26237470",
+      "binds_sha256": "acccd98a1b536d7b3ec1513ea48b66ba3dda340e3aa83efcbc66fde034860ab5"
+    },
+    {
+      "id": "win-2022-12-03",
+      "label": "Version 1.0.0.4 (December 2022)",
+      "binds_sha256": "3d554ee2922c687258175abbf2f386c6a455c2031d00f7aa6e73ffae775c0a77"
+    },
+    {
+      "id": "win-2021-04-21",
+      "label": "Version 1.0.0.2 (April 2021)",
+      "binds_sha256": "315fb7f8d69ab55a1baded44578a35ac007626992a80a7ed8e4f5d91473e5836"
+    },
+    {
+      "id": "win-2021-02-19",
+      "label": "Version 1.0.0.1 (March 2021)",
+      "binds_sha256": "d161715333f46e0a0e7cb5b8d45f638c53a3f7bcff8f242bd3f95407441f43b0"
+    },
+    {
+      "id": "win-2024-05-03",
+      "label": "Version 1.0.0.4 (May 2024)",
+      "binds_sha256": "902628080bbd15446964b2f84791b5c24bcee8cff4277c0cbe478af0ecf23489"
+    }
+  ],
+  "defaults": {
+    "settings": {
+      "solo": 1,
+      "scope": 1,
+      "preferred_character": 0,
+      "companion_follow": 3000,
+      "cutscene_skip": 1,
+      "verbose": 0,
+      "infinite_jump": 0,
+      "jump_height": 1,
+      "air_dash": 1,
+      "move_speed": 100,
+      "infinite_health": 0,
+      "damage_multiplier": 1,
+      "debug_hud": 1
+    }
+  }
+}

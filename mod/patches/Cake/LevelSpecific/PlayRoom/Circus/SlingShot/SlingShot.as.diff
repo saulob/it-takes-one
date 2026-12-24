@@ -1,0 +1,143 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/SlingShot/SlingShot.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/SlingShot/SlingShot.as
+@@ -1,6 +1,10 @@
+ import Vino.Interactions.InteractionComponent;
+ import Vino.Pickups.PlayerPickupComponent;
+ import Vino.Pickups.PickupActor;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCircus;
+ 
+ 
+ event void FSlingShotFiredEventSignature(AHazePlayerCharacter FullScreenPlayer);
+@@ -231,6 +235,11 @@
+ 		Player.PlaySlotAnimation(FHazeAnimationDelegate(), BlendOutDelegate, Animation, false, EHazeBlendType::BlendType_Inertialization, 0.2f, 1.f);
+ 		Player.BlockCapabilities(CapabilityTags::Movement, this);
+ 		ArmingPlayer = Player;
++		if (ItoSolo::IsSessionActive())
++		{
++			ItoCircus::Assign(EItoCircusStep::Slingshot, this, "loads the marble and pulls one handle", "pulls the other handle");
++			ItoCircus::Transfer("trapeze marble", Name.ToString(), "loaded by " + ItoLog::PlayerName(Player));
++		}
+ 		OnArmedSlingshot.Broadcast(Player);
+ 	}
+ 
+@@ -259,6 +268,7 @@
+ 	UFUNCTION()
+ 	void InteractedLeft(UInteractionComponent Component, AHazePlayerCharacter Player)
+ 	{
++		ItoSeatCompanion(Player, false);
+ 		InteractingPlayerOnLeft = Player;
+ 		InteractionLeft.Disable(n"Interacting");
+ 		Player.SetCapabilityAttributeObject(n"SlingShot", this);
+@@ -285,6 +295,7 @@
+ 	UFUNCTION()
+ 	void InteractedRight(UInteractionComponent Component, AHazePlayerCharacter Player)
+ 	{
++		ItoSeatCompanion(Player, true);
+ 		InteractingPlayerOnRight = Player;
+ 		InteractionRight.Disable(n"Interacting");
+ 		Player.SetCapabilityAttributeObject(n"SlingShot", this);
+@@ -302,6 +313,72 @@
+ 		}
+ 	}
+ 
++	// One handle gives at most 1 and the shot needs more than 1.1: the companion takes the free handle before the human's
++	// own handler runs, so the human is the second puller and gets the fullscreen view.
++	void ItoSeatCompanion(AHazePlayerCharacter Player, bool bCompanionLeft)
++	{
++		if (!ItoSolo::IsHuman(Player) || (bCompanionLeft ? InteractingPlayerOnLeft : InteractingPlayerOnRight) != nullptr)
++			return;
++		if (!bIsArmed)
++		{
++			ItoCircus::Block("the slingshot is not armed: the trapeze marble must be carried to " + Name.ToString() + " and loaded first");
++			return;
++		}
++		ItoCircus::Assign(EItoCircusStep::Slingshot, this, "pulls one handle", "pulls the other handle as the human does");
++		UInteractionComponent FreeHandle = bCompanionLeft ? InteractionLeft : InteractionRight;
++		AHazePlayerCharacter Companion = Player.OtherPlayer;
++		if (Companion == InteractingPlayerOnLeft || Companion == InteractingPlayerOnRight
++			|| FreeHandle.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++			return;
++		Companion = ItoCoop::CompanionPartFor(this, Player, "SlingShot", "the companion holds the other handle and pulls as the human does");
++		if (Companion == nullptr)
++			return;
++		ItoLog::MarkTeleport(Companion);
++		Companion.TeleportActor(FreeHandle.WorldLocation, FreeHandle.WorldRotation);
++		if (bCompanionLeft)
++			InteractedLeft(InteractionLeft, Companion);
++		else
++			InteractedRight(InteractionRight, Companion);
++		ItoCoop::EnterSeat(Companion, this, "slingshot handle", true);
++		ItoCircus::Task("both handles", "Slingshot: both handles held; pull back together and hold for 1.5 s.", "the handle held at the two-player maximum", "the marble is shot at the balloon");
++	}
++
++	// The shot needs the sum of both handles: the companion's handle follows the human's pull, as two players pulling alike.
++	void ItoMirrorPull(float Direction, AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Human = ItoSolo::IsCompanion(Player) ? Player.OtherPlayer : Player;
++		if (!ItoSolo::IsHuman(Human))
++			return;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		const bool bHumanLeft = InteractingPlayerOnLeft == Human;
++		const bool bPaired = bHumanLeft ? InteractingPlayerOnRight == Companion : (InteractingPlayerOnRight == Human && InteractingPlayerOnLeft == Companion);
++		if (!bPaired || !ItoCoop::HumanCountsForBoth(this, Human, "SlingShot"))
++			return;
++		const float HumanPull = Player == Human ? Direction : (bHumanLeft ? LeftPlayerMoveDirectionSync.Value : RightPlayerMoveDirectionSync.Value);
++		if (bHumanLeft)
++		{
++			RightPlayerMoveDirection = HumanPull;
++			RightPlayerMoveDirectionSync.Value = HumanPull;
++		}
++		else
++		{
++			LeftPlayerMoveDirection = HumanPull;
++			LeftPlayerMoveDirectionSync.Value = HumanPull;
++		}
++	}
++
++	// The companion holds its handle only while the human holds the other one; it lets go through the slingshot's own exit.
++	void ItoReleaseCompanion(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsHuman(Player))
++			return;
++		AHazePlayerCharacter Companion = Player.OtherPlayer;
++		if (InteractingPlayerOnLeft != Companion && InteractingPlayerOnRight != Companion)
++			return;
++		Companion.SetCapabilityActionState(n"ShootMarble", EHazeActionState::Active);
++		ItoCoop::LeaveSeat(Companion);
++	}
++
+ 	void SetFullScreen(AHazePlayerCharacter Player)
+ 	{
+ 		FullScreenPlayer = Player;
+@@ -332,6 +409,7 @@
+ 			RightPlayerMoveDirection = Direction;
+ 			RightPlayerMoveDirectionSync.Value = RightPlayerMoveDirection;
+ 		}
++		ItoMirrorPull(Direction, Player);
+ 	}
+ 
+ 	float GetPullAmount() property
+@@ -377,6 +455,7 @@
+ 		{
+ 			SetSplitScreen(PlayerCharacter);
+ 		}
++		ItoReleaseCompanion(PlayerCharacter);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -468,6 +547,12 @@
+ 		
+ 
+ 		OnMarbleShot.Broadcast(FullScreenPlayer);
++		if (ItoSolo::IsSessionActive())
++		{
++			ItoCircus::Transfer("trapeze marble", "balloon", "shot by " + Name.ToString());
++			ItoCircus::FinishStep(EItoCircusStep::Slingshot, "the marble was shot and the balloon popped");
++			ItoCircus::Assign(EItoCircusStep::Done, this, "finished The Greatest Show", "follows");
++		}
+ 	}
+ 
+ 	UFUNCTION()

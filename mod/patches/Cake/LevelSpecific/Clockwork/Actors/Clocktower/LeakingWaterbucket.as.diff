@@ -1,0 +1,37 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/Clocktower/LeakingWaterbucket.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/Clocktower/LeakingWaterbucket.as
+@@ -1,6 +1,8 @@
+ import Vino.Pickups.PickupActor;
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
+ import Vino.Pickups.PlayerPickupComponent;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCoop;
+ 
+ class ALeakingWaterBucket : APickupActor
+ {
+@@ -66,11 +68,25 @@
+ 		bool bShouldLeak = (Water > 0.f);
+ 		if (TimeControl.bIsCurrentlyBeingTimeControlled)
+ 			bShouldLeak = false;
++		TimeControl.bItoDriftSuspended = ItoHumanCarries();
++		if (TimeControl.bItoDriftSuspended)
++			bShouldLeak = false;
+ 
+ 		if (bShouldLeak && !WaterSplashFX.IsActive())
+ 			WaterSplashFX.Activate();
+ 		else if (!bShouldLeak && WaterSplashFX.IsActive())
+ 			WaterSplashFX.Deactivate();
++	}
++
++	// Solo: Cody holds the bucket's time while May carries it; the human carrying it alone gets the same no-leak hold.
++	bool ItoHumanCarries()
++	{
++		if (PlayerHoldingBucket == nullptr || !TimeControl.bAddConstantProgression)
++			return false;
++		if (!ItoCoop::HumanCountsForBoth(this, PlayerHoldingBucket, "ClockworkBucket"))
++			return false;
++		ItoLog::Limited("bucket:" + System::GetPathName(this), 10.f, "Adaptation", "the bucket carried by the human does not leak: " + ItoLog::Describe(this));
++		return true;
+ 	}
+ 
+ 	void StartLeakingWater()

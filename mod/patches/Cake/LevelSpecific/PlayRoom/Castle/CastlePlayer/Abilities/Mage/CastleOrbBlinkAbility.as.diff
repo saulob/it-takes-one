@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleOrbBlinkAbility.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleOrbBlinkAbility.as
+@@ -1,6 +1,7 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.Abilities.CastleAbilityCapability;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoCastleCheats;
+ 
+ class UCastleOrbBlinkAbility : UCastleAbilityCapability
+ {    
+@@ -193,6 +194,8 @@
+     {
+         if (!IsActive() && CooldownCurrent > 0)
+             CooldownCurrent -= DeltaTime;
++		if (CooldownCurrent > 0.f && ItoCastleCheats::NoCooldown(OwningPlayer, "Orb Blink"))
++			CooldownCurrent = 0.f;
+ 
+ 		if (SlotWidget != nullptr)
+ 		{

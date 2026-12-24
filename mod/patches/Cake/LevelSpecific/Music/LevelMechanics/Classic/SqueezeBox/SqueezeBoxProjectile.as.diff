@@ -1,0 +1,30 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Classic/SqueezeBox/SqueezeBoxProjectile.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Classic/SqueezeBox/SqueezeBoxProjectile.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
+ import Vino.Movement.Components.MovementComponent;
+ import Peanuts.Audio.HazeAudioEffects.DopplerEffect;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ event void FOnWallExploded());
+ event void FOnKilledPlayer(AHazePlayerCharacter Player));
+ 
+@@ -145,10 +147,18 @@
+ 		}
+ 	}
+ 
++	// Solo: Cody's shield covers a human May, whose companion cannot hold it in front of every wall.
++	bool ItoShieldCoversMay()
++	{
++		return ItoCoop::HumanCountsForBoth(this, Game::GetMay(), "CymbalShieldCover");
++	}
++
+ 	UFUNCTION()
+ 	void DamagePlayer(AHazePlayerCharacter Player)
+ 	{
+ 		if(!bPlayerCanTakeDamage)
++			return;
++		if (ItoSolo::IsCompanion(Player) || (Player.IsMay() && ItoShieldCoversMay()))
+ 			return;
+ 
+ 		if(Player.IsPlayerDead() == false)

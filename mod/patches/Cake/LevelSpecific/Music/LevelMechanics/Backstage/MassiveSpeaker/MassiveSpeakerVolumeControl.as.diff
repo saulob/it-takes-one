@@ -1,0 +1,97 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControl.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MassiveSpeaker/MassiveSpeakerVolumeControl.as
+@@ -1,6 +1,13 @@
+ import Vino.Interactions.InteractionComponent;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.MassiveSpeaker.MassiveSpeakerVolumeControlFeature;
+ import Vino.Pickups.PickupActor;
++import Cake.LevelSpecific.Music.LevelMechanics.Microphone;
++import Cake.LevelSpecific.Music.Singing.PowerfulSong.PowerfulSongInfo;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAttic;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ event void FMassiveVolumeControlEvent();
+ class AMassiveSpeakerVolumeControl : AHazeActor
+@@ -111,11 +118,80 @@
+     UFUNCTION()
+     void OnInteractionActivated(UInteractionComponent Component, AHazePlayerCharacter Player)
+ 	{
++		if (ItoHandToCompanion(Player))
++			return;
+ 		Player.SetCapabilityAttributeObject(n"VolumeController", this);
+ 		PushingPlayer = Player;
+ 		OnStartedInteract.Broadcast();
+ 	}
+ 
++	bool bItoHandOffPending = false;
++	float ItoLastSongTime = -100.f;
++	const float ItoMicrophoneRange = 4000.f;
++
++	// Solo: Cody holds the volume while May sings into the microphone; a human May's Interact seats the companion Cody instead.
++	bool ItoHandToCompanion(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsHuman(Player) || !Player.IsMay() || bItoHandOffPending)
++		{
++			bItoHandOffPending = false;
++			return false;
++		}
++		AHazePlayerCharacter Pusher = ItoCoop::CompanionPartFor(this, Player, "MassiveSpeakerVolume", "the companion Cody holds the volume up while the human May sings");
++		if (Pusher == nullptr)
++			return false;
++		bItoHandOffPending = true;
++		ItoCoop::EnterSeat(Pusher, this, "volume pusher", true);
++		Interaction.StartActivating(Pusher);
++		return true;
++	}
++
++	// Solo: past 90 % under a human Cody, the companion May's Powerful Song reaches the room microphone through its own reaction.
++	void ItoCompanionSings(AHazePlayerCharacter Player)
++	{
++		if (ItoAttic::IsWorking(ItoAttic::AmplifierPuzzle))
++			return;
++		if (GetProgressPercentage() <= 0.9f || Time::GetGameTimeSeconds() - ItoLastSongTime < 3.f || !ItoSolo::IsHuman(Player) || !Player.IsCody())
++			return;
++		AMicrophone Microphone = ItoRoomMicrophone();
++		if (Microphone == nullptr)
++			return;
++		if (!ItoCoopTask::Drive(Microphone, "MassiveSpeakerSong", "holds the volume up", "sings into the microphone", "powerful song impact", 45))
++			return;
++		AHazePlayerCharacter May = ItoCoop::CompanionPartFor(Microphone, Player, "MassiveSpeakerVolume", "the companion May sings into the microphone while the human Cody holds the volume");
++		if (May == nullptr)
++			return;
++		ItoLastSongTime = Time::GetGameTimeSeconds();
++		FPowerfulSongInfo Info;
++		const FVector ToMicrophone = Microphone.ActorLocation - May.ActorLocation;
++		Info.Direction = ToMicrophone.GetSafeNormal();
++		Info.ImpactLocation = Microphone.ActorLocation;
++		Info.Instigator = May;
++		ItoLog::Info("MassiveSpeakerVolume", ItoLog::Describe(Microphone) + " hit by the companion's Powerful Song at " + FMath::RoundToInt(GetProgressPercentage() * 100.f) + "% volume");
++		Microphone.SongReaction.PowerfulSongImpact(Info);
++	}
++
++	AMicrophone ItoRoomMicrophone()
++	{
++		TArray<AActor> Microphones;
++		Gameplay::GetAllActorsOfClass(AMicrophone::StaticClass(), Microphones);
++		AMicrophone Best = nullptr;
++		float BestDistance = ItoMicrophoneRange;
++		for (AActor Actor : Microphones)
++		{
++			AMicrophone Microphone = Cast<AMicrophone>(Actor);
++			if (Microphone == nullptr || !Microphone.SongReaction.IsPowerfulSongEnabled())
++				continue;
++			const float Distance = Microphone.ActorLocation.Distance(ActorLocation);
++			if (Distance < BestDistance)
++			{
++				Best = Microphone;
++				BestDistance = Distance;
++			}
++		}
++		return Best;
++	}
++
+ 	UFUNCTION()
+ 	void PushBack()
+ 	{

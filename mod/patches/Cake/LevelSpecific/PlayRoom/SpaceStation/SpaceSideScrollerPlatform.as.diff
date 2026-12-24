@@ -1,0 +1,188 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceSideScrollerPlatform.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceSideScrollerPlatform.as
+@@ -1,3 +1,9 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoContext;
++import ItTakesOne.ItoAssist;
++import Vino.Movement.Components.MovementComponent;
++import Vino.Interactions.InteractionComponent;
+ import Vino.Interactions.DoubleInteractionActor;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+@@ -84,6 +90,8 @@
+ 	UPROPERTY()
+ 	ASpaceSideScrollerPlatformDoor EndBottomDoor;
+ 
++	AHazePlayerCharacter ItoPassenger;
++	bool bItoCrossing = false;
+ 	bool bResetting = false;
+ 
+ 	bool bMayDied = false;
+@@ -208,6 +216,19 @@
+ 		bMayDied = false;
+ 		bCodyDied = false;
+ 		BindPlayerDeathEvent();
++		if (HasControl() && ItoSolo::ShouldAdapt(this, "SpaceSideScrollerPlatform"))
++		{
++			bItoCrossing = true;
++			ItoContext::PlatformPhase(this, "crossing", true);
++			ItoAssist::ReportMechanism(this, "Platform", "SpaceSideScrollerPlatform", "double interaction started the crossing");
++			AHazePlayerCharacter Passenger = ItoSolo::GetCompanion();
++			if (Passenger != nullptr && ItoCoop::CanDrive(Passenger, this, "SpaceSideScrollerPlatform"))
++			{
++				ItoPassenger = Passenger;
++				ItoPassenger.BlockCapabilities(CapabilityTags::Movement, this);
++				ItoSeatPassenger();
++			}
++		}
+ 
+ 		StartTopDoor.CloseDoor();
+ 		StartBottomDoor.CloseDoor();
+@@ -222,6 +243,14 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoCheckFailure();
++		if (bItoCrossing && ItoPassenger != nullptr)
++		{
++			if (!ItoSolo::IsCompanion(ItoPassenger) || ItoPassenger.bIsControlledByCutscene)
++				ItoReleasePassenger();
++			else if (!Game::IsInLoadingScreen())
++				ItoSeatPassenger();
++		}
+ 		if (Game::GetMay().MovementWorldUp.Equals(FVector(0.f, 0.f, -1.f), 0.1f))
+ 		{
+ 			if (!bMayHasCorrectWorldUp)
+@@ -240,6 +269,67 @@
+ 		}
+ 	}
+ 
++	bool ItoCheckFailure()
++	{
++		if (!bItoCrossing || !bRespawnBlocked || bResetting || !HasControl() || Game::IsInLoadingScreen())
++			return false;
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !IsPlayerDead(Human))
++			return false;
++		NetBothPlayersDied();
++		return true;
++	}
++
++	void ItoSeatPassenger()
++	{
++		if (ItoPassenger == nullptr || IsPlayerDead(ItoPassenger) || ItoPassenger.bIsControlledByCutscene)
++			return;
++		if (ItoPassenger.GetAttachParentActor() != nullptr)
++			return;
++		UInteractionComponent Grip = DoubleInteraction.LeftInteraction;
++		if (ItoPassenger.IsMay())
++			Grip = DoubleInteraction.RightInteraction;
++		// The bottom lever is May's only upside down; her gravity boots consume the original forced world up.
++		if (ItoPassenger.IsMay() && !bMayHasCorrectWorldUp)
++			ItoPassenger.SetCapabilityAttributeVector(n"ForcedWorldUp", FVector(0.f, 0.f, -1.f));
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(ItoPassenger);
++		if (Movement != nullptr)
++			Movement.StopMovement();
++		ItoPassenger.SetActorLocation(Grip.WorldLocation);
++		ItoPassenger.AttachToComponent(PlatformRoot, AttachmentRule = EAttachmentRule::KeepWorld);
++	}
++
++	void ItoReleasePassenger()
++	{
++		if (ItoPassenger == nullptr)
++			return;
++		if (ItoPassenger.GetAttachParentActor() == this)
++			ItoPassenger.DetachFromActor(EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld);
++		ItoPassenger.UnblockCapabilities(CapabilityTags::Movement, this);
++		ItoPassenger = nullptr;
++	}
++
++	UFUNCTION(BlueprintOverride)
++	void EndPlay(EEndPlayReason Reason)
++	{
++		if (!bItoCrossing)
++			return;
++		ItoReleasePassenger();
++		if (bRespawnBlocked)
++		{
++			for (AHazePlayerCharacter Rider : Game::GetPlayers())
++			{
++				if (Rider == nullptr)
++					continue;
++				Rider.UnblockCapabilities(n"Respawn", this);
++				UHazeCrumbComponent Crumbs = UHazeCrumbComponent::Get(Rider);
++				if (Crumbs != nullptr)
++					Crumbs.RemoveCustomWorldCalculator(this);
++			}
++		}
++		ItoContext::PlatformPhase(nullptr, "", false);
++	}
++
+ 	void BindPlayerDeathEvent()
+ 	{
+ 		FOnPlayerDied PlayerDiedDelegate;
+@@ -258,6 +348,12 @@
+ 		else
+ 			bMayDied = true;
+ 
++		if (bItoCrossing)
++		{
++			if (ItoSolo::IsHuman(Player) && bRespawnBlocked && !bResetting)
++				NetBothPlayersDied();
++			return;
++		}
+ 		if (bCodyDied && bMayDied)
+ 			NetBothPlayersDied();
+ 	}
+@@ -267,6 +363,12 @@
+ 	{
+ 		UnblockRespawn();
+ 		ClearOnPlayerDiedEvent();
++		if (bItoCrossing)
++		{
++			ItoContext::PlatformPhase(this, "human died, returning", true);
++			ItoContext::NoteRecovery(this, "both players dead (original return rule)", "the companion's death, which never comes",
++				"original NetBothPlayersDied on the human's death", "respawn unblocked, platform returning");
++		}
+ 		StartResetting();
+ 
+ 		for (AHazePlayerCharacter CurPlayer : Game::GetPlayers())
+@@ -321,6 +423,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void FinishMovePlatform()
+ 	{
++		if (ItoCheckFailure())
++			return;
+ 		if (HasControl())
+ 			NetFinishMovePlatform(bResetting);
+ 	}
+@@ -328,6 +432,15 @@
+ 	UFUNCTION(NetFunction)
+ 	void NetFinishMovePlatform(bool bMovingBack)
+ 	{
++		if (bItoCrossing)
++		{
++			ItoReleasePassenger();
++			if (!bMovingBack)
++			{
++				bItoCrossing = false;
++				ItoContext::PlatformPhase(nullptr, "arrived", false);
++			}
++		}
+ 		if (bMovingBack)
+ 		{
+ 			bResetting = false;
+@@ -377,6 +490,12 @@
+ 	void LeversFullyReset()
+ 	{
+ 		DoubleInteraction.Enable(n"PlatformMoving");
++		if (bItoCrossing)
++		{
++			bItoCrossing = false;
++			ItoContext::PlatformPhase(this, "ready to retry", false);
++			ItoContext::NoteRecovery(this, "both players at the levers", "a new attempt", "original lever reset", "start doors open, levers enabled");
++		}
+ 	}
+ 
+ 	UFUNCTION()

@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/MagneticSnowCannonIceSlideCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/SnowCannon/MagneticSnowCannonIceSlideCapability.as
+@@ -2,6 +2,7 @@
+ import Vino.Pickups.PlayerPickupComponent;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagneticPerchAndBoostComponent;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.SnowCannon.MagneticSnowProjectile;
++import ItTakesOne.ItoSolo;
+ 
+ class UMagneticSnowCannonIceSlideCapability : UHazeCapability
+ {
+@@ -146,6 +147,9 @@
+ 
+ 		// Rotate magnet
+ 		RotateTowardsSurface(HitResult);
++		// Solo: one human cannot fire and climb at once, so a pad stays where it hit the ice wall.
++		if (ItoSolo::ShouldAdapt(Owner, "SnowCannonClimb"))
++			return;
+ 
+ 		// Calculate move delta
+ 		FVector DownAngle = FindSurfaceDownAngle(HitResult.ImpactNormal);

@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballSpring.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpacePinball/SpacePinballSpring.as
+@@ -1,3 +1,5 @@
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ import Vino.Interactions.InteractionComponent;
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeaturePlayRoomPinBall;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
+@@ -236,6 +238,11 @@
+ 	void EnableInteraction()
+ 	{
+ 		InteractionComp.Enable(n"HatchOpen");
++		AHazePlayerCharacter May = Game::GetMay();
++		if (bBallOccupied && !bControlled && ItoSolo::IsHuman(Game::GetCody()) && May != nullptr
++			&& May.GetAttachParentActor() == nullptr && !InteractionComp.IsDisabledForAnyReason(EHazePlayerCondition::May)
++			&& ItoCoop::CompanionFor(this, Game::GetCody(), "Pinball", "May takes the exposed spring and launches the ball", false) == May)
++			InteractionComp.StartActivating(May);
+ 	}
+ 
+ 	UFUNCTION()

@@ -1,0 +1,31 @@
+--- a/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingDoubleJumpCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingDoubleJumpCapability.as
+@@ -3,6 +3,8 @@
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Vino.Movement.Helpers.MovementJumpHybridData;
++import ItTakesOne.ItoSkate;
++import ItTakesOne.ItoSolo;
+ 
+ class UIceSkatingDoubleJumpCapability : UCharacterMovementCapability
+ {
+@@ -35,7 +37,7 @@
+ 		if (!HasControl())
+ 	        return EHazeNetworkActivation::DontActivate;
+ 
+-	    if (!bCanDoubleJump)
++	    if (!bCanDoubleJump && !ItoSkate::JumpsAgain(Player))
+ 	        return EHazeNetworkActivation::DontActivate;
+ 
+ 		if (!SkateComp.bIsIceSkating)
+@@ -77,7 +79,10 @@
+ 		// So this is an inbetweeny solution
+ 		MoveComp.Velocity -= MoveComp.Velocity.ConstrainToDirection(MoveComp.WorldUp) * JumpSettings.AirVelocityRemoval;
+ 		MoveComp.Velocity += MoveComp.WorldUp * JumpSettings.AirImpulse;
++		if (ItoSolo::IsHuman(Player))
++			MoveComp.Velocity += MoveComp.WorldUp * ItoSkate::ExtraImpulse(Player, JumpSettings.AirImpulse);
+ 
++		ItoSkate::NoteJump(Player, true, !bCanDoubleJump);
+ 		bCanDoubleJump = false;
+ 	}
+ 

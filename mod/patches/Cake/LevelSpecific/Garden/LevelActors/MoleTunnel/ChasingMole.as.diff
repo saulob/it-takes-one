@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/ChasingMole.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/ChasingMole.as
+@@ -6,6 +6,8 @@
+ import Vino.PlayerHealth.PlayerDeathEffect;
+ import Vino.BouncePad.CharacterBouncePadCapability;
+ import Cake.LevelSpecific.Garden.LevelActors.MoleTunnel.ChasingMoleBounceComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoMoleChase;
+ 
+ event void FOnBounceOnMoleStuck(AHazePlayerCharacter Player);
+ event void FOnMoleReachedEndOfSpline();
+@@ -326,6 +328,8 @@
+ 		bStuckFallingDown = true;
+ 		CurrentBounceSheet = BounceSheet;
+ 		AddCapabilitySheet(BounceSheet);
++		if (ItoSolo::IsSessionActive())
++			ItoMoleChase::NoteStuckMole(this);
+ 	}
+ 
+ 	////-----------------Animations--------------------

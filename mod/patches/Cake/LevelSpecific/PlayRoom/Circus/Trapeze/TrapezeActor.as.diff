@@ -1,0 +1,319 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/TrapezeActor.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/TrapezeActor.as
+@@ -5,6 +5,12 @@
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Camera.Actors.KeepInViewCameraActor;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.GoldbergVOBank;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
++import ItTakesOne.ItoHopscotch;
++import Vino.Pickups.PlayerPickupComponent;
+ 
+ event void FOnPlayerMountedSwing(AHazePlayerCharacter PlayerCharacter);
+ event void FOnPlayerReleasedSwing(AHazePlayerCharacter PlayerCharacter);
+@@ -251,6 +257,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaSeconds)
+ 	{
++		ItoTick();
+ 		// Update ropes' rotation if player is using trapeze
+ 		if(PlayerOnSwing != nullptr)
+ 		{
+@@ -320,6 +327,278 @@
+ 		PickupInteractionComponent.Disable(n"PlayerTrapezeInteraction");
+ 	}
+ 
++	EItoTrapezeStep ItoStep = EItoTrapezeStep::Idle;
++	AHazePlayerCharacter ItoPart;
++	ATrapezeActor ItoSeat;
++	float ItoGateAt = -100.f;
++	float ItoPressedAt = -1.f;
++	bool bItoActive = false;
++	bool bItoHandler = false;
++	bool bItoReverse = false;
++	int ItoThrows = 0;
++
++	bool ItoOnSwing(ATrapezeActor Trapeze, AHazePlayerCharacter Player) const
++	{
++		return Trapeze != nullptr && Player != nullptr && Trapeze.PlayerOnSwing == Player;
++	}
++
++	bool ItoSwinging(AHazePlayerCharacter Player)
++	{
++		UTrapezeComponent Component = UTrapezeComponent::Get(Player);
++		return Component != nullptr && Component.IsSwinging();
++	}
++
++	bool ItoHolds(AHazePlayerCharacter Player)
++	{
++		UPlayerPickupComponent Pickup = UPlayerPickupComponent::Get(Player);
++		return Marble != nullptr && Pickup != nullptr && Pickup.CurrentPickup == Marble;
++	}
++
++	float ItoTowardPartner(ATrapezeActor Trapeze) const
++	{
++		FVector Axis = Trapeze.OtherTrapeze.ActorLocation - Trapeze.ActorLocation;
++		Axis = Axis.GetSafeNormal();
++		const FVector Offset = Trapeze.SwingMesh.WorldLocation - Trapeze.ActorLocation;
++		return Offset.DotProduct(Axis);
++	}
++
++	// The reason the companion cannot take Trapeze through Mount now, or "" when the original interaction can seat it.
++	FString ItoSeatBlock(ATrapezeActor Trapeze, UInteractionComponent Mount, AHazePlayerCharacter Companion)
++	{
++		if (Trapeze.PlayerOnSwing != nullptr)
++			return Trapeze.Name.ToString() + " is taken by " + ItoLog::PlayerName(Trapeze.PlayerOnSwing);
++		if (Trapeze.SwingIsLerpingToRestPosition())
++			return Trapeze.Name.ToString() + " is still swinging back to rest";
++		if (Companion.IsAnyCapabilityActive(TrapezeTags::Trapeze))
++			return "the companion is still in a trapeze capability";
++		if (Mount.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++			return Trapeze.Name.ToString() + "'s interaction is disabled for the companion";
++		return "";
++	}
++
++	// Runs on the throwing trapeze. The human throws and the companion catches; with the human on the catching trapeze the
++	// companion takes the marble and throws instead. Every step is read from the original actors, so a miss or a character
++	// switch continues from the state the actors are in.
++	void ItoTick()
++	{
++		if (bIsCatchingEnd || OtherTrapeze == nullptr || Marble == nullptr)
++			return;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "TrapezeRelay");
++		AHazePlayerCharacter Companion = Human != nullptr ? Human.OtherPlayer : nullptr;
++		if (Human == nullptr || Companion == nullptr)
++		{
++			ItoEnd("no solo pair");
++			return;
++		}
++		const bool bHumanCarries = ItoHolds(Human);
++		const bool bHumanOnThrower = ItoOnSwing(this, Human);
++		const bool bHumanOnCatcher = ItoOnSwing(OtherTrapeze, Human);
++		const bool bCleared = bTrapezeSectionCleared || OtherTrapeze.bTrapezeSectionCleared;
++		if (!bItoActive && (bCleared || (!bHumanCarries && !bHumanOnThrower && !bHumanOnCatcher) || Human.ActorLocation.Distance(ActorLocation) > 5000.f))
++			return;
++		if (ItoPart != nullptr && ItoPart != Companion)
++			ItoRestart("the character switch made " + ItoLog::PlayerName(Companion) + " the companion");
++		if (ItoPart == nullptr)
++		{
++			if (ItoCircus::Now() - ItoGateAt < 1.f)
++				return;
++			ItoGateAt = ItoCircus::Now();
++			ItoPart = ItoCoop::CompanionPartFor(this, Human, "TrapezeRelay", "the companion takes the other trapeze of the relay");
++			if (ItoPart == nullptr)
++				return;
++		}
++		bItoActive = true;
++		if (bItoReverse != bHumanOnCatcher)
++		{
++			bItoReverse = bHumanOnCatcher;
++			ItoStep = EItoTrapezeStep::Idle;
++		}
++		if (bItoReverse)
++			ItoCircus::Assign(EItoCircusStep::TrapezeRelay, this, "catches on " + OtherTrapeze.Name.ToString() + " and throws to the dispenser",
++				"takes " + Marble.Name.ToString() + " on " + Name.ToString() + " and throws it to the human");
++		else
++			ItoCircus::Assign(EItoCircusStep::TrapezeRelay, this, "carries " + Marble.Name.ToString() + " onto " + Name.ToString() + " and throws",
++				"catches on " + OtherTrapeze.Name.ToString() + " and throws to the dispenser");
++		ATrapezeActor CompanionTrapeze = bItoReverse ? this : OtherTrapeze;
++		const bool bCompanionOn = ItoOnSwing(CompanionTrapeze, Companion);
++		if (bCompanionOn && ItoSeat != CompanionTrapeze)
++		{
++			ItoSeat = CompanionTrapeze;
++			ItoCoop::EnterSeat(Companion, CompanionTrapeze, bItoReverse ? "throwing trapeze" : "catching trapeze");
++		}
++		const EItoTrapezeStep Step = bItoReverse ? ItoThrowerStep(Human, Companion, bCleared, bCompanionOn)
++			: ItoCatcherStep(Human, Companion, bCleared, bHumanCarries, bHumanOnThrower, bCompanionOn);
++		if (Step != ItoStep)
++			ItoChangeStep(Step, Human, Companion);
++		if (Step == EItoTrapezeStep::Cleared)
++		{
++			ItoCircus::Finish("the marble entered the receptacle after " + ItoThrows + " throw(s); trapeze section cleared");
++			ItoEnd("trapeze section cleared");
++			return;
++		}
++		if (Step == EItoTrapezeStep::Idle)
++		{
++			ItoEnd("the human neither carries the marble nor swings");
++			return;
++		}
++		if (bItoReverse)
++		{
++			ItoServeThrower(Step, Companion, bCompanionOn);
++			return;
++		}
++		if (Step == EItoTrapezeStep::HumanCarries || Step == EItoTrapezeStep::HumanOnThrower || Step == EItoTrapezeStep::MarbleReady)
++		{
++			if (bHumanCarries || bHumanOnThrower)
++				ItoSeatCompanion(Companion, OtherTrapeze);
++			else
++				ItoCircus::Task(ItoCircus::TrapezeStepName(Step), "Trapeze: the marble waits on the throwing platform for the human.", "the human picks up the marble",
++					"the marble enters the receptacle");
++			return;
++		}
++		ItoCircus::Task(ItoCircus::TrapezeStepName(Step), "Trapeze: " + ItoCircus::TrapezeStepName(Step) + ".", "the companion catches and throws to the dispenser",
++			"the marble enters the receptacle");
++	}
++
++	EItoTrapezeStep ItoCatcherStep(AHazePlayerCharacter Human, AHazePlayerCharacter Companion, bool bCleared, bool bHumanCarries, bool bHumanOnThrower,
++		bool bCompanionOnCatcher)
++	{
++		UTrapezeComponent CompanionTrapeze = UTrapezeComponent::Get(Companion);
++		const bool bCompanionHolds = CompanionTrapeze != nullptr && CompanionTrapeze.PlayerHasMarble();
++		const bool bBoth = bHumanOnThrower && bCompanionOnCatcher && ItoSwinging(Human) && ItoSwinging(Companion);
++		return ItoCircus::TrapezeStep(bCleared, Marble.bEnteredReceptacle, Marble.IsAirborne(), Marble.IsFlyingTowardsDispenser(), bCompanionHolds,
++			Companion.IsAnyCapabilityActive(TrapezeTags::MarbleCatch), bBoth && ItoCircus::InPhase(ItoTowardPartner(OtherTrapeze), ItoTowardPartner(this)), bBoth,
++			bCompanionOnCatcher, bHumanOnThrower, bHumanCarries, Marble.IsReadyForPickUp());
++	}
++
++	EItoTrapezeStep ItoThrowerStep(AHazePlayerCharacter Human, AHazePlayerCharacter Companion, bool bCleared, bool bCompanionOnThrower)
++	{
++		UTrapezeComponent HumanTrapeze = UTrapezeComponent::Get(Human);
++		const bool bHumanHolds = HumanTrapeze != nullptr && HumanTrapeze.PlayerHasMarble();
++		const bool bBoth = bCompanionOnThrower && ItoSwinging(Human) && ItoSwinging(Companion);
++		return ItoCircus::ThrowerRelayStep(bCleared, Marble.bEnteredReceptacle, Marble.IsAirborne(), Marble.IsFlyingTowardsDispenser(), bHumanHolds,
++			Human.IsAnyCapabilityActive(TrapezeTags::MarbleCatch), bBoth && ItoCircus::InPhase(ItoTowardPartner(this), ItoTowardPartner(OtherTrapeze)), bBoth,
++			ItoHolds(Companion), bCompanionOnThrower, true, Marble.IsReadyForPickUp());
++	}
++
++	void ItoChangeStep(EItoTrapezeStep Step, AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		const bool bWasThrown = ItoStep == EItoTrapezeStep::HumanThrew || ItoStep == EItoTrapezeStep::Catching || ItoStep == EItoTrapezeStep::DispenserThrow;
++		AHazePlayerCharacter Thrower = bItoReverse ? Companion : Human;
++		AHazePlayerCharacter Catcher = bItoReverse ? Human : Companion;
++		ItoLog::Info("Circus", "trapeze: " + ItoCircus::TrapezeStepNameFor(ItoStep, bItoReverse) + " -> " + ItoCircus::TrapezeStepNameFor(Step, bItoReverse) + " (marble "
++			+ Marble.Name.ToString() + " airborne " + ItoLog::YesNo(Marble.IsAirborne()) + ", toward dispenser " + ItoLog::YesNo(Marble.IsFlyingTowardsDispenser()) + ")");
++		if (Step == EItoTrapezeStep::HumanThrew)
++		{
++			ItoThrows += 1;
++			ItoCircus::Transfer(Marble.Name.ToString(), "air", "thrown by " + ItoLog::PlayerName(Thrower) + " (throw " + ItoThrows + ")");
++		}
++		else if (!bItoReverse && Step == EItoTrapezeStep::HumanCarries)
++			ItoCircus::Transfer(Marble.Name.ToString(), ItoLog::PlayerName(Human), "picked up on the throwing platform");
++		else if (bItoReverse && ItoHolds(Companion))
++			ItoCircus::Transfer(Marble.Name.ToString(), ItoLog::PlayerName(Companion), "taken from the throwing platform by the original pickup or catch");
++		else if (Step == EItoTrapezeStep::CompanionHolds)
++		{
++			ItoCircus::Transfer(Marble.Name.ToString(), ItoLog::PlayerName(Catcher), "caught by the original catch capability");
++			ItoCircus::Confirm("trapeze marble " + Marble.Name.ToString() + " caught by " + ItoLog::PlayerName(Catcher) + " after throw " + ItoThrows);
++		}
++		else if (Step == EItoTrapezeStep::DispenserThrow)
++			ItoCircus::Transfer(Marble.Name.ToString(), "dispenser", "thrown to the dispenser by " + ItoLog::PlayerName(Catcher));
++		else if (Step == EItoTrapezeStep::Receptacle)
++			ItoCircus::Confirm("trapeze marble " + Marble.Name.ToString() + " entered the receptacle");
++		if (bWasThrown && int(Step) < int(EItoTrapezeStep::HumanThrew))
++			ItoCircus::Transfer(Marble.Name.ToString(), "throwing platform", "the throw missed; OnMarbleReadyForReset restarts it from the clown tube");
++		ItoStep = Step;
++		ItoPressedAt = -1.f;
++		bItoHandler = false;
++	}
++
++	// Reverse relay: the companion takes the marble and the throwing trapeze; once it swings, its trapeze capabilities pump,
++	// take the resting marble, follow the human's mirror and throw.
++	void ItoServeThrower(EItoTrapezeStep Step, AHazePlayerCharacter Companion, bool bCompanionOn)
++	{
++		const FString StepText = ItoCircus::TrapezeStepNameFor(Step, true);
++		if (bCompanionOn)
++			ItoCircus::Task(StepText, "Trapeze: " + StepText + ".", "the human catches the companion's throw", "the marble enters the receptacle");
++		else if (!ItoHolds(Companion) && Marble.IsReadyForPickUp() && !Marble.IsPickedUp())
++			ItoFetchMarble(Companion);
++		else
++			ItoSeatCompanion(Companion, this);
++	}
++
++	void ItoFetchMarble(AHazePlayerCharacter Companion)
++	{
++		ItoCircus::Task("to the marble", "Trapeze: the companion picks up " + Marble.Name.ToString() + " on the throwing platform.", "the companion holds the marble",
++			"the marble enters the receptacle");
++		if (!ItoHopscotch::WalkCompanion("trapeze marble", "walk to " + Marble.Name.ToString(), Marble.ActorLocation, ItoCircus::WheelReach))
++			return;
++		if (ItoPressedAt < 0.f)
++		{
++			ItoPressedAt = ItoCircus::Now();
++			ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(Companion) + " reached " + Marble.Name.ToString() + " and starts its original pickup interaction");
++			Marble.InteractionComponent.StartActivating(Companion);
++		}
++		else if (!bItoHandler && ItoHopscotch::PenHandlerDue(ItoCircus::Now() - ItoPressedAt)
++			&& ItoCircus::Attempt("pick up " + Marble.Name.ToString(), "the interaction did not pick the marble up; the pickup component's forced pickup runs"))
++		{
++			bItoHandler = true;
++			UPlayerPickupComponent Pickup = UPlayerPickupComponent::Get(Companion);
++			if (Pickup != nullptr)
++				Pickup.ForcePickUp(Marble);
++		}
++	}
++
++	void ItoSeatCompanion(AHazePlayerCharacter Companion, ATrapezeActor Trapeze)
++	{
++		const FString Role = Trapeze.bIsCatchingEnd ? "catching trapeze" : "throwing trapeze";
++		ItoCircus::Task("to the " + Role, "Trapeze: the companion takes " + Trapeze.Name.ToString() + ".", "the companion on the " + Role,
++			"the marble enters the receptacle");
++		if (ItoOnSwing(Trapeze, Companion) || Companion.IsAnyCapabilityActive(TrapezeTags::Trapeze))
++			return;
++		UInteractionComponent Mount = ItoHolds(Companion) ? Trapeze.PickupInteractionComponent : Trapeze.InteractionComponent;
++		const FString Block = ItoSeatBlock(Trapeze, Mount, Companion);
++		if (!Block.IsEmpty())
++		{
++			ItoCircus::Block(Block);
++			return;
++		}
++		if (!ItoHopscotch::WalkCompanion(Role, "walk to " + Trapeze.Name.ToString(), Mount.WorldLocation, ItoCircus::WheelReach))
++			return;
++		if (ItoPressedAt < 0.f)
++		{
++			ItoPressedAt = ItoCircus::Now();
++			ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(Companion) + " reached " + Trapeze.Name.ToString() + " and starts its original interaction");
++			Mount.StartActivating(Companion);
++		}
++		else if (!bItoHandler && ItoHopscotch::PenHandlerDue(ItoCircus::Now() - ItoPressedAt)
++			&& ItoCircus::Attempt("seat " + Trapeze.Name.ToString(), "the interaction did not seat the companion; its own handler runs"))
++		{
++			bItoHandler = true;
++			Trapeze.OnPlayerInteractionStarted(Mount, Companion);
++		}
++	}
++
++	void ItoRestart(FString Why)
++	{
++		ItoLog::Info("Circus", "trapeze relay roles restart: " + Why);
++		ItoPart = nullptr;
++		ItoSeat = nullptr;
++		ItoStep = EItoTrapezeStep::Idle;
++		ItoPressedAt = -1.f;
++		bItoHandler = false;
++	}
++
++	void ItoEnd(FString Why)
++	{
++		if (!bItoActive)
++			return;
++		bItoActive = false;
++		bItoReverse = false;
++		ItoSeat = nullptr;
++		ItoPart = nullptr;
++		ItoStep = EItoTrapezeStep::Idle;
++		ItoCircus::Leave(EItoCircusStep::TrapezeRelay, Why);
++	}
++
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void OnPlayerMountedSwing(AHazePlayerCharacter PlayerCharacter)
+ 	{
+@@ -371,6 +650,7 @@
+ 		// Cleanup
+ 		PlayerOnSwing = nullptr;
+ 		PlayerTrapezeComponent = nullptr;
++		ItoCoop::LeaveSeat(PlayerCharacter, this);
+ 	}
+ 
+ 	void EnableSwingPhysics()
+@@ -435,6 +715,8 @@
+ 		PickupInteractionComponent.Disable(n"TrapezeCleared");
+ 
+ 		bTrapezeSectionCleared = true;
++		if (ItoSolo::IsSessionActive())
++			ItoCircus::Confirm("trapeze section cleared on " + Name.ToString());
+ 	}
+ 
+ 	UHazeLocomotionStateMachineAsset GetLocomotionStateMachineAsset(AHazePlayerCharacter PlayerCharacter)

@@ -1,0 +1,117 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/HeadButtingDino.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/HeadButtingDino.as
+@@ -7,6 +7,10 @@
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Interactions.InteractionComponent;
+ import Vino.Movement.SplineLock.SplineLockProcessor;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ settings HeadButtingDinoDefaultSettings for UMovementSettings
+ {
+@@ -318,6 +322,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoTrackCompanionSeat();
++		ItoReleaseRetiredRider();
+ 		if(!DisableMovement)
+ 		{
+ 			if (RidingPlayer != nullptr)
+@@ -476,6 +482,8 @@
+ 	UFUNCTION()
+ 	void JumpOnDino(AHazePlayerCharacter Player, bool bShouldSnap)
+ 	{
++		if (ItoRiderTaken(Player))
++			return;
+ 		if (bShouldSnap)
+ 		{
+ 			SetPlayerRiding(Player);
+@@ -493,6 +501,59 @@
+ 		}
+ 	}
+ 	
++	// The pen trigger runs once per level; in solo the companion may already ride, and a second rider would share the dino.
++	bool ItoRiderTaken(AHazePlayerCharacter Player)
++	{
++		return ItoSolo::IsSessionActive() && RidingPlayer != nullptr && RidingPlayer != Player && RidingPlayer.IsAnyCapabilityActive(n"RidingHeadbuttingDino");
++	}
++
++	// A companion riding here after a character switch keeps its seat, so Recall and follow leave it on the dino.
++	void ItoTrackCompanionSeat()
++	{
++		if (RidingPlayer == nullptr || !ItoSolo::IsCompanion(RidingPlayer) || RidingPlayer.GetAttachParentActor() != this)
++			return;
++		if (ItoCoop::HumanOf(this, "DinoMounts") == nullptr)
++			return;
++		AActor Seat;
++		if (ItoCoop::SeatOf(RidingPlayer, Seat).IsEmpty())
++			ItoCoop::EnterSeat(RidingPlayer, this, "slam dino rider", true);
++	}
++
++	bool bItoReleasing = false;
++
++	// The Pteranodon trigger stops and hides this dino after ForceJumpoff; a rider still attached follows the hidden body,
++	// and every respawn snaps back to it. The release goes through the original jump-off.
++	void ItoReleaseRetiredRider()
++	{
++		if (RidingPlayer == nullptr)
++			return;
++		const bool bAttached = RidingPlayer.GetAttachParentActor() == this;
++		const bool bController = RidingPlayer.IsAnyCapabilityActive(n"RidingHeadbuttingDino");
++		const EItoRetiredSeat Step = ItoCoop::RetiredSeatStep(ItoSolo::IsSessionActive(), DisableMovement && ItoCoop::IsRetired(this), bAttached, bController);
++		if (Step == EItoRetiredSeat::Keep)
++		{
++			if (bItoReleasing && !bAttached)
++			{
++				bItoReleasing = false;
++				ItoLog::Info("DinoMounts", ItoLog::PlayerName(RidingPlayer) + " left the retired " + ItoLog::Describe(this) + " at " + ItoLog::Location(RidingPlayer.ActorLocation)
++					+ "; movement and collision are the player's again");
++				ItoCoop::LeaveSeat(RidingPlayer, this);
++			}
++			return;
++		}
++		if (!bItoReleasing)
++		{
++			bItoReleasing = true;
++			ItoLog::Warning("DinoMounts", ItoLog::PlayerName(RidingPlayer) + " is still attached to " + ItoLog::Describe(this) + " after the level retired it (stopped and hidden)"
++				+ (IsPlayerDead(RidingPlayer) ? " while dead or respawning" : "") + "; releasing through the original "
++				+ (Step == EItoRetiredSeat::OriginalJumpOff ? "JumpOffHeadbuttingDino action of the rider's capability" : "JumpOff, the rider's capability is not active"));
++		}
++		if (Step == EItoRetiredSeat::OriginalJumpOff)
++			ForceJumpoff();
++		else
++			JumpOff();
++	}
++
+ 	UFUNCTION()
+ 	void SetPlayerRiding(AHazeActor Actor)
+ 	{
+@@ -588,6 +649,25 @@
+ 	}
+ }
+ 
++// The human took the long-neck dino first: the companion takes the slam dino the level's pen trigger never gave anyone.
++void ItoSeatCompanionOnSlamDino(AHazePlayerCharacter Human)
++{
++	TArray<AActor> Actors;
++	Gameplay::GetAllActorsOfClass(AHeadButtingDino::StaticClass(), Actors);
++	for (AActor CurActor : Actors)
++	{
++		AHeadButtingDino Dino = Cast<AHeadButtingDino>(CurActor);
++		if (Dino == nullptr || Dino.bJumpedOn || Dino.RidingPlayer != nullptr)
++			continue;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(Dino, Human, "DinoMounts", "the companion rides the slam dino while the human rides the long-neck dino");
++		if (Companion == nullptr)
++			return;
++		Dino.JumpOnDino(Companion, true);
++		ItoCoop::EnterSeat(Companion, Dino, "slam dino rider", true);
++		return;
++	}
++}
++
+ void DisableHeadButtingDinoSlam()
+ {
+ 	TArray<AHeadButtingDino> Dinos;

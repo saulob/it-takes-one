@@ -1,0 +1,17 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledWhaleMovementCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Boatsled/Capabilities/BoatsledWhaleMovementCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoSolo;
+ import Cake.LevelSpecific.SnowGlobe.Boatsled.BoatsledComponent;
+ import Vino.Movement.MovementSettings;
+ 
+@@ -111,6 +112,9 @@
+ 			float HorizontalInput = GetAttributeVector2D(AttributeVectorNames::LeftStickRaw).X;
+ 			float DistanceAlongSpline = BoatsledComponent.TrackSpline.GetDistanceAlongSplineAtWorldLocation(Boatsled.GetActorLocation());
+ 			FVector SplineUpVector = BoatsledComponent.TrackSpline.GetUpVectorAtDistanceAlongSpline(DistanceAlongSpline, ESplineCoordinateSpace::World);
++
++			if (ItoSolo::IsCompanion(PlayerOwner) && !IsActioning(BoatsledTags::BoatsledInputBlock) && !bIsRampingUp)
++				HorizontalInput = BoatsledComponent.ItoSteer(HorizontalInput, DistanceAlongSpline);
+ 
+ 			// Add spline velocity
+ 			Velocity += BoatsledComponent.GetSplineVelocity() * DeltaTime * (bSplineIsAimingUpwards ? 1.f : 0.5f);

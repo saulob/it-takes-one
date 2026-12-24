@@ -1,0 +1,33 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/RecordCrusherEvent/ClockworkLastBossRecordBomb.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/RecordCrusherEvent/ClockworkLastBossRecordBomb.as
+@@ -1,5 +1,6 @@
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Cake.LevelSpecific.Clockwork.Actors.LastBoss.Events.RecordCrusherEvent.ClockworkLastBossRecordCrusherClockFace;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnCrusherBombedPlayer(AClockworkLastBossRecordBomb Crusher, AHazePlayerCharacter Player);
+ 
+@@ -252,6 +253,23 @@
+ 	UFUNCTION(BlueprintEvent)
+ 	void BP_CrusherDone() { }
+ 
++	bool ItoIsFollowing() const
++	{
++		return ItoSolo::IsSessionActive() && State == EClockworkRecordBombState::Following;
++	}
++
++	// Seconds until this bomb can kill; -1 when it cannot.
++	float ItoTimeToSmash() const
++	{
++		if (!ItoSolo::IsSessionActive())
++			return -1.f;
++		if (State == EClockworkRecordBombState::Following)
++			return FollowDuration - StateTimer + SmashDelayDuration + SmashDuration;
++		if (State == EClockworkRecordBombState::WaitingForSmash)
++			return SmashDelayDuration - StateTimer + SmashDuration;
++		return State == EClockworkRecordBombState::Smashing ? SmashDuration - StateTimer : -1.f;
++	}
++
+ 	UFUNCTION()
+ 	void OverlapCheck()
+ 	{

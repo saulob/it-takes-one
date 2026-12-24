@@ -1,0 +1,29 @@
+--- a/Rice/MainMenu/ChapterSelectWidget.as
++++ b/Rice/MainMenu/ChapterSelectWidget.as
+@@ -3,6 +3,7 @@
+ import Rice.MinigamePicker.MinigamePickerWidget;
+ import Rice.MainMenu.MainMenuWidget;
+ import Rice.MainMenu.MenuPromptOrButton;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnCategoryPressed();
+ 
+@@ -1371,6 +1372,9 @@
+ 		if (!bIsActive)
+ 			return;
+ 
++		ItoLobby::UpdateChapterSelect(Lobby, IsJoinInProgress());
++		ItoLobby::UpdateChapterSelectCard(Lobby, GetLobbyOwnerWidget(), GetLobbyJoinerWidget());
++
+ 		// Proceed to character select if the lobby state has changed
+ 		if (Lobby.LobbyState == EHazeLobbyState::CharacterSelect)
+ 		{
+@@ -1384,7 +1388,7 @@
+ 		{
+ 			for (auto& Member : Lobby.LobbyMembers)
+ 			{
+-				if (Member.Identity != nullptr && Member.Identity != Online::PrimaryIdentity)
++				if (Member.Identity != nullptr && Member.Identity != Online::PrimaryIdentity && !ItoLobby::IsSoloCompanionIdentity(Lobby, Member.Identity))
+ 				{
+ 					if (Member.Identity.Engagement != EHazeIdentityEngagement::Engaged)
+ 					{

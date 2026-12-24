@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Mountain/MovingIce.as
++++ b/Cake/LevelSpecific/SnowGlobe/Mountain/MovingIce.as
+@@ -5,6 +5,7 @@
+ import Cake.LevelSpecific.SnowGlobe.Mountain.TriggerableFX;
+ import Peanuts.Audio.AudioStatics;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoCoop;
+ 
+ event void FKeyPointReached(int KeyPointIndex);
+ event void FEndPointReached();
+@@ -260,7 +261,7 @@
+ 
+ 		if (bTriggeredBySecondPlayer)
+ 		{
+-			if (Players.Num() >= 2 || (bTriggerIfSecondPlayerIsDead && Player.OtherPlayer.IsPlayerDead()))
++			if (Players.Num() >= 2 || (bTriggerIfSecondPlayerIsDead && Player.OtherPlayer.IsPlayerDead()) || ItoCoop::HumanCountsForBoth(this, Player, "MovingIce"))
+ 			{
+ 				bTriggered = true;
+ 				StartMoving();

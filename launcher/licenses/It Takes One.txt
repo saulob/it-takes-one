@@ -1,0 +1,10 @@
+It Takes One
+
+The original code of this program, its updater, its tools and its mod scripts is licensed under the GNU General Public
+License v2.0 or later (GPL-2.0-or-later). The license text is GPL-2.0.txt, beside this file. There is no warranty.
+
+The corresponding source code is at https://github.com/saulob/it-takes-one, under the tag of this version.
+
+Third-party libraries and components remain subject to their respective licenses: the other files in this folder and
+runtime\LICENSE.txt. The original game and its assets remain the property of their respective owners and are not covered
+by this license.

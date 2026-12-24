@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossFirstExplosionActor.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossFirstExplosionActor.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
+ import Cake.LevelSpecific.Clockwork.Actors.LastBoss.Events.ExplosionEvent.ClockworkLastBossExplosionActorBase;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoInteractiveSequence;
+ class AClockworkLastBossFirstExplosionActor : AClockworkLastBossExplosionActorBase
+ {
+ 	UPROPERTY(DefaultComponent, RootComponent)
+@@ -24,6 +26,8 @@
+ 	{
+ 		if (bScrubEnabled)
+ 			SetExplosionSeq();
++		if (bScrubEnabled && ItoSolo::IsSessionActive() && Game::GetCody().GetActiveLevelSequenceActor() == ExplosionSeq)
++			ItoInteractiveSequence::PostPlayable(ExplosionSeq, "Cody rebuilds the explosion while May crosses it");
+ 	}
+ 
+ 	UFUNCTION()

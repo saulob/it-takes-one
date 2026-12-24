@@ -1,0 +1,69 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleCatchLauncherCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleCatchLauncherCapability.as
+@@ -1,4 +1,8 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.Trapeze.TrapezeActor;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
++import ItTakesOne.ItoLog;
+ 
+ class UTrapezeMarbleCatchLauncherCapability : UHazeCapability
+ {
+@@ -66,11 +70,57 @@
+ 		if(!TrapezeComponent.IsSwinging())
+ 			return;
+ 
++		ItoAutoGrab();
+ 		if(!Trapeze.bIsCatchingEnd)
+ 			return;
+ 
+ 		if(Trapeze.Marble.IsMarbleWithinReach(PlayerOwner))
+ 			Marble.bWasWithinReachOfCatcherSide = true;
++		ItoAutoCatch();
++	}
++
++	float ItoLastDistance = 100000.f;
++
++	// The companion thrower takes the marble resting on its platform with the same catch, inside the original resting reach.
++	void ItoAutoGrab()
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || Marble == nullptr || Trapeze == nullptr || Trapeze.bIsCatchingEnd)
++			return;
++		if (TrapezeComponent.PlayerHasMarble() || TrapezeComponent.bJustThrewMarble || TrapezeComponent.bJustCaughtMarble)
++			return;
++		if (PlayerOwner.IsAnyCapabilityActive(TrapezeTags::MarbleCatch) || TrapezeComponent.OtherPlayerTrapezeComponent.PlayerHasMarble())
++			return;
++		if (Marble.IsAnyCapabilityActive(PickupTags::PickupSystem))
++			return;
++		if (!ItoCircus::GrabDue(Marble.IsAirborne(), Marble.IsReadyForPickUp(), Marble.IsPickedUp(), Marble.IsMarbleWithinReach(PlayerOwner), TrapezeComponent.bStartCatching))
++			return;
++		if (ItoCoop::CompanionPartFor(Trapeze, PlayerOwner.OtherPlayer, "TrapezeRelay", "the companion takes the marble from the throwing platform") != PlayerOwner)
++			return;
++		ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(PlayerOwner) + " takes the resting marble through the original catch");
++		TrapezeComponent.bStartCatching = true;
++	}
++
++	// The companion catcher presses no button: it starts this launcher's catch while the thrown marble approaches its hands,
++	// with every state check of the original press; the original catch capability then pulls the marble in.
++	void ItoAutoCatch()
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || Marble == nullptr)
++			return;
++		const float Distance = PlayerOwner.Mesh.GetSocketLocation(n"Spine2").Distance(Marble.ActorLocation);
++		const float Previous = ItoLastDistance;
++		ItoLastDistance = Distance;
++		if (!TrapezeComponent.IsSwinging() || TrapezeComponent.PlayerHasMarble() || TrapezeComponent.bJustThrewMarble || TrapezeComponent.bJustCaughtMarble)
++			return;
++		if (PlayerOwner.IsAnyCapabilityActive(TrapezeTags::MarbleCatch) || TrapezeComponent.OtherPlayerTrapezeComponent.PlayerHasMarble())
++			return;
++		if (Marble.IsAnyCapabilityActive(PickupTags::PickupSystem) || !Marble.CanBePickedUpFromTrapeze())
++			return;
++		if (!ItoCircus::CatchDue(Marble.IsAirborne(), Marble.IsFlyingTowardsDispenser(), Marble.IsPickedUp(), TrapezeComponent.bStartCatching, Distance, Previous))
++			return;
++		if (ItoCoop::CompanionPartFor(Trapeze, PlayerOwner.OtherPlayer, "TrapezeRelay", "the companion catches the thrown marble") != PlayerOwner)
++			return;
++		ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(PlayerOwner) + " starts the original catch " + int(Distance) + " uu from the approaching marble");
++		TrapezeComponent.bStartCatching = true;
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

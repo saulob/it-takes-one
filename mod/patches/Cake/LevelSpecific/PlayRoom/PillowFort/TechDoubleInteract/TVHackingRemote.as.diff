@@ -1,0 +1,71 @@
+--- a/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingRemote.as
++++ b/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingRemote.as
+@@ -2,6 +2,7 @@
+ import Cake.LevelSpecific.PlayRoom.PillowFort.TechDoubleInteract.TVHackingActor;
+ import Peanuts.ButtonMash.Default.ButtonMashDefault;
+ import Vino.Tutorial.TutorialPrompt;
++import ItTakesOne.ItoCoop;
+ 
+ class ATVHackingRemote : AHazeActor
+ {
+@@ -160,6 +161,7 @@
+ 	UFUNCTION()
+ 	void OnInteracted(UInteractionComponent Comp, AHazePlayerCharacter Player)
+ 	{
++		ItoSeatCompanion(Player);
+ 		InteractingPlayer = Player;
+ 		ActivateRemote(Player);
+ 		InteractComp.Disable(n"InUse");
+@@ -168,6 +170,7 @@
+ 	UFUNCTION()
+ 	void OnInteractionExit(AHazePlayerCharacter Player, bool IsLeftPlayer)
+ 	{
++		ItoReleaseCompanion(Player);
+ 		if(bIsLeftInteraction)
+ 		{
+ 			TVActor.ExitedLeftRemote();
+@@ -194,6 +197,44 @@
+ 		ReenableInteractTimerHandle = System::SetTimer(this, n"ReenableInteractAfterTimer", 0.5f, false);
+ 	}
+ 
++	// The hack needs both remotes held: the companion takes the other one first through its own OnInteracted,
++	// so the human, seated second, gets the full-screen TV camera.
++	void ItoSeatCompanion(AHazePlayerCharacter Player)
++	{
++		ATVHackingRemote Other = ItoOtherRemote();
++		if (Other == nullptr || Other.InteractingPlayer != nullptr || InteractingPlayer != nullptr)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(TVActor, Player, "TVHacking", "the companion holds the other remote");
++		if (Companion == nullptr)
++			return;
++		Other.OnInteracted(Other.InteractComp, Companion);
++		ItoCoop::EnterSeat(Companion, Other, "TV remote", true);
++	}
++
++	// The companion leaves its remote with the human, through the same action state the cancel input clears.
++	void ItoReleaseCompanion(AHazePlayerCharacter Player)
++	{
++		if (ItoCoop::HumanOf(TVActor, "TVHacking") != Player)
++			return;
++		ATVHackingRemote Other = ItoOtherRemote();
++		if (Other == nullptr || Other.InteractingPlayer != Player.OtherPlayer)
++			return;
++		Other.InteractingPlayer.SetCapabilityActionState(Other.bIsLeftInteraction ? n"InteractingLeftTV" : n"InteractingRightTV", EHazeActionState::Inactive);
++	}
++
++	ATVHackingRemote ItoOtherRemote()
++	{
++		TArray<AActor> Remotes;
++		Gameplay::GetAllActorsOfClass(ATVHackingRemote::StaticClass(), Remotes);
++		for (AActor RemoteActor : Remotes)
++		{
++			ATVHackingRemote Remote = Cast<ATVHackingRemote>(RemoteActor);
++			if (Remote != this && Remote.TVActor == TVActor && Remote.bIsLeftInteraction != bIsLeftInteraction)
++				return Remote;
++		}
++		return nullptr;
++	}
++
+ 	UFUNCTION()
+ 	void ActivateRemote(AHazeActor Actor)
+ 	{

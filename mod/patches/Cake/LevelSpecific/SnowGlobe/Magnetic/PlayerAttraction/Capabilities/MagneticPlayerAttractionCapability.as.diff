@@ -1,0 +1,181 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerAttraction/Capabilities/MagneticPlayerAttractionCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerAttraction/Capabilities/MagneticPlayerAttractionCapability.as
+@@ -3,6 +3,13 @@
+ import Peanuts.Outlines.Outlines;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.Capabilities.MagneticPlayerAttractionAudioEventHandler;
+ import Vino.PlayerHealth.PlayerHealthComponent;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSnowGlobe;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSecondHand;
++import ItTakesOne.ItoIceMeet;
++import ItTakesOne.ItoWindWalk;
+ 
+ class UMagneticPlayerAttractionCapability : UHazeCapability
+ {
+@@ -114,6 +121,9 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void OnActivated(FCapabilityActivationParams ActivationParams)
+ 	{
++		bItoPerched = false;
++		ItoStart = PlayerOwner.ActorLocation;
++		ItoLandsUntil = -100.f;
+ 		ConsumeAction(FMagneticTags::MagnetAttractionJustDeactivated);
+ 
+ 		PlayerOwner.BlockCapabilities(CapabilityTags::Movement, this);
+@@ -142,6 +152,7 @@
+ 		if(!HasControl())
+ 			return;
+ 
++		ItoKeepAnchor();
+ 		switch(MagneticPlayerAttraction.AttractionState)
+ 		{
+ 			case EMagneticPlayerAttractionState::Charging:
+@@ -181,6 +192,9 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void OnDeactivated(FCapabilityDeactivationParams DeactivationParams)
+ 	{
++		if (bItoPerched && ItoSolo::IsHuman(PlayerOwner) && ItoCoopTask::IsActive(PlayerOwner.OtherPlayer))
++			ItoLandsUntil = Time::GetGameTimeSeconds() + ItoSnowGlobe::LandsWithin;
++
+ 		// Ticking stun state deactivation has already unblocked movement capability
+ 		if(!bStunDeactivation)
+ 			PlayerOwner.UnblockCapabilities(CapabilityTags::Movement, this);
+@@ -265,6 +279,12 @@
+ 			}
+ 			else
+ 			{
++				if(ItoLaunchesAtWall(BreakableObstacle, HitLocation, HitNormal))
++				{
++					MagneticPlayerAttraction.NetSetBreakableObstacleParams(BreakableObstacle, HitLocation, HitNormal);
++					NetSetLaunchState(EMagneticPlayerAttractionLaunchType::SingleLaunchFail);
++					return;
++				}
+ 				// Do normal single launch
+ 				NetSetLaunchState(EMagneticPlayerAttractionLaunchType::SingleLaunch);
+ 			}
+@@ -353,6 +373,11 @@
+ 		}
+ 
+ 		// This was a botched single launch, both players are perching on breakable obstacle, smash it!
++		if(ItoSmashesAlone())
++		{
++			MagneticPlayerAttraction.bIsReadyToSmashBreakable = true;
++			OtherPlayerMagneticPlayerAttraction.bIsReadyToSmashBreakable = true;
++		}
+ 		if(MagneticPlayerAttraction.bIsReadyToSmashBreakable && OtherPlayerMagneticPlayerAttraction.bIsReadyToSmashBreakable)
+ 		{
+ 			MagneticPlayerAttraction.NetSmashBreakableObstacle(MagneticPlayerAttraction.BreakableObstacle);
+@@ -459,6 +484,90 @@
+ 		return false;
+ 	}
+ 
++	// Solo: the companion is the anchor of the human's launch, so it stays where it is until the launch ends.
++	void ItoKeepAnchor()
++	{
++		if (!ItoSolo::IsHuman(PlayerOwner) || MagneticPlayerAttraction.IsPerchingOnObstacle() || ItoSecondHand::WorksWall()
++			|| ItoIceMeet::CarriesRider(PlayerOwner.OtherPlayer) || ItoWindWalk::CarriesRider(PlayerOwner.OtherPlayer))
++			return;
++		const EMagneticPlayerAttractionLaunchType Launch = MagneticPlayerAttraction.AttractionLaunchType;
++		if (MagneticPlayerAttraction.AttractionState != EMagneticPlayerAttractionState::Charging && Launch != EMagneticPlayerAttractionLaunchType::SingleLaunch)
++			return;
++		if (MagneticPlayerAttraction.AttractionLaunchType == EMagneticPlayerAttractionLaunchType::SingleLaunch
++			&& MagneticPlayerAttraction.bLaunchingIsDone && MagneticPlayerAttraction.bIsPiggybacking)
++			bItoPerched = true;
++		ItoPostAnchor(ItoSnowGlobe::AnchorStage(MagneticPlayerAttraction.AttractionState == EMagneticPlayerAttractionState::Charging, bItoPerched));
++	}
++
++	void ItoPostAnchor(FString Awaited)
++	{
++		AHazePlayerCharacter Anchor = PlayerOwner.OtherPlayer;
++		ItoCoopTask::Post(Anchor, "MagnetAnchor", "launches to the companion with the player magnet", "stays put as the magnet anchor",
++			Awaited, Anchor.ActorLocation, 400.f, false);
++	}
++
++	// Solo: letting go is no arrival; the anchor is done when the human stands on its side.
++	void ItoWatchLanding()
++	{
++		AHazePlayerCharacter Anchor = PlayerOwner.OtherPlayer;
++		if (!ItoCoopTask::IsActive(Anchor) || !ItoCoopTask::Ready(PlayerOwner) || !ItoCoopTask::Ready(Anchor))
++		{
++			ItoLandsUntil = -100.f;
++			return;
++		}
++		if (!MovementComponent.IsGrounded())
++		{
++			ItoPostAnchor("the human to land");
++			return;
++		}
++		ItoLandsUntil = -100.f;
++		if (ItoSnowGlobe::Crossed(ItoStart, PlayerOwner.ActorLocation, Anchor.ActorLocation))
++			ItoCoopTask::Confirm(Anchor, "the human landed on the companion's side");
++	}
++
++	// Solo: without a companion behind the wall, the human perched on it counts both players ready to smash it.
++	bool ItoSmashesAlone()
++	{
++		if (!ItoSolo::IsHuman(PlayerOwner) || !MagneticPlayerAttraction.IsPerchingOnObstacle() || MagneticPlayerAttraction.BreakableObstacle == nullptr || ItoSecondHand::AnswersWall())
++			return false;
++		return ItoCoop::HumanCountsForBoth(MagneticPlayerAttraction.BreakableObstacle, PlayerOwner, "MagnetIceWall");
++	}
++
++	// Solo: the companion is rarely behind the wall, so an unbroken ice wall in reach and in plain sight takes the human's launch as a blocked one.
++	bool ItoLaunchesAtWall(AMagneticPlayerAttractionBreakableObstacle& OutObstacle, FVector& OutLocation, FVector& OutNormal)
++	{
++		if (!ItoSolo::IsHuman(PlayerOwner))
++			return false;
++		TArray<AActor> Found;
++		Gameplay::GetAllActorsOfClass(AMagneticPlayerAttractionBreakableObstacle::StaticClass(), Found);
++		const float Reach = MagneticPlayerAttraction.GetDistance(EHazeActivationPointDistanceType::Selectable);
++		for (AActor Actor : Found)
++		{
++			AMagneticPlayerAttractionBreakableObstacle Obstacle = Cast<AMagneticPlayerAttractionBreakableObstacle>(Actor);
++			if (Obstacle == nullptr || Obstacle.BreakableComponent.Broken || Obstacle.ActorCenterLocation.Distance(PlayerOwner.ActorCenterLocation) > Reach)
++				continue;
++			FHazeTraceParams TraceParams;
++			TraceParams.InitWithMovementComponent(MovementComponent);
++			TraceParams.IgnoreActor(Owner);
++			TraceParams.IgnoreActor(PlayerOwner.OtherPlayer);
++			TraceParams.TraceShape = MovementComponent.CollisionShape;
++			TraceParams.UnmarkToTraceWithOriginOffset();
++			TraceParams.SetToLineTrace();
++			TraceParams.From = PlayerOwner.ActorCenterLocation;
++			TraceParams.To = Obstacle.ActorCenterLocation;
++			FHazeHitResult HitResult;
++			if (!TraceParams.Trace(HitResult) || HitResult.Actor != Obstacle)
++				continue;
++			if (!ItoCoop::HumanCountsForBoth(Obstacle, PlayerOwner, "MagnetIceWall"))
++				return false;
++			OutObstacle = Obstacle;
++			OutLocation = HitResult.ShapeLocation;
++			OutNormal = HitResult.Normal;
++			return true;
++		}
++		return false;
++	}
++
+ 	bool CanStopPerchingOnObstacle()
+ 	{
+ 		if(!MagneticPlayerAttraction.IsPerchingOnObstacle())
+@@ -592,4 +701,19 @@
+ 
+ 		return "AttractionState: Inactive";
+ 	}
++
++	bool bItoPerched = false;
++	FVector ItoStart;
++	float ItoLandsUntil = -100.f;
++
++	UFUNCTION(BlueprintOverride)
++	void PreTick(float DeltaTime)
++	{
++		if (IsActive() || IsBlocked() || !HasControl() || !ItoSolo::IsHuman(PlayerOwner))
++			return;
++		if (Time::GetGameTimeSeconds() < ItoLandsUntil)
++			ItoWatchLanding();
++		else
++			ItoSnowGlobe::ProbeGap(PlayerOwner);
++	}
+ }
+\ No newline at end of file

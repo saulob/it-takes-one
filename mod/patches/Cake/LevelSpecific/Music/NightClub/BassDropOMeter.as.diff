@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/Music/NightClub/BassDropOMeter.as
++++ b/Cake/LevelSpecific/Music/NightClub/BassDropOMeter.as
+@@ -3,6 +3,9 @@
+ import bool IsSuperDanceMode(AHazeActor) from "Cake.LevelSpecific.Music.Nightclub.DJDanceRevolutionManager";
+ import int GetCurrentRoundIndex(AHazeActor) from "Cake.LevelSpecific.Music.Nightclub.DJDanceRevolutionManager";
+ import void SetDebugEnabled_DJStations(AActor, bool) from "Cake.LevelSpecific.Music.Nightclub.DJDanceRevolutionManager";
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAttic;
+ 
+ //GetCurrentRoundIndex
+ 
+@@ -103,6 +106,14 @@
+ 			return;
+ #endif // TEST
+ 		TargetBassDropValue = FMath::Min(TargetBassDropValue + ValueToAdd, 1.0f);
++		if (ItoHumanFillsBothHalves())
++			TargetBassDropValue = FMath::Min(TargetBassDropValue + ValueToAdd, 1.0f);
++	}
++
++	// The meter is tuned for two players: while the companion cannot play its half, the human's success counts twice and a failure half.
++	bool ItoHumanFillsBothHalves()
++	{
++		return !ItoAttic::CompanionPlays() && ItoCoop::HumanCountsForBoth(this, ItoSolo::GetHuman(), "BassDropMeter");
+ 	}
+ 
+ 	UFUNCTION()
+@@ -115,7 +126,10 @@
+ 		if(!CanRemoveFromMasterMeter())
+ 			return;
+ 
++		const float ItoBefore = TargetBassDropValue;
+ 		TargetBassDropValue = FMath::Max(TargetBassDropValue - ValueToRemove, 0.0f);
++		if (ItoHumanFillsBothHalves())
++			TargetBassDropValue = ItoBefore - (ItoBefore - TargetBassDropValue) * 0.5f;
+ 	}
+ 
+ 	UFUNCTION(meta = (DevelopmentOnly))

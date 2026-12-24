@@ -1,0 +1,51 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/HamsterWheelCapability.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.HamsterWheelActor;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoopTask;
+ 
+ UCLASS(Abstract)
+ class UHamsterWheelCapability : UHazeCapability
+@@ -44,8 +46,18 @@
+ 	{
+         if(IsActioning(ActionNames::Cancel))
+ 		    return EHazeNetworkDeactivation::DeactivateFromControl;
++        if (ItoHumanMovedOn() || (ItoSolo::IsCompanion(Player) && CurrentWheel != nullptr && CurrentWheel.ItoCompanionLeaves(Player)))
++		    return EHazeNetworkDeactivation::DeactivateFromControl;
+         else
+             return EHazeNetworkDeactivation::DontDeactivate;
++	}
++
++	// The companion holds the wheel while the human is around it; once the human moved on (60 m), it gets out and follows.
++	bool ItoHumanMovedOn() const
++	{
++		if (!ItoSolo::IsCompanion(Player) || CurrentWheel == nullptr || !ItoSolo::ShouldAdapt(CurrentWheel, "HamsterWheel"))
++			return false;
++		return Player.OtherPlayer.ActorLocation.Distance(CurrentWheel.ActorLocation) > 6000.f;
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -85,6 +97,8 @@
+         Player.StopAnimation();
+         Player.SetCapabilityActionState(n"InHamsterWheel", EHazeActionState::Inactive);
+         Player.DetachFromActor(EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld);
++        if (ItoHumanMovedOn() && ItoCoopTask::CanAct(CurrentWheel))
++			ItoCoopTask::Confirm(CurrentWheel, "the human crossed while the companion held the wheel");
+         CurrentWheel.ReleaseWheel(Interaction);
+ 		Player.ClearCameraSettingsByInstigator(this);
+ 		Player.StopBlendSpace();
+@@ -100,6 +114,12 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{	
++		if (ItoSolo::IsCompanion(Player))
++		{
++			CurrentWheel.UpdateMoveDirection(CurrentWheel.ItoMoveDirection(Player, GetAttributeVector(AttributeVectorNames::MovementDirection)));
++			UpdateAnimations();
++			return;
++		}
+ 		CurrentWheel.UpdateMoveDirection(GetAttributeVector(AttributeVectorNames::MovementDirection));
+ 		UpdateAnimations();
+ 	}

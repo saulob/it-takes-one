@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/Clockwork/ClockTown/RealLifeClockOutOfSyncValve.as
++++ b/Cake/LevelSpecific/Clockwork/ClockTown/RealLifeClockOutOfSyncValve.as
+@@ -1,5 +1,7 @@
+ import Vino.LevelSpecific.Garden.ValveTurnInteractionActor;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ event void FRealLifeClockOutOfSyncValveEvent(AHazePlayerCharacter Player);
+ 
+@@ -127,9 +129,20 @@
+ 
+ 		OnInteractionCanceled.Broadcast(InteractingPlayer);
+ 
+-		BP_SetClockRotationStatus(ERealLifeClockOutOfSyncRotationDirection::Automatic);
++		if (!ItoKeepsHandStill())
++			BP_SetClockRotationStatus(ERealLifeClockOutOfSyncRotationDirection::Automatic);
+ 
+ 		HazeAkComp.HazePostEvent(ValveStopInteractionAudioEvent);
++	}
++
++	// Solo: a released hand stays where the human left it instead of running again, so one player sets both hands in turn.
++	bool ItoKeepsHandStill()
++	{
++		if (!ItoCoop::Simplifies(this, "ClockSyncValve"))
++			return false;
++		BP_SetClockRotationStatus(ERealLifeClockOutOfSyncRotationDirection::Idle);
++		ItoLog::Info("Adaptation", "clock valve " + ItoLog::Describe(this) + " keeps its " + (bControlsMinutes ? "minute" : "hour") + " hand where the human left it");
++		return true;
+ 	}
+ 
+ 	UFUNCTION()

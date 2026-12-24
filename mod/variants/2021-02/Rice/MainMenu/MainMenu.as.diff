@@ -1,0 +1,18 @@
+--- a/Rice/MainMenu/MainMenu.as
++++ b/Rice/MainMenu/MainMenu.as
+@@ -4,6 +4,7 @@
+ import Peanuts.Audio.HazeAudioManager.AudioManagerStatics;
+ import Rice.MainMenu.TrialUpsellWidget;
+ import Rice.MainMenu.MainMenuAmbienceManager;
++import ItTakesOne.ItoLog;
+ 
+ event void FOnMainMenuStateChanged(EMainMenuState PreviousState, EMainMenuState NewState);
+ event void FOnMainMenuTransition(bool bSnap, EMainMenuState PreviousState);
+@@ -543,6 +544,7 @@
+ 		}
+ 
+ 		State = NewState;
++		ItoLog::Repeated("main menu", "Menu", "main menu state " + int(PreviousState) + " -> " + int(NewState) + " (1 title, 2 menu, 3 chapters, 4 characters)");
+ 
+ 		TransitionPrevious = PreviousState;
+ 		TransitionNext = NewState;

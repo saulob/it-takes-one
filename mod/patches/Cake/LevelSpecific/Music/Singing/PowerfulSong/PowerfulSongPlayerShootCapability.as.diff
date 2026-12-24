@@ -1,0 +1,145 @@
+--- a/Cake/LevelSpecific/Music/Singing/PowerfulSong/PowerfulSongPlayerShootCapability.as
++++ b/Cake/LevelSpecific/Music/Singing/PowerfulSong/PowerfulSongPlayerShootCapability.as
+@@ -2,6 +2,14 @@
+ import Cake.LevelSpecific.Music.Singing.PowerfulSong.PowerfulSongPlayerUserComponent;
+ import Cake.LevelSpecific.Music.Singing.SingingComponent;
+ import Cake.LevelSpecific.Music.MusicTargetingComponent;
++import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
++import Cake.LevelSpecific.Music.Cymbal.CymbalImpactComponent;
++import Cake.LevelSpecific.Music.Cymbal.CymbalSettings;
++import Cake.LevelSpecific.Music.Cymbal.CymbalHitInfo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAttic;
+ 
+ class UPowerfulSongPlayerShootCapability : UPowerfulSongAbstractShootCapability
+ {	
+@@ -17,6 +25,9 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkActivation ShouldActivate() const
+ 	{
++		if (SingingComp.PowerfulSongCooldown <= 0.0f && ItoAttic::WantedShout(Player) != nullptr)
++			return EHazeNetworkActivation::ActivateUsingCrumb;
++
+ 		if(FMath::IsNearlyZero(SingingComp.SongOfLifeCurrent))
+ 			return EHazeNetworkActivation::DontActivate;
+ 		
+@@ -55,6 +66,15 @@
+ 	void ControlPreActivation(FCapabilityActivationSyncParams& ActivationParams)
+ 	{
+ 		UHazeActivationPoint BestPoint = Player.GetTargetPoint(USongReactionComponent::StaticClass());
++		if (ItoSolo::IsHuman(Player))
++			ItoMirrorCymbal(BestPoint);
++		USongReactionComponent ItoWanted = Cast<USongReactionComponent>(ItoAttic::WantedShout(Player));
++		if (ItoWanted != nullptr)
++		{
++			BestPoint = ItoWanted;
++			SingingComp.SongOfLifeCurrent = Settings.SongOfLifeDurationMaximum;
++			ItoAttic::NoteShoutFired();
++		}
+ 
+ 		if(BestPoint != nullptr && BestPoint.IsA(USongReactionComponent::StaticClass()))
+ 		{
+@@ -64,8 +84,101 @@
+ 			ActivationParams.AddValue(n"TimeToReachTarget", TargetTime);
+ 		}
+ 
++		if (ItoWanted != nullptr)
++		{
++			const FVector ItoToTarget = ItoWanted.WorldLocation - PlayerUser.GetPowerfulSongStartLocation();
++			ActivationParams.AddVector(n"FacingDirection", ItoToTarget.GetSafeNormal());
++			ActivationParams.AddObject(n"Projectile", SingingComp.AvailableProjectileInstance);
++			return;
++		}
+ 		ActivationParams.AddVector(n"FacingDirection", SongUserComponent.GetPowerfulSongForward());
+ 		ActivationParams.AddObject(n"Projectile", SingingComp.AvailableProjectileInstance);
++	}
++
++	const float ItoCymbalAimRadius = 150.f;
++
++	// Solo: the human May's shout also performs the companion Cody's auto-aimed cymbal hit on the cymbal target under her
++	// aim, unless her song target is aimed at more directly; targets her own song affects keep their own reaction.
++	void ItoMirrorCymbal(UHazeActivationPoint SongPoint)
++	{
++		AHazePlayerCharacter Cody = Game::GetCody();
++		if (Player != Game::GetMay() || Cody == nullptr)
++			return;
++		UCymbalComponent CymbalComp = UCymbalComponent::Get(Cody);
++		if (CymbalComp == nullptr || CymbalComp.CymbalActor == nullptr)
++			return;
++		UCymbalSettings CymbalSettings = UCymbalSettings::GetSettings(CymbalComp.CymbalActor);
++		if (CymbalSettings == nullptr)
++			return;
++		FHitResult Hit;
++		UCymbalImpactComponent Target = ItoAimedCymbalTarget(Cody, CymbalComp.CymbalActor, CymbalSettings.MovementDistanceMaximum, Hit);
++		if (Target == nullptr || ItoSongReaches(Target.Owner))
++			return;
++		const FVector CymbalPoint = Hit.bBlockingHit ? Hit.ImpactPoint : Target.WorldLocation;
++		if (SongPoint != nullptr && ItoAimDot(SongPoint.WorldLocation) >= ItoAimDot(CymbalPoint))
++			return;
++		if (ItoCoop::CompanionPartFor(Target.Owner, Player, "CymbalMirror", "only Cody's cymbal affects it; the human's shout also throws it") != Cody)
++			return;
++		FCymbalHitInfo HitInfo;
++		HitInfo.Owner = CymbalComp.CymbalActor;
++		HitInfo.Instigator = Cody;
++		HitInfo.HitComponent = Hit.Component;
++		HitInfo.HitLocation = CymbalPoint;
++		const FVector ToTarget = Target.WorldLocation - Player.ViewLocation;
++		HitInfo.DeltaMovement = ToTarget.GetSafeNormal();
++		HitInfo.bAutoAimHit = true;
++		ItoLog::Info("CymbalMirror", ItoLog::Describe(Target.Owner) + " hit by the companion's cymbal with the human's shout");
++		Target.CymbalHit(HitInfo);
++	}
++
++	UCymbalImpactComponent ItoAimedCymbalTarget(AHazePlayerCharacter Cody, AActor CymbalActor, float Range, FHitResult& OutHit)
++	{
++		const FVector Start = Player.ViewLocation;
++		const FVector End = Start + Player.ViewRotation.ForwardVector * Range;
++		TArray<AActor> IgnoreActors;
++		IgnoreActors.Add(Player);
++		IgnoreActors.Add(Cody);
++		IgnoreActors.Add(CymbalActor);
++		System::LineTraceSingle(Start, End, ETraceTypeQuery::Visibility, false, IgnoreActors, EDrawDebugTrace::None, OutHit, false);
++		UCymbalImpactComponent Target = ItoCymbalTargetOn(OutHit);
++		if (Target != nullptr)
++			return Target;
++		System::SphereTraceSingle(Start, End, ItoCymbalAimRadius, ETraceTypeQuery::Visibility, false, IgnoreActors, EDrawDebugTrace::None, OutHit, true);
++		return ItoCymbalTargetOn(OutHit);
++	}
++
++	UCymbalImpactComponent ItoCymbalTargetOn(FHitResult Hit)
++	{
++		if (!Hit.bBlockingHit || Hit.Actor == nullptr)
++			return nullptr;
++		TArray<UActorComponent> Impacts = Hit.Actor.GetComponentsByClass(UCymbalImpactComponent::StaticClass());
++		UCymbalImpactComponent Best = nullptr;
++		float BestDistance = 0.f;
++		for (UActorComponent Component : Impacts)
++		{
++			UCymbalImpactComponent Impact = Cast<UCymbalImpactComponent>(Component);
++			if (Impact == nullptr || !Impact.bCymbalImpactEnabled || !Impact.bCanBeTargeted)
++				continue;
++			const float Distance = Impact.WorldLocation.Distance(Hit.ImpactPoint);
++			if (Best == nullptr || Distance < BestDistance)
++			{
++				Best = Impact;
++				BestDistance = Distance;
++			}
++		}
++		return Best;
++	}
++
++	float ItoAimDot(FVector Location)
++	{
++		const FVector ToLocation = Location - Player.ViewLocation;
++		return ToLocation.GetSafeNormal().DotProduct(Player.ViewRotation.ForwardVector);
++	}
++
++	bool ItoSongReaches(AActor Target)
++	{
++		USongReactionComponent Reaction = USongReactionComponent::Get(Target);
++		return Reaction != nullptr && Reaction.IsPowerfulSongEnabled();
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

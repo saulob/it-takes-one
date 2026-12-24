@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Garden/Vine/VineAimCapability.as
++++ b/Cake/LevelSpecific/Garden/Vine/VineAimCapability.as
+@@ -3,6 +3,8 @@
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Movement.MovementSystemTags;
+ import Peanuts.Aiming.AutoAimStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenAim;
+ 
+ class UVineAimCapability : UHazeCapability
+ {
+@@ -127,6 +129,8 @@
+ 				// if(BestTargetPoint != CurrentVineHit.ImpactComponent)
+ 				// 	TargetPoint = BestTargetPoint;
+ 			}
++			if (ItoSolo::IsCompanion(Player) && ItoGardenAim::UsesVine(Player))
++				TargetPoint = ItoGardenAim::VineTarget(Player);
+ 				
+ 			VineComp.UpdateVineTraceHitResult(TargetPoint, IsDebugActive());
+ 					

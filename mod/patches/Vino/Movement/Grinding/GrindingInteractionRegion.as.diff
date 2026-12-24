@@ -1,0 +1,84 @@
+--- a/Vino/Movement/Grinding/GrindingInteractionRegion.as
++++ b/Vino/Movement/Grinding/GrindingInteractionRegion.as
+@@ -3,6 +3,12 @@
+ import Vino.Movement.Grinding.GrindingCapabilityTags;
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Interactions.Widgets.InteractionWidgetsComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoMechanisms;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoContext;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ namespace GrindInteractSyncNames
+ {
+@@ -305,10 +311,68 @@
+ 		return Super::CanActorEnterRegion(EnteringActor, CurrentDistance, PreviousDistance, bTravelingForward);
+ 	}
+ 
++	int ItoComponentIndex()
++	{
++		TArray<UNewGrindingInteractionRegion> Regions;
++		GetOwner().GetComponentsByClass(Regions);
++		for (int Index = 0; Index < Regions.Num(); ++Index)
++		{
++			if (Regions[Index] == this)
++				return Index;
++		}
++		return -1;
++	}
++
++	bool ItoHasActivePlayer(AHazePlayerCharacter Player)
++	{
++		return Player != nullptr && ActivePlayers.Contains(Player);
++	}
++
++	// A two-cord mechanism needs both regions activated: the human's press runs the partner's own region event for the
++	// companion, without moving the companion onto the other spline.
++	void ItoTriggerPartner(AHazePlayerCharacter ActivatingPlayer)
++	{
++		if (!ItoSolo::IsHuman(ActivatingPlayer) || !ItoSolo::ShouldAdapt(GetOwner(), "SimultaneousInteraction"))
++			return;
++		AHazePlayerCharacter Companion = ActivatingPlayer.OtherPlayer;
++		if (Companion == nullptr || IsPlayerDead(Companion) || Companion.bIsControlledByCutscene || ActivatingPlayer.bIsControlledByCutscene)
++			return;
++		const FString Level = ItoMechanisms::PackageOf(GetOwner());
++		const int Index = ItoComponentIndex();
++		FItoGrindPairRow Row;
++		FString PartnerSpline = "";
++		int PartnerIndex = -1;
++		if (Index < 0 || !ItoMechanisms::GrindPartner(Level, GetOwner().Name.ToString(), Index, Row, PartnerSpline, PartnerIndex))
++		{
++			ItoLog::Limited("simultaneous:grind:" + System::GetPathName(GetOwner()), 30.f, "Simultaneous",
++				"grind interaction " + GetOwner().Name.ToString() + " has no catalogued partner; left unchanged");
++			return;
++		}
++		AActor PartnerOwner = ItoMechanisms::LevelActor(GetOwner(), PartnerSpline);
++		if (PartnerOwner == nullptr)
++			return;
++		TArray<UNewGrindingInteractionRegion> Regions;
++		PartnerOwner.GetComponentsByClass(Regions);
++		UNewGrindingInteractionRegion Partner = Regions.IsValidIndex(PartnerIndex) ? Regions[PartnerIndex] : nullptr;
++		if (Partner == nullptr || Partner.ItoHasActivePlayer(Companion))
++			return;
++		AActor Mechanism = ItoMechanisms::GrindMechanismActor(Row);
++		if (Mechanism == nullptr)
++			return;
++		ItoAssist::ReportMechanism(Mechanism, "SimultaneousInteraction", "SimultaneousInteraction",
++			"one Y activates both vent cords; the companion takes the other through its own region event");
++		ItoContext::NoteInteraction(ActivatingPlayer, Mechanism, "simultaneous grind interaction");
++		ItoLog::Info("Simultaneous", "human " + ItoLog::PlayerName(ActivatingPlayer) + " activated " + GetOwner().Name.ToString()
++			+ "; companion " + ItoLog::PlayerName(Companion) + " activates the partner " + PartnerOwner.Name.ToString() + " ("
++			+ PartnerSpline + "." + PartnerIndex + ")");
++		Partner.OnInteractionTrigger(Companion);
++	}
++
+ 	//Happens when the player has pressed the interact button and has left the region.
+ 	void OnInteractionTrigger(AHazePlayerCharacter ActivatingPlayer)
+ 	{
+ 		OnRegionInteractionActivated.ExecuteIfBound(this, ActivatingPlayer);
++		ItoTriggerPartner(ActivatingPlayer);
+ 	}
+ 
+ #if EDITOR

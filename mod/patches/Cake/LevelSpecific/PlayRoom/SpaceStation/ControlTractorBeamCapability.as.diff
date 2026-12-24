@@ -1,0 +1,17 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/ControlTractorBeamCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/ControlTractorBeamCapability.as
+@@ -1,3 +1,5 @@
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoSolo;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.TractorBeamTerminal;
+ import Vino.Tutorial.TutorialStatics;
+ 
+@@ -34,6 +36,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkDeactivation ShouldDeactivate() const
+ 	{
++		if (ItoSolo::IsCompanion(Player) && ItoAssist::ShouldLetGo(Player))
++			return EHazeNetworkDeactivation::DeactivateFromControl;
+         if (WasActionStarted(ActionNames::Cancel))
+ 		    return EHazeNetworkDeactivation::DeactivateFromControl;
+         else

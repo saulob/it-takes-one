@@ -1,0 +1,56 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerGenericMagnetCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerGenericMagnetCapability.as
+@@ -3,6 +3,8 @@
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.MagneticTags;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagneticPlayerComponent;
+ import Vino.Movement.Capabilities.Swimming.SnowGlobeSwimmingComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoSnowGlobe;
+ 
+ class UPlayerGenericMagnetCapability : UHazeCapability
+ {
+@@ -36,6 +38,9 @@
+ 		if(!HasControl())
+ 			return EHazeNetworkActivation::DontActivate;
+ 
++		if (ItoSnowGlobe::WantedMagnet(Player) != nullptr)
++			return EHazeNetworkActivation::ActivateUsingCrumb;
++
+ 		UMagnetGenericComponent CurrentTargetedMagnet = Cast<UMagnetGenericComponent>(PlayerMagnetComp.GetTargetedMagnet());
+ 		if(CurrentTargetedMagnet == nullptr)
+ 			return EHazeNetworkActivation::DontActivate;
+@@ -49,7 +54,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkDeactivation ShouldDeactivate() const
+ 	{
+-		if(!IsActioning(ActionNames::PrimaryLevelAbility))
++		if(!IsActioning(ActionNames::PrimaryLevelAbility)) if (!(ItoSolo::IsSessionActive() && ItoSnowGlobe::KeepsMagnet(Player, ActivatedMagnet.Owner)))
+ 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 
+ 		if(ActivatedMagnet.bIsDisabled)
+@@ -95,6 +100,8 @@
+ 	void ControlPreActivation(FCapabilityActivationSyncParams& ActivationParams)
+ 	{
+ 		UMagnetGenericComponent CurrentTarget = Cast<UMagnetGenericComponent>(PlayerMagnetComp.GetTargetedMagnet());
++		if (ItoSnowGlobe::WantedMagnet(Player) != nullptr)
++			CurrentTarget = ItoSnowGlobe::WantedMagnet(Player);
+ 
+ 		ActivationParams.AddObject(n"CurrentMagnet", CurrentTarget);
+ 
+@@ -109,6 +116,8 @@
+ 
+ 		ActivatedMagnet = Cast<UMagnetGenericComponent>(ActivationParams.GetObject(n"CurrentMagnet"));
+ 		PlayerMagnetComp.ActivateMagnetLockon(ActivatedMagnet, this);
++		if (ItoSolo::IsSessionActive())
++			ItoSnowGlobe::NoteMagnet(Player, ActivatedMagnet.Owner);
+ 
+ 		AHazeActor MagnetOwner = Cast<AHazeActor>(ActivatedMagnet.Owner);
+ 		if (MagnetOwner != nullptr)
+@@ -136,6 +145,7 @@
+ 		// }
+ 
+ 		PlayerMagnetComp.DeactivateMagnetLockon(this);
++		ItoSnowGlobe::NoteMagnet(Player, nullptr);
+ 		Player.ConsumeButtonInputsRelatedTo(ActionNames::PrimaryLevelAbility);
+ 		Player.SetCapabilityActionState(FMagneticTags::IsUsingMagnet, EHazeActionState::Inactive);
+ 

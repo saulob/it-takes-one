@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalMovementCapability.as
++++ b/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalMovementCapability.as
+@@ -2,6 +2,7 @@
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoSolo;
+ 
+ class UWallWalkingAnimalMovementCapability : UHazeCapability
+ {
+@@ -111,6 +112,8 @@
+ 
+ 		if(TargetAnimal.LockedForwardTimeStamp > Time::GetGameTimeSeconds())
+ 			return TargetAnimal.GetActorRotation();
++		if (ItoSolo::IsCompanion(TargetAnimal.GetPlayer()) && !TargetAnimal.ItoWay.IsNearlyZero())
++			return Math::MakeRotFromZX(TargetAnimal.GetMovementWorldUp(), TargetAnimal.ItoWay);
+ 
+ 		if(TargetAnimal.bFaceCameraDirection)
+ 			return TargetAnimal.GetPlayer().GetControlRotation();

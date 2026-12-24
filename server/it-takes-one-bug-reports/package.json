@@ -1,0 +1,14 @@
+{
+  "name": "it-takes-one-bug-report",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-2.0-only",
+  "type": "module",
+  "description": "It Takes One: bug report service (reports and a private admin dashboard; no telemetry)",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\""
+  }
+}

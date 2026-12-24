@@ -1,0 +1,106 @@
+--- a/Cake/LevelSpecific/Music/Singing/SongOfLife/SongOfLifeCapability.as
++++ b/Cake/LevelSpecific/Music/Singing/SongOfLife/SongOfLifeCapability.as
+@@ -6,6 +6,14 @@
+ import Vino.Movement.Components.LedgeGrab.LedgeGrabComponent;
+ import Vino.Movement.Capabilities.WallSlide.CharacterWallSlideComponent;
+ import Vino.Movement.Grinding.UserGrindComponent;
++import ItTakesOne.ItoAttic;
++import ItTakesOne.ItoCompanionMove;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
+ 
+ #if !RELEASE
+ const FConsoleVariable CVar_DebugDrawSongOfLifeRange("SongOfLife.Range", 0);
+@@ -198,6 +206,8 @@
+ 		if(!SingingComp.bInfiniteSongOfLife)
+ #endif // TEST
+ 			SingingComp.SongOfLifeCurrent = FMath::Max(SingingComp.SongOfLifeCurrent - DeltaTime, 0.0f);
++		if (bItoSings)
++			SingingComp.SongOfLifeCurrent = SingingSettings.SongOfLifeDurationMaximum;
+ 		
+ 		EffectRadiusInputModifier = SingingComp.InputRadiusModifier * FMath::GetMappedRangeValueClamped(FVector2D(0.0f, 1.0f), FVector2D(1.0f, 0.0f), GetAttributeValue(ActionNames::PowerfulSongCharge));
+ 
+@@ -251,6 +261,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void PreTick(float DeltaTime)
+ 	{
++		if (ItoSolo::IsCompanion(Player) || bItoSings)
++			ItoUpdateCompanionSong();
+ 		SingingComp.SongofLifeCooldownCurrent -= DeltaTime;
+ 		const float TargetEffectRadiusTotal = TargetEffectRadius - EffectRadiusInputModifier;
+ 		AcceleratedTargetRadius.SpringTo(TargetEffectRadiusTotal, SingingComp.SpringStiffness, SingingComp.SpringDamping, DeltaTime);
+@@ -314,6 +326,70 @@
+ 		}
+ 
+ 		bWasDead = bIsDead;
++	}
++
++	bool bItoSings = false;
++	USongOfLifeComponent ItoNeeded;
++
++	// Solo: the companion May holds her Song of Life input while the human Cody is near a Song of Life target, and walks
++	// back toward him when the target is out of her own range.
++	void ItoUpdateCompanionSong()
++	{
++		AHazePlayerCharacter Human = Player.OtherPlayer;
++		USongOfLifeComponent Needed = nullptr;
++		if (ItoSolo::IsCompanion(Player) && Player == Game::GetMay() && !ItoAttic::IsBusy() && (ItoConfig::IsOn(ItoConfig::AutoCompanion) || ItoAssist::IsAssistWindowOpen()) && ItoCoop::IsAvailable(Player) && ItoCoop::IsAvailable(Human) && !Game::IsInLoadingScreen())
++			Needed = ItoSongNeededBy(Human);
++		if (ItoNeeded != Needed && System::IsValid(ItoNeeded) && ItoNeeded.IsAffectedBySongOfLife())
++			ItoCoopTask::Confirm(ItoNeeded.Owner, "song affected the target until Cody moved on");
++		if (Needed != nullptr && !ItoCoopTask::Drive(Needed.Owner, "SongOfLife", "uses the song target", "sings in range", "the target to respond", 25))
++			Needed = nullptr;
++		if (Needed != nullptr && Needed != ItoNeeded
++			&& ItoCoop::CompanionFor(Needed.Owner, Human, "SongOfLife", "only May's held song affects it; the companion sings while the human is near", true) == nullptr)
++			Needed = nullptr;
++		if (Needed != ItoNeeded || (bItoSings && Needed == nullptr))
++		{
++			ItoLog::Info("SongOfLife", "companion " + (Needed != nullptr ? "sings for " + ItoLog::Describe(Needed.Owner) : "stops singing"));
++			if (Needed == nullptr || ItoNeeded == nullptr)
++				Player.SetCapabilityActionState(ActionNames::SongOfLife, Needed != nullptr ? EHazeActionState::Active : EHazeActionState::Inactive);
++		}
++		ItoNeeded = Needed;
++		bItoSings = Needed != nullptr;
++		if (bItoSings && !Needed.bSongOfLifeInRange)
++			ItoCompanionMove::MoveToward("SongOfLife", "sing in range of " + ItoLog::Describe(Needed.Owner), Human.ActorLocation, true, 300.f);
++		else
++			ItoCompanionMove::Release("SongOfLife", bItoSings ? "the target is in range" : "no Song of Life target near the human");
++	}
++
++	const float ItoKeepSinging = 1.4f;
++
++	bool ItoStandsOn(AHazePlayerCharacter Human, AActor Target) const
++	{
++		UHazeMovementComponent Move = UHazeMovementComponent::Get(Human);
++		return Move != nullptr && Move.DownHit.Actor == Target;
++	}
++
++	USongOfLifeComponent ItoSongNeededBy(AHazePlayerCharacter Human)
++	{
++		const float NeedRadius = SingingSettings.SongOfLifeRange * 0.5f;
++		USongOfLifeComponent Best = nullptr;
++		float BestDistance = NeedRadius;
++		for (USongOfLifeComponent SongComp : SongOfLifeContainer.SongOfLifeCollection)
++		{
++			if (SongComp == nullptr || SongComp.IsBeingDestroyed() || SongComp.Owner == nullptr)
++				continue;
++			const float Distance = Human.ActorCenterLocation.Distance(SongComp.WorldLocation);
++			if (ItoStandsOn(Human, SongComp.Owner))
++				return SongComp;
++			const float Reach = SongComp == ItoNeeded ? NeedRadius * ItoKeepSinging : NeedRadius;
++			if (Distance <= Reach && ItoCoopTask::IsActive(SongComp.Owner))
++				return SongComp;
++			if (Distance < BestDistance)
++			{
++				Best = SongComp;
++				BestDistance = Distance;
++			}
++		}
++		return Best;
+ 	}
+ 
+ 	float GetSongOfLifeProgress() const property

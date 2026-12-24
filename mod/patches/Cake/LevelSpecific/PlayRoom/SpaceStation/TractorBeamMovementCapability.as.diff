@@ -1,0 +1,16 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamMovementCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamMovementCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoSolo;
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeatureZeroGravity;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.TractorBeamTerminal;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeStatics;
+@@ -75,6 +76,8 @@
+ 
+ 		FVector Loc = FMath::ClosestPointOnLine(TractorBeam.TractorBeamEffect.WorldLocation, TractorBeam.TractorBeamEffect.WorldLocation + (TractorBeam.TractorBeamEffect.UpVector * 10000.f), Player.ActorLocation);
+ 		Player.SmoothSetLocationAndRotation(Loc, Player.ActorRotation, 200.f);
++		if (ItoSolo::IsHuman(Player) && TractorBeam.ItoCarries(Player))
++			TractorBeam.ItoCatch(Player);
+ 
+ 		UCharacterAirJumpsComponent AirJumpsComp = UCharacterAirJumpsComponent::Get(Player);
+ 		if (AirJumpsComp != nullptr)

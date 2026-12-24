@@ -1,0 +1,44 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/Clocktower/ClockworkLauncherBase.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/Clocktower/ClockworkLauncherBase.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
+ import Vino.Movement.CollisionIgnoreStatics;
++import ItTakesOne.ItoSolo;
+ 
+ class AClockworkLauncherBase : AHazeActor
+ {
+@@ -40,6 +41,26 @@
+ 	void BeginPlay()
+ 	{
+ 		TimeControl.TimeIsChangingEvent.AddUFunction(this, n"OnTimeChanged");
++		ItoDescribeSoloHold();
++	}
++
++	// Solo: for a human May standing on it, Cody pulls the spring back to 0, then pushes it through 0.42 to fire, and repeats.
++	private void ItoDescribeSoloHold()
++	{
++		if (!ItoSolo::IsSessionActive())
++			return;
++		TimeControl.ItoUsefulPoint = 0.f;
++		TimeControl.ItoNearRadius = 0.f;
++	}
++
++	private void ItoNextUsefulPoint(float Time)
++	{
++		if (!ItoSolo::IsSessionActive())
++			return;
++		if (Time <= 0.1f)
++			TimeControl.ItoUsefulPoint = 1.f;
++		else if (Time >= 1.f)
++			TimeControl.ItoUsefulPoint = 0.f;
+ 	}
+ 
+ 	UFUNCTION()
+@@ -105,6 +126,7 @@
+ 
+ 		if (Time <= 0.1f)
+ 			bLaunched = false;
++		ItoNextUsefulPoint(Time);
+ 	}
+ 
+ 	UFUNCTION(BlueprintEvent)

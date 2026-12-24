@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAPushingSpeaker.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAPushingSpeaker.as
+@@ -1,6 +1,7 @@
+ import Vino.Movement.Helpers.BurstForceStatics;
+ import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.StudioAPuzzle.StudioABlockingPlatform;
++import ItTakesOne.ItoCoop;
+ 
+ struct FSpeakerPushData
+ {
+@@ -75,6 +76,8 @@
+ 						}
+ 					} 
+ 				}
++				if (PushDataArray[i].Player == Game::GetMay() && ItoCoop::HumanCountsForBoth(this, Game::GetMay(), "CymbalShieldCover"))
++					continue;
+ 				PushDataArray[i].bHasBeenPushed = true;
+ 				PushPlayer(PushDataArray[i].Player);
+ 			}

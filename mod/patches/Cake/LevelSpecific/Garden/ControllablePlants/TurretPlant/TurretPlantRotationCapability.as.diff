@@ -1,0 +1,16 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantRotationCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlantRotationCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoSolo;
+ import Cake.LevelSpecific.Garden.ControllablePlants.TurretPlant.TurretPlant;
+ import Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent;
+ 
+@@ -67,6 +68,8 @@
+ 			
+ 			FVector TraceStartLoc = TurretPlant.Camera.ViewLocation;
+ 			FVector TraceEndLoc = TurretPlant.Camera.ViewLocation + (TurretPlant.Camera.ViewRotation.GetForwardVector() * 100000.0f);
++			if (ItoSolo::IsCompanion(TurretPlant.OwnerPlayer) && TurretPlant.ItoAim(TraceEndLoc))
++				TraceStartLoc = NeckLocation;
+ 
+ 			if(System::LineTraceSingle(TraceStartLoc, TraceEndLoc, ETraceTypeQuery::Visibility, false, ActorsToIgnore, EDrawDebugTrace::None, Hit, false))
+ 			{

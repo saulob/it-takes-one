@@ -1,0 +1,130 @@
+--- a/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorComponent.as
++++ b/Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlActorComponent.as
+@@ -11,6 +11,9 @@
+ import bool CanActivateTimeComponent(AHazePlayerCharacter, const UTimeControlActorComponent) from "Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlComponent";
+ import void OnTimeComponentCameraSettingsChanged(UTimeControlActorComponent TimeComp) from "Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlComponent";
+ import Cake.LevelSpecific.Clockwork.Actors.ReversableBreakable;
++import void ItoOfferSoloHold(UTimeControlActorComponent, float) from "Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlComponent";
++import Vino.Movement.Components.MovementComponent;
++import ItTakesOne.ItoSolo;
+ 
+ enum ETimeControlActorEaseFunction
+ {  
+@@ -166,6 +169,16 @@
+ 	private ETimeControlPlayerAction CurrentPlayerAction = ETimeControlPlayerAction::Nothing;
+ 	ETimeControlPlayerAction ForcedPlayerAction = ETimeControlPlayerAction::Nothing;
+ 
++	// Solo data read only while a human May needs this object held: the owner's useful point (-1: generic rule), the
++	// approach radius (0: standing on it or an owner request only) and the owner's request.
++	const float ItoDefaultNearRadius = 1000.f;
++	float ItoUsefulPoint = -1.f;
++	float ItoNearRadius = 1000.f;
++	bool bItoRequested = false;
++	bool bItoDriftSuspended = false;
++	bool bItoSpringFire = false;
++	private float ItoNextSoloCheck = 0.f;
++
+ 	/* --- Delegates --- */
+ 	UPROPERTY()
+ 	FTimeControlActorSignatureNoValues TimeFullyReversedEvent;
+@@ -586,7 +599,91 @@
+ 		if (LinkedMaster == nullptr)
+ 		{
+ 			TickPointInTime(DeltaTime);
++			ItoProposeSoloHold();
+ 		}		
++	}
++
++	// Solo: a human May cannot scrub time, so the object she stands on, approaches or its owner asks for is offered to
++	// the companion Cody, who holds one object at a time through the original forced time control.
++	private void ItoProposeSoloHold()
++	{
++		const float Now = Time::GetGameTimeSeconds();
++		if (Now < ItoNextSoloCheck || !ItoSolo::IsSessionActive())
++			return;
++		ItoNextSoloCheck = Now + 0.2f;
++		AHazePlayerCharacter May = Game::GetMay();
++		if (!ItoSolo::IsHuman(May) || !bCanBeTimeControlled || IsTimeControlDisabled() || bItoDriftSuspended)
++			return;
++		const float Need = ItoNeedOf(May);
++		if (Need > 0.f)
++			ItoOfferSoloHold(this, Need);
++	}
++
++	float ItoNeedOf(AHazePlayerCharacter May)
++	{
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(May);
++		if (Movement != nullptr && Movement.IsGrounded() && ItoIsPartOf(Movement.DownHit.Actor))
++			return 3.f;
++		float Nearest = May.ActorLocation.Distance(WorldLocation);
++		for (UTimeControlActorComponent LinkedComp : LinkedComponents)
++			Nearest = FMath::Min(Nearest, May.ActorLocation.Distance(LinkedComp.WorldLocation));
++		if (bItoRequested)
++			return Nearest <= 10000.f ? 2.f : 0.f;
++		if (ItoNearRadius <= 0.f || Nearest > ItoNearRadius)
++			return 0.f;
++		return 1.f + 0.5f * (1.f - Nearest / ItoNearRadius);
++	}
++
++	bool ItoIsPartOf(AActor Floor)
++	{
++		AActor Current = Floor;
++		for (int Depth = 0; Depth < 3 && Current != nullptr; ++Depth)
++		{
++			if (Current == Owner)
++				return true;
++			for (UTimeControlActorComponent LinkedComp : LinkedComponents)
++			{
++				if (LinkedComp.Owner == Current)
++					return true;
++			}
++			Current = Current.GetAttachParentActor();
++		}
++		return false;
++	}
++
++	// The owner's own useful point, else the end the drift moves away from (a spring then fires toward the other), else
++	// the end away from the start.
++	float ItoUsefulTarget() const
++	{
++		if (ItoUsefulPoint >= 0.f)
++			return FMath::Clamp(ItoUsefulPoint, 0.f, 1.f);
++		const float Drift = ItoDriftSpeed();
++		if (Drift != 0.f)
++		{
++			const float AwayFromDrift = Drift > 0.f ? 0.f : 1.f;
++			return bItoSpringFire && ItoIsSpring() ? 1.f - AwayFromDrift : AwayFromDrift;
++		}
++		return StartingPointInTime < 0.5f ? 1.f : 0.f;
++	}
++
++	// The speed TickPointInTime adds while nobody controls the object: reverse negates ConstantIncreaseValue.
++	float ItoDriftSpeed() const
++	{
++		if (bConstantProgressionOnlyWhenControlled)
++			return 0.f;
++		if (bAddConstantProgression)
++			return ConstantIncreaseValue;
++		if (bAddConstantReverse)
++			return -ConstantIncreaseValue;
++		return 0.f;
++	}
++
++	// A launcher-like object no owner patch describes: it drifts and forces full travel both ways, so holding it pulled
++	// back never releases it.
++	bool ItoIsSpring() const
++	{
++		return ItoUsefulPoint < 0.f && ItoNearRadius == ItoDefaultNearRadius && !bItoRequested
++			&& bForceFullyAdvance && bForceFullyReverse && ItoDriftSpeed() != 0.f;
+ 	}
+ 	
+ 	void ChangePlayerAction(ETimeControlPlayerAction Action)
+@@ -684,7 +781,7 @@
+ 			{
+ 				case ETimeControlPlayerAction::Nothing:
+ 				case ETimeControlPlayerAction::HoldTime:
+-					if (bIsCurrentlyBeingTimeControlled == bConstantProgressionOnlyWhenControlled
++					if (bIsCurrentlyBeingTimeControlled == bConstantProgressionOnlyWhenControlled && !bItoDriftSuspended
+ 						&& (bAddConstantProgression || bAddConstantReverse))
+ 					{
+ 						if (bAddConstantProgression)

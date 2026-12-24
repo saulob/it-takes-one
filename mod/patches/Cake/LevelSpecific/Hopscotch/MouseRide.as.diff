@@ -1,0 +1,31 @@
+--- a/Cake/LevelSpecific/Hopscotch/MouseRide.as
++++ b/Cake/LevelSpecific/Hopscotch/MouseRide.as
+@@ -3,6 +3,7 @@
+ import Vino.Movement.Helpers.BurstForceStatics;
+ import Peanuts.Spline.SplineActor;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoCoop;
+ 
+ event void FMouseRideSignature();
+ 
+@@ -102,8 +103,20 @@
+ 		Player.SetCapabilityAttributeObject(n"InteractionComponent", Comp);
+ 		
+ 		PlayersUsingMouse.AddUnique(Player);
++		ItoSeatCompanion(Player);
+ 
+ 		DoubleInteract.StartInteracting(Player);
++	}
++
++	// The ride starts only with both riders seated; the companion takes its own seat through MouseInteractedWith,
++	// before the human's start so the double interact triggers with both seated.
++	void ItoSeatCompanion(AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "MouseRide", "the companion rides along");
++		if (Companion == nullptr || PlayersUsingMouse.Contains(Companion))
++			return;
++		MouseInteractedWith(InteractionComp, Companion);
++		ItoCoop::EnterSeat(Companion, this, "mouse rider", true);
+ 	}
+ 
+ 	UFUNCTION()

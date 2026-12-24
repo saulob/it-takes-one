@@ -1,0 +1,83 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/ControlUFOCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/ControlUFOCapability.as
+@@ -4,6 +4,11 @@
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeatureControllingUFO;
+ import Vino.Tutorial.TutorialStatics;
+ import Peanuts.SpeedEffect.SpeedEffectStatics;
++import Cake.LevelSpecific.PlayRoom.SpaceStation.MoonBaboonFight.MoonBaboonArcadeScreen;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ UCLASS(Abstract)
+ class UControlUFOCapability : UHazeCapability
+@@ -37,6 +42,10 @@
+ 
+ 	bool bHasRotated = false;
+ 	bool bRotateTutorialShown = false;
++	AMoonBaboonArcadeScreen ItoArcade;
++	bool bItoSeated = false;
++	const float ItoPilotFullInputDistance = 3000.f;
++	const float ItoPilotHoldDistance = 1200.f;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void Setup(FCapabilitySetupParams SetupParams)
+@@ -113,6 +122,9 @@
+ 		Player.UnblockCapabilities(CameraTags::Control, this);
+ 
+ 		RemoveTutorialPromptByInstigator(Player, this);
++		if (bItoSeated)
++			ItoCoop::LeaveSeat(Player);
++		bItoSeated = false;
+ 		
+ 		if (!UfoActor.IsActorDisabled())
+ 			UfoActor.DisableActor(nullptr);
+@@ -128,6 +140,7 @@
+ 		if (HasControl())
+ 		{
+ 			MovementInput = GetAttributeVector(AttributeVectorNames::LeftStickRaw);
++			MovementInput = ItoCompanionPilot(MovementInput);
+ 			UfoActor.PlayerInputSyncComp.SetValue(MovementInput);
+ 
+ 			if (!bHasRotated)
+@@ -183,6 +196,39 @@
+ 		Player.RequestLocomotion(Data);
+ 	}
+ 
++	// May flies the UFO while Cody aims; with a human Cody, companion May steers the UFO toward the Moon Baboon so it stays on the arcade screen.
++	FVector ItoCompanionPilot(FVector Input)
++	{
++		if (!ItoSolo::IsCompanion(Player) || ItoCoop::HumanOf(UfoActor, "MoonBaboonArcade") != Game::GetCody())
++			return Input;
++		if (!(ItoConfig::IsOn(ItoConfig::AutoCompanion) || ItoAssist::IsAssistWindowOpen()))
++			return Input;
++		if (ItoArcade == nullptr)
++		{
++			TArray<AActor> Screens;
++			Gameplay::GetAllActorsOfClass(AMoonBaboonArcadeScreen::StaticClass(), Screens);
++			for (AActor Actor : Screens)
++			{
++				AMoonBaboonArcadeScreen Screen = Cast<AMoonBaboonArcadeScreen>(Actor);
++				if (Screen != nullptr && Screen.TheUFO == UfoActor)
++					ItoArcade = Screen;
++			}
++		}
++		if (ItoArcade == nullptr || ItoArcade.RealMoonBaboon == nullptr)
++			return Input;
++		if (!bItoSeated)
++		{
++			bItoSeated = true;
++			ItoCoop::EnterSeat(Player, UfoActor, "UFO pilot", true);
++		}
++		const FVector Local = UfoActor.ActorTransform.InverseTransformPosition(ItoArcade.RealMoonBaboon.ActorLocation);
++		const FVector Steer = FVector(Local.Y, Local.X, 0.f);
++		if (Steer.Size() < ItoPilotHoldDistance)
++			return FVector::ZeroVector;
++		const FVector Scaled = Steer / ItoPilotFullInputDistance;
++		return Scaled.GetClampedToMaxSize(1.f);
++	}
++
+ 	void ShowRotateTutorial()
+ 	{
+ 		bRotateTutorialShown = true;

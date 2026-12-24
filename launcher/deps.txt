@@ -1,0 +1,3 @@
+# Sources fetched by tools\build.ps1 into build\deps (git-ignored): name, url, commit. The pins are those of dragons-crown-pro-pc.
+imgui         https://github.com/ocornut/imgui.git               f1cc2ae15e53a861a874c3034aae6798fde194ab
+trg-launcher  https://github.com/TekRantGaming/trg-launcher.git  b384a28c712c9320eea8f9d50639dec49981b6c1

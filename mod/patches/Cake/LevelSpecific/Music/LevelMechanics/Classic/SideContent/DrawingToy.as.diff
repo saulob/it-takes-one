@@ -1,0 +1,275 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Classic/SideContent/DrawingToy.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Classic/SideContent/DrawingToy.as
+@@ -1,5 +1,10 @@
+ import Vino.LevelSpecific.Garden.ValveTurnInteractionActor;
+ import Cake.Environment.GPUSimulations.PaintablePlane;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoHopscotch;
++import ItTakesOne.ItoDrawingToy;
+ 
+ class ADrawingToy : AHazeActor
+ {
+@@ -74,6 +79,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaSeconds)
+ 	{
++		ItoTick(DeltaSeconds);
+ 		//PrintToScreen("LeftInteraction.SyncComponent.Value " + LeftInteraction.SyncComponent.Value);
+ 		//PrintToScreen("RightInteraction.SyncComponent.Value " + RightInteraction.SyncComponent.Value);
+ 		//PrintToScreen("AcceleratedFloatRecentInputLeft.Value " + AcceleratedFloatRecentInputLeft.Value);
+@@ -132,5 +138,253 @@
+ 	{
+ 		bClearingPaint = true;
+ 	}
++
++	EItoPenStep ItoStep = EItoPenStep::Idle;
++	float ItoInStep = 0.f;
++	float ItoPressedAt = -1.f;
++	float ItoGateAt = -100.f;
++	bool bItoHandler = false;
++	bool bItoWarned = false;
++	bool bItoConfirmed = false;
++	bool bItoReleased = false;
++	bool bItoActive = false;
++	bool bItoOneDone = false;
++	bool bItoOneRunning = false;
++	bool bItoFreeLogged = false;
++	int ItoWaypoint = 0;
++	AHazePlayerCharacter ItoPart;
++
++	AValveTurnInteractionActor ItoAcross()
++	{
++		if (LeftInteraction != nullptr && LeftInteraction.InputType == EValveTurnInputType::LeftRight)
++			return LeftInteraction;
++		return RightInteraction;
++	}
++
++	AValveTurnInteractionActor ItoUpward()
++	{
++		if (ItoAcross() == LeftInteraction)
++			return RightInteraction;
++		return LeftInteraction;
++	}
++
++	FString ItoControlName(AValveTurnInteractionActor Valve)
++	{
++		if (Valve == ItoAcross())
++			return "left/right";
++		return "up/down";
++	}
++
++	AValveTurnInteractionActor ItoHeldBy(AHazePlayerCharacter Player)
++	{
++		if (LeftInteraction.CurrentActivePlayer == Player)
++			return LeftInteraction;
++		if (RightInteraction.CurrentActivePlayer == Player)
++			return RightInteraction;
++		return nullptr;
++	}
++
++	// Solo: the human takes one control through its own interaction; the companion walks to the other control and takes it
++	// through that control's own interaction. The first time both hold, the companion draws ONE with the two valves.
++	void ItoTick(float DeltaSeconds)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "DrawingToy");
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr || LeftInteraction == nullptr || RightInteraction == nullptr)
++		{
++			ItoEndSession("no solo pair at the board");
++			return;
++		}
++		const bool bHumanHolds = ItoHeldBy(Human) != nullptr;
++		const bool bCompanionHolds = ItoHeldBy(Companion) != nullptr;
++		const EItoPenStep Step = ItoHopscotch::PenStep(bHumanHolds, bCompanionHolds);
++		if (Step != ItoStep)
++		{
++			ItoStep = Step;
++			ItoInStep = 0.f;
++			ItoPressedAt = -1.f;
++			ItoPart = nullptr;
++			bItoHandler = false;
++			bItoWarned = false;
++			bItoReleased = false;
++		}
++		else
++			ItoInStep += DeltaSeconds;
++		if (Step == EItoPenStep::Idle)
++		{
++			ItoEndSession("both controls are free");
++			return;
++		}
++		if (!bItoActive)
++		{
++			bItoActive = true;
++			ItoLog::Info("DrawingBoard", ItoLog::Describe(this) + ": human " + ItoLog::PlayerName(Human) + " interacts with the board");
++		}
++		ItoDrawingToy::Board(this, ItoAcross(), ItoUpward());
++		if (Step == EItoPenStep::Release)
++			ItoLetGo(Companion);
++		else if (Step == EItoPenStep::Approach)
++			ItoApproach(Human, Companion);
++		else
++			ItoDraw(Human, Companion);
++	}
++
++	void ItoEndSession(FString Why)
++	{
++		if (!bItoActive)
++			return;
++		bItoActive = false;
++		bItoConfirmed = false;
++		bItoOneDone = false;
++		bItoOneRunning = false;
++		bItoFreeLogged = false;
++		ItoWaypoint = 0;
++		ItoDrawingToy::Clear(this);
++		ItoHopscotch::EndTask("Drawing board", "the board is left (" + Why + ")");
++		ItoLog::Info("DrawingBoard", ItoLog::Describe(this) + ": activity ended (" + Why + ")");
++	}
++
++	void ItoLetGo(AHazePlayerCharacter Companion)
++	{
++		ItoStopOne("stopped: the human left its control");
++		ItoDrawingToy::SetFree(false);
++		bItoConfirmed = false;
++		if (bItoReleased || !ItoHopscotch::PenReleaseDue(ItoInStep))
++			return;
++		AValveTurnInteractionActor Held = ItoHeldBy(Companion);
++		if (Held == nullptr)
++			return;
++		bItoReleased = true;
++		ItoLog::Info("DrawingBoard", "the human holds no control; companion " + ItoLog::PlayerName(Companion) + " leaves the " + ItoControlName(Held)
++			+ " control through its original exit");
++		Held.ForceEnd();
++	}
++
++	void ItoApproach(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		ItoStopOne("stopped: the companion holds no control");
++		ItoDrawingToy::SetFree(false);
++		bItoConfirmed = false;
++		const float Now = Time::GetGameTimeSeconds();
++		if (ItoPart == nullptr)
++		{
++			if (Now - ItoGateAt < 1.f)
++				return;
++			ItoGateAt = Now;
++			ItoPart = ItoCoop::CompanionPartFor(this, Human, "DrawingToy", "the companion walks to the other drawing board control and holds it");
++			if (ItoPart == nullptr)
++				return;
++		}
++		AValveTurnInteractionActor Free = LeftInteraction;
++		if (LeftInteraction.CurrentActivePlayer != nullptr)
++			Free = RightInteraction;
++		const FString Control = ItoControlName(Free);
++		ItoHopscotch::PostTask("Drawing board", "approach", "holds one control", "walks to the " + Control + " control and holds it",
++			"Drawing board: the companion walks to the " + Control + " control.", "both controls held", "the human leaves the board");
++		if (Companion.GetAttachParentActor() != nullptr)
++		{
++			if (!bItoWarned)
++				ItoLog::Warning("DrawingBoard", "companion " + ItoLog::PlayerName(Companion) + " is attached to " + ItoLog::Describe(Companion.GetAttachParentActor())
++					+ " and cannot take the " + Control + " control");
++			bItoWarned = true;
++			return;
++		}
++		if (!ItoHopscotch::WalkCompanion("drawing board " + Control, "walk to the " + Control + " drawing board control", Free.EnterInteraction.WorldLocation,
++			ItoHopscotch::HandleReach))
++			return;
++		if (ItoPressedAt < 0.f)
++		{
++			ItoPressedAt = Now;
++			EHazePlayerCondition Condition = EHazePlayerCondition::May;
++			if (Companion.IsCody())
++				Condition = EHazePlayerCondition::Cody;
++			if (Free.EnterInteraction.IsDisabledForAnyReason(Condition))
++				ItoLog::Warning("DrawingBoard", "the " + Control + " control is not available to the companion yet");
++			else
++			{
++				ItoLog::Info("DrawingBoard", "companion " + ItoLog::PlayerName(Companion) + " reached the " + Control + " control and starts its original interaction");
++				Free.EnterInteraction.StartActivating(Companion);
++			}
++		}
++		else if (!bItoHandler && ItoHopscotch::PenHandlerDue(Now - ItoPressedAt))
++		{
++			bItoHandler = true;
++			ItoLog::Info("DrawingBoard", "the interaction did not take the " + Control + " control in time; its own activation runs for the companion");
++			Free.EnterInteraction.OnTriggerComponentActivated(Free.EnterInteraction, Companion);
++		}
++	}
++
++	void ItoDraw(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		ItoHopscotch::PostTask("Drawing board", "drawing", "holds one control and draws", "holds the other control and turns it",
++			"Drawing board: each character holds its own control; ONE first, then the human's stick drives both axes.", "both controls held",
++			"the human leaves the board");
++		if (!bItoConfirmed)
++		{
++			bItoConfirmed = true;
++			ItoLog::Info("DrawingBoard", "both controls held: human " + ItoLog::PlayerName(Human) + " on the " + ItoControlName(ItoHeldBy(Human)) + " control, companion "
++				+ ItoLog::PlayerName(Companion) + " on the " + ItoControlName(ItoHeldBy(Companion)) + " control; Smart Follow suspended");
++		}
++		if (!bItoOneDone && !bItoOneRunning)
++		{
++			bItoOneRunning = true;
++			ItoWaypoint = 0;
++			ItoLog::Info("DrawingBoard", "ONE started: the pen moves to the first stroke while the board clears through its own reset, then "
++				+ ItoDrawingToy::Waypoints + " strokes follow at the valves' own speed; any stick input of the human cancels it");
++		}
++		if (bItoOneRunning)
++		{
++			ItoStepOne();
++			return;
++		}
++		ItoDrawingToy::SetFree(true);
++		if (bItoFreeLogged)
++			return;
++		bItoFreeLogged = true;
++		ItoLog::Info("DrawingBoard", "manual drawing: the human's stick turns the " + ItoControlName(ItoHeldBy(Human)) + " control and companion "
++			+ ItoLog::PlayerName(Companion) + " turns the " + ItoControlName(ItoHeldBy(Companion)) + " control with the same stick");
++	}
++
++	void ItoStepOne()
++	{
++		if (ItoDrawingToy::CancelRequested())
++		{
++			ItoStopOne("cancelled by the human's stick at stroke " + ItoWaypoint + " of " + ItoDrawingToy::Waypoints + "; the human draws and the companion keeps holding");
++			return;
++		}
++		const float Across = ItoAcross().SyncComponent.Value;
++		const float Upward = ItoUpward().SyncComponent.Value;
++		if (ItoDrawingToy::WaypointReached(Across, Upward, ItoDrawingToy::WaypointAcross(ItoWaypoint), ItoDrawingToy::WaypointUpward(ItoWaypoint)))
++		{
++			if (ItoWaypoint == 0 && bClearingPaint)
++			{
++				ItoDrawingToy::SetDemo(true, 0.f, 0.f);
++				return;
++			}
++			ItoWaypoint += 1;
++			if (ItoWaypoint >= ItoDrawingToy::Waypoints)
++			{
++				bItoOneRunning = false;
++				bItoOneDone = true;
++				ItoDrawingToy::SetDemo(false, 0.f, 0.f);
++				ItoLog::Info("DrawingBoard", "ONE completed with the board's own pen; the companion keeps holding and the human draws freely");
++				return;
++			}
++		}
++		if (ItoWaypoint == 0)
++			ResetPaintablePlane();
++		ItoDrawingToy::SetDemo(true, ItoDrawingToy::AxisToward(Across, ItoDrawingToy::WaypointAcross(ItoWaypoint)),
++			ItoDrawingToy::AxisToward(Upward, ItoDrawingToy::WaypointUpward(ItoWaypoint)));
++	}
++
++	void ItoStopOne(FString Why)
++	{
++		if (!bItoOneRunning)
++			return;
++		bItoOneRunning = false;
++		bItoOneDone = true;
++		ItoDrawingToy::SetDemo(false, 0.f, 0.f);
++		ItoLog::Info("DrawingBoard", "ONE " + Why);
++	}
+ }
+ 

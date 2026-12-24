@@ -1,0 +1,87 @@
+--- a/Cake/LevelSpecific/Hopscotch/SwapPillow.as
++++ b/Cake/LevelSpecific/Hopscotch/SwapPillow.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.Hopscotch.SwapPuzzleCharacterClone;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ event void FSwapPillowEvent(bool bActivated);
+ 
+@@ -37,6 +39,8 @@
+ 	bool bCanBeChanged = true;
+ 
+     int AmountOfPlayersOnPlatform;
++	bool bItoLatched = false;
++	float ItoLatchTime = 0.f;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void ConstructionScript()
+@@ -98,6 +102,7 @@
+ 		if (bShouldFlipOnOverlap)
+ 		{
+ 			AmountOfPlayersOnPlatform++;
++			ItoReleaseOlderLatches(Player);
+ 
+ 			if (AmountOfPlayersOnPlatform == 1 && bCanBeChanged)
+ 			{
+@@ -116,6 +121,8 @@
+ 		if (bShouldFlipOnOverlap)
+ 		{
+ 			AmountOfPlayersOnPlatform--;
++			if (AmountOfPlayersOnPlatform == 0 && bCanBeChanged && ItoLatch(Player))
++				return;
+ 
+ 			if (AmountOfPlayersOnPlatform == 0 && bCanBeChanged)
+ 			{
+@@ -148,6 +155,50 @@
+         bCorrectPillows ? SwapTimeline.ReverseFromEnd() : SwapTimeline.PlayFromStart();
+     }
+ 
++	// Solo: the pillow the human last stood on stays flipped, as if the companion stood on it, while the human flips another.
++	bool ItoLatch(AHazePlayerCharacter Player)
++	{
++		if (!ItoCoop::HumanCountsForBoth(this, Player, "SwapPillow"))
++			return false;
++		bItoLatched = true;
++		ItoLatchTime = Time::GetGameTimeSeconds();
++		return true;
++	}
++
++	// Only the human's newest latch is kept, so at most two pillows are held at once, as with two players.
++	void ItoReleaseOlderLatches(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsHuman(Player))
++			return;
++		bItoLatched = false;
++		TArray<AActor> Pillows;
++		Gameplay::GetAllActorsOfClass(ASwapPillow::StaticClass(), Pillows);
++		ASwapPillow Newest = nullptr;
++		for (AActor Actor : Pillows)
++		{
++			ASwapPillow Pillow = Cast<ASwapPillow>(Actor);
++			if (Pillow != nullptr && Pillow.bItoLatched && (Newest == nullptr || Pillow.ItoLatchTime > Newest.ItoLatchTime))
++				Newest = Pillow;
++		}
++		for (AActor Actor : Pillows)
++		{
++			ASwapPillow Pillow = Cast<ASwapPillow>(Actor);
++			if (Pillow != nullptr && Pillow.bItoLatched && Pillow != Newest)
++				Pillow.ItoRelease();
++		}
++	}
++
++	void ItoRelease()
++	{
++		bItoLatched = false;
++		if (AmountOfPlayersOnPlatform != 0 || !bCanBeChanged)
++			return;
++		SwapTimeline.Reverse();
++		AudioPillowSwappedColor(false);
++		if (bHasConnectedSwapPillow)
++			ConnectedSwapPillow.SwapTimeline.Reverse();
++	}
++
+ 	UFUNCTION(BlueprintEvent, BlueprintCallable)
+ 	void AudioPillowSwappedColor(bool bSwappedToWhite)
+ 	{

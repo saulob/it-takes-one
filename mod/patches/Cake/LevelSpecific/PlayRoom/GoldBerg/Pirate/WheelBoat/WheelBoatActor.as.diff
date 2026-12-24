@@ -1,0 +1,18 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatActor.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatActor.as
+@@ -1,4 +1,5 @@
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.Pirate.WheelBoat.WheelBoatStreamComponent;
++import ItTakesOne.ItoVehicleHealth;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.Pirate.WheelBoat.ToyCannonActor;
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Interactions.InteractionComponent;
+@@ -1264,7 +1265,8 @@
+ 		if(!CanPlayerBeDamaged(PlayerInLeftWheel) || !CanPlayerBeDamaged(PlayerInRightWheel))
+ 			FinalDamageAmount = 0;
+ 
+-		Health -= FinalDamageAmount;
++		if (!ItoVehicleHealth::Absorbs(this, "wheel boat", FinalDamageAmount, Health))
++			Health -= FinalDamageAmount;
+ 		OnTakeDamage.Broadcast(FinalDamageAmount);
+ 
+ 		if(Health <= (MaxHealth * 0.25f) && !bUsingBrokenMesh)

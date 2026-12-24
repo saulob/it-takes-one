@@ -1,0 +1,28 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherProximityKillCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Dungeon/Crusher/CastleCrusherProximityKillCapability.as
+@@ -4,6 +4,7 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastleStatics;
+ import Cake.LevelSpecific.PlayRoom.Castle.Dungeon.Crusher.CastleEnemyBreakableWall;
+ import Cake.LevelSpecific.PlayRoom.Castle.CastleLevelScripts.CastleSpinningBlade;
++import ItTakesOne.ItoCastleChase;
+ 
+ class UCastleCrusherProximityKillCapability : UHazeCapability
+ {
+@@ -60,6 +61,7 @@
+ 		EndLocation.Z = Crusher.ActorLocation.Z;
+ 
+ 		TArray<AHazeActor> HitActors = GetActorsInBox(StartLocation, EndLocation, 1400.f);
++		ItoCastleChase::NoteCrusher(Crusher, EndLocation, Crusher.ActorForwardVector);
+ 
+ 
+ 		int Hits = 0;
+@@ -91,7 +93,8 @@
+ 		TArray<AHazePlayerCharacter> HitPlayers = GetPlayersInBox(BoxTransform, BoxExtent);
+ 		for (AHazePlayerCharacter Player : HitPlayers)
+ 		{
+-			KillPlayer(Player);
++			if (!ItoCastleChase::ReplacesKill(Player, Crusher))
++				KillPlayer(Player);
+ 
+ 			Hits++;
+ 			continue;			

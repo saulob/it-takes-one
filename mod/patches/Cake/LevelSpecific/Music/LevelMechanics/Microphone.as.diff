@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Microphone.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Microphone.as
+@@ -2,6 +2,9 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.MiniatureAmplifier;
+ import Cake.LevelSpecific.Music.Singing.SingingComponent;
+ import Cake.LevelSpecific.Music.Singing.PowerfulSong.PowerfulSongTags;
++import ItTakesOne.ItoAttic;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnMicrophoneHitByPowerfulSong(FPowerfulSongInfo Info);
+ event void FOnAffectedBySongOfLife(FSongOfLifeInfo Info);
+@@ -50,5 +53,7 @@
+ 	void HandlePowerfulSongImpact(FPowerfulSongInfo Info)
+ 	{
+ 		OnHitByPowerfulSong.Broadcast(Info);
++		if (ItoSolo::IsCompanion(Game::GetMay()) && Info.Instigator == Game::GetMay() && !ItoAttic::IsMechanism(this) && ItoCoopTask::CanAct(this))
++			ItoCoopTask::Confirm(this, "microphone received the song");
+ 	}
+ }

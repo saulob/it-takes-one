@@ -1,0 +1,17 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Village/CableCar.as
++++ b/Cake/LevelSpecific/SnowGlobe/Village/CableCar.as
+@@ -1,4 +1,5 @@
+ import Vino.Movement.MovementSettings;
++import ItTakesOne.ItoCoop;
+ 
+ event void FCableCarReadyToDeparture();
+ 
+@@ -88,7 +89,7 @@
+ 				bCodyOverlaps = Overlapped;
+ 			}
+ 
+-			if (bCodyOverlaps && bMayOverlaps)
++			if ((bCodyOverlaps && bMayOverlaps) || (Overlapped && ItoCoop::HumanCountsForBoth(this, Player, "CableCar")))
+ 			{
+ 				StartCableCar();
+ 			}

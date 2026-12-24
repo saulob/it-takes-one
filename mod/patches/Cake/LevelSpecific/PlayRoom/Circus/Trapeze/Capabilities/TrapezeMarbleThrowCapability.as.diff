@@ -1,0 +1,45 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleThrowCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeMarbleThrowCapability.as
+@@ -3,6 +3,9 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.Trapeze.TrapezeActor;
+ import Peanuts.Network.MeshPhysicsReplicationComponent;
+ import Cake.LevelSpecific.PlayRoom.Circus.Trapeze.TrapezeAnimNotifies;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
+ 
+ class UTrapezeMarbleThrowCapability : UHazeCapability
+ {
+@@ -45,6 +48,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkActivation ShouldActivate() const
+ 	{
++		if (ItoCompanionThrows())
++			return EHazeNetworkActivation::ActivateFromControl;
+ 		if(!WasActionStarted(ActionNames::WeaponFire))
+ 			return EHazeNetworkActivation::DontActivate;
+ 
+@@ -189,6 +194,23 @@
+ 		return true;
+ 	}
+ 
++	// The companion thrower presses no button: it throws once its swing is far enough forward for a full throw and in
++	// phase with the human swinging on the catching trapeze.
++	bool ItoCompanionThrows() const
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || TrapezeActor == nullptr || TrapezeActor.bIsCatchingEnd || TrapezeActor.OtherTrapeze == nullptr)
++			return false;
++		if (!TrapezeInteractionComponent.PlayerCanThrowMarble() || !ItoCoop::Simplifies(TrapezeActor, "TrapezeRelay"))
++			return false;
++		ATrapezeActor Catcher = TrapezeActor.OtherTrapeze;
++		AHazePlayerCharacter Human = PlayerOwner.OtherPlayer;
++		if (Catcher.PlayerOnSwing != Human)
++			return false;
++		UTrapezeComponent HumanTrapeze = UTrapezeComponent::Get(Human);
++		const bool bInPhase = ItoCircus::InPhase(TrapezeActor.ItoTowardPartner(TrapezeActor), TrapezeActor.ItoTowardPartner(Catcher));
++		return ItoCircus::ThrowDue(TrapezeActor.GetCurrentAmplitude(), bInPhase, HumanTrapeze != nullptr && HumanTrapeze.IsSwinging());
++	}
++
+ 	bool IsShitThrow() const
+ 	{
+ 		if(TrapezeActor.bIsCatchingEnd)

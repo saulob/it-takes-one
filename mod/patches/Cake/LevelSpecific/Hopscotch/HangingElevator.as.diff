@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/Hopscotch/HangingElevator.as
++++ b/Cake/LevelSpecific/Hopscotch/HangingElevator.as
+@@ -1,4 +1,6 @@
+ import Vino.Interactions.InteractionComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
+ 
+ event void FHangingElevatorSignature();
+ 
+@@ -71,6 +73,9 @@
+ 	{
+ 		Root.SetRelativeLocation(FMath::VLerp(StartingLocation, TargetLocation, FVector(CurrentValue, CurrentValue, CurrentValue)));
+ 		ActorToLift.SetActorLocation((FMath::VLerp(LiftActorStartingLocation, LiftActorTargetLocation, FVector(CurrentValue, CurrentValue, CurrentValue))));
++		if (ItoCoop::HumanOf(this, "HangingElevator") != nullptr && PlayersUsingElevator.Num() == 2)
++			ItoHopscotch::PostTask("Hanging elevator", "lowering", "hangs from one side", "hangs from the other side", "Elevator: both controls active.",
++				"the elevator lowers and lifts " + ActorToLift.Name.ToString(), "the elevator's own timeline ends");
+ 	}
+ 
+ 	UFUNCTION()
+@@ -88,6 +93,19 @@
+ 			
+ 			Comp.Disable(n"InUse");
+ 		}		
++		ItoSeatCompanion(Comp, Player);
++	}
++
++	// The elevator lowers only with both hanging; the companion hangs from the other side through ElevatorActivated.
++	void ItoSeatCompanion(UInteractionComponent Comp, AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "HangingElevator", "the companion hangs from the other side");
++		if (Companion == nullptr || PlayersUsingElevator.Contains(Companion) || !PlayersUsingElevator.Contains(Player))
++			return;
++		UInteractionComponent Other = Comp == InteractionCompLeft ? InteractionCompRight : InteractionCompLeft;
++		Companion.SmoothSetLocationAndRotation(Other.WorldLocation, Other.WorldRotation);
++		ElevatorActivated(Other, Companion);
++		ItoCoop::EnterSeat(Companion, this, "hanging elevator", true);
+ 	}
+ 
+ 	UFUNCTION()

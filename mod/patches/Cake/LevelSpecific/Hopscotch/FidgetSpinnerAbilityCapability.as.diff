@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/Hopscotch/FidgetSpinnerAbilityCapability.as
++++ b/Cake/LevelSpecific/Hopscotch/FidgetSpinnerAbilityCapability.as
+@@ -5,6 +5,7 @@
+ import Vino.Movement.Grinding.UserGrindComponent;
+ import Vino.Movement.Swinging.SwingComponent;
+ import Vino.Movement.Grinding.GrindingActivationPointComponent;
++import ItTakesOne.ItoSpinnerFlight;
+ 
+ class UFidgetSpinnerAbilityCapability : UCharacterMovementCapability
+ {
+@@ -326,6 +327,7 @@
+ 		SlowDownFallTime = 0.f;
+ 		if (!bWasLaunched)
+ 			Time = 0.f;
++		ItoSpinnerFlight::EnterFlight(Player);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -380,6 +382,7 @@
+ 
+ 		if (!MoveComp.IsGrounded())
+ 			Player.SetCapabilityActionState(n"FidgetSpinnerAirControl", EHazeActionState::Active);
++		ItoSpinnerFlight::LeaveFlight(Player, MoveComp.IsGrounded());
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -649,6 +652,9 @@
+ 				float VerticalInterpSpeed = bFastBoostActive ? 4.f : 2.f;
+ 				TargetVerticalVelocity = FMath::VInterpTo(TargetVerticalVelocity, FVector(0.f, 0.f, 3500.f), DeltaTime, VerticalInterpSpeed);
+ 				FallTime = 0.f;
++			} else if (ItoSpinnerFlight::SteerLift(Player, IsActioning(ActionNames::MovementJump), IsActioning(ActionNames::MovementCrouch), TargetVerticalVelocity))
++			{
++				FallTime = 0.f;
+ 			} else 
+ 			{
+ 				TargetVerticalVelocity = FMath::VLerp(StartingVerticalVelocity, MaxVerticalVelocity, FVector(0.f, 0.f, FallSpeedCurve.GetFloatValue(FallTime)));

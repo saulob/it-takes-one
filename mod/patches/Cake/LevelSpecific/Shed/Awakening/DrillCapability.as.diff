@@ -1,0 +1,58 @@
+--- a/Cake/LevelSpecific/Shed/Awakening/DrillCapability.as
++++ b/Cake/LevelSpecific/Shed/Awakening/DrillCapability.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.Shed.Awakening.DrillActor;
+ import Vino.Tutorial.TutorialPrompt;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ class UDrillCapability : UHazeCapability
+ {
+ 	AHazePlayerCharacter Player;
+@@ -89,6 +91,8 @@
+ 
+ 		bBothSidesActivatedCapability = false;
+ 		Sync::FullSyncPoint(this, n"BothSidesEnteredDrill");
++		if (ItoSolo::IsCompanion(Player))
++			ItoCoop::EnterSeat(Player, Drill, "drill rider");
+ 	}
+ 
+ 	UFUNCTION()
+@@ -118,6 +122,9 @@
+ 	{
+ 		Player.UnblockCapabilities(CapabilityTags::Movement, this);
+ 		Stoptutorial();
++		AActor ItoSeat;
++		if (ItoSolo::IsSessionActive() && ItoCoop::SeatOf(Player, ItoSeat) == "drill rider" && ItoSeat == Drill)
++			ItoCoop::LeaveSeat(Player);
+ 
+ 		Player.Mesh.AttachToComponent(Player.MeshOffsetComponent, AttachmentRule = EAttachmentRule::SnapToTarget);
+ 		Player.StopAllSlotAnimations();
+@@ -152,6 +159,26 @@
+ 			bShouldLaunch = true;
+ 		}
+ 
++		if (ItoFollowsHumanOff())
++		{
++			bCancel = true;
++			bShouldLaunch = true;
++		}
++
+ 		Player.SetFrameForceFeedback(0.075f, 0.075f);
+ 	}
++
++	const float ItoBoardingGrace = 0.5f;
++
++	// The companion never presses Jump: the human's own jump counts for both, so the companion then takes the same jump to
++	// JumpLocation, with Automatic Companion off too.
++	bool ItoFollowsHumanOff()
++	{
++		if (!ItoSolo::IsCompanion(Player) || ActiveDuration < ItoBoardingGrace || Drill == nullptr)
++			return false;
++		AHazePlayerCharacter Human = Player.OtherPlayer;
++		if (Human == nullptr || Human.IsAnyCapabilityActive(UDrillCapability::StaticClass()))
++			return false;
++		return ItoCoop::HumanCountsForBoth(Drill, Human, "DrillJump");
++	}
+ }
+\ No newline at end of file

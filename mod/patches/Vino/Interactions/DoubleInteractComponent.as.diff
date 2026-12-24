@@ -1,0 +1,110 @@
+--- a/Vino/Interactions/DoubleInteractComponent.as
++++ b/Vino/Interactions/DoubleInteractComponent.as
+@@ -1,3 +1,11 @@
++import ItTakesOne.ItoConfig;
++
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoContext;
++import ItTakesOne.ItoMinigames;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ event void FDoubleInteractTriggered();
+ 
+@@ -40,11 +48,82 @@
+ 	UFUNCTION()
+ 	void StartInteracting(AHazePlayerCharacter Player)
+ 	{
++		const int ItoTriggersBefore = TriggerCount;
+ 		if (Player.HasControl())
+ 		{
+ 			devEnsure(State[Player] == EDoubleInteractState::NotInteracting, "Player "+Player+" is already interacting with double interact "+Owner.Name+".");
+ 			NetPlayerStartInteracting(Player);
+ 		}
++		ItoMirrorStart(Player, TriggerCount != ItoTriggersBefore);
++	}
++
++	// Two-player minigames and independent activities keep their own start and positions; puzzle confirmations take the
++	// companion's side through the same state the owner already drives.
++	bool ItoMinigameOrActivity() const
++	{
++		const FString Path = System::GetPathName(GetOwner().Class);
++		TArray<FString> Denied;
++		Denied.Add("HockeyGameManager");
++		Denied.Add("TugOfWarActor");
++		Denied.Add("RopewayActor");
++		Denied.Add("MouseRide");
++		Denied.Add("HazeboyManager");
++		Denied.Add("KaleidoscopeTopInteraction");
++		Denied.Add("WhackABoard");
++		Denied.Add("BirdStar");
++		Denied.Add("LarvaBasketManager");
++		Denied.Add("PlungerGunManager");
++		Denied.Add("Cutie");
++		Denied.Add("TimeBombGameManager");
++		Denied.Add("MusicalChairs");
++		for (const FString& ActivityName : Denied)
++		{
++			if (Path.Contains(ActivityName))
++				return true;
++		}
++		return false;
++	}
++
++	// Owners whose own patch seats the companion on its free handle.
++	bool ItoHandledByOwner() const
++	{
++		const FString OwnerPath = System::GetPathName(GetOwner().Class);
++		return OwnerPath.Contains("BackstagePowerSwitch") || OwnerPath.Contains("HopscotchDungeonSwivelDoor");
++	}
++
++	// bTriggered: this start completed the pair (an owner patch seated the companion first), so both states were reset by
++	// the trigger; starting the companion again would leave it waiting on an interaction that already ran.
++	void ItoMirrorStart(AHazePlayerCharacter Player, bool bTriggered)
++	{
++		if (bTriggered || !ItoSolo::IsHuman(Player) || !ItoSolo::ShouldAdapt(GetOwner(), "SimultaneousInteraction"))
++			return;
++		AHazePlayerCharacter Companion = Player.OtherPlayer;
++		// An owner's own solo patch may already have seated the companion on the other side.
++		if (!ItoConfig::IsOn(ItoConfig::AutoCompanion) && !ItoAssist::IsAssistWindowOpen())
++			return;
++		if (ItoHandledByOwner() || (Companion != nullptr && State[Companion] != EDoubleInteractState::NotInteracting))
++			return;
++		// A minigame start belongs to its owner: seating only this component's side would lock the pair with no companion in it.
++		if (ItoMinigames::MinigameAt(GetOwner(), Player) != nullptr)
++			return;
++		if (ItoMinigameOrActivity())
++		{
++			ItoAssist::ReportMechanism(GetOwner(), "SimultaneousInteraction", "none", "two-player minigame or independent activity left unchanged");
++			return;
++		}
++		if (Companion == nullptr || IsPlayerDead(Companion) || Companion.bIsControlledByCutscene || Player.bIsControlledByCutscene)
++			return;
++		if (!ItoAssist::IsFreeToJoin())
++		{
++			ItoSolo::ReportPending(GetOwner(), "double interaction waits while the companion is busy with " + ItoAssist::Describe());
++			return;
++		}
++		ItoAssist::ReportMechanism(GetOwner(), "SimultaneousInteraction", "SimultaneousInteraction",
++			"the human's interaction confirms the companion's side through the same StartInteracting path");
++		ItoContext::NoteInteraction(Player, GetOwner(), "double interaction");
++		ItoLog::Info("Simultaneous", "human " + ItoLog::PlayerName(Player) + " started the double interact on " + ItoLog::Describe(GetOwner())
++			+ "; companion " + ItoLog::PlayerName(Companion) + " takes the other side");
++		StartInteracting(Companion);
+ 	}
+ 
+ 	/**
+@@ -67,6 +146,12 @@
+ 			}
+ 
+ 			NetPlayerStopInteracting(Player);
++		}
++		if (ItoSolo::IsHuman(Player) && Player.OtherPlayer != nullptr && State[Player.OtherPlayer] == EDoubleInteractState::Interacting)
++		{
++			ItoLog::Info("Simultaneous", "human " + ItoLog::PlayerName(Player) + " canceled the double interact on " + ItoLog::Describe(GetOwner())
++				+ "; companion " + ItoLog::PlayerName(Player.OtherPlayer) + " leaves with the human");
++			CancelInteracting(Player.OtherPlayer);
+ 		}
+ 	}
+ 

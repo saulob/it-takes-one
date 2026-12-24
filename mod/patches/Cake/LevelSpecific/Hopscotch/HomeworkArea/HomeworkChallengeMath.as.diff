@@ -1,0 +1,83 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMath.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkChallengeMath.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkMathBook;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkTimer;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
+ 
+ enum EHomeworkMathChallenge
+ {  
+@@ -63,6 +65,7 @@
+ 		CheckIfTimeRanOut();
+ 		SetAnswerTextInBook();
+ 		CheckIfCorrectAnswer(DeltaTime);
++		ItoPostMath();
+ 	}
+ 
+ 	UFUNCTION()
+@@ -90,6 +93,7 @@
+ 
+ 	void StartTimer()
+ 	{
++		bItoStarted = true;
+ 		ChallengeTimer = ChallengeTimerDuration;
+ 		bTimerIsActive = true;
+ 		MathBook.AudioCountDownStart(true);
+@@ -118,6 +122,46 @@
+ 					WasCorrectAnswer();
+ 			}
+ 		} 
++	}
++
++	bool bItoStarted = false;
++	bool bItoCompleted = false;
++	int ItoPicked = 0;
++	int ItoNeeded = 0;
++	EItoMathStage ItoStage = EItoMathStage::WaitingForPick;
++
++	// Solo: the paper walks the companion to the box that completes the human's number (AHomeworkMathPaper) and leaves its
++	// state here; this desk only tells the HUD what the companion does with it.
++	void ItoPostMath()
++	{
++		if (!bItoStarted || bItoCompleted)
++			return;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "HomeworkMath");
++		if (Human == nullptr)
++			return;
++		const FString Question = "question " + (int(CurrentMathChallenge) + 1) + " of 3";
++		FString Step = Question;
++		FString Objective = "";
++		if (!bTimerIsActive && ChallengeTimer <= 0.f)
++		{
++			Step = "time ran out";
++			Objective = "Math: time ran out; the desk restarts from the first question.";
++		}
++		else if (!bTimerIsActive)
++		{
++			Step = Question + " answered";
++			Objective = "Math: " + NewAnswerArray[0] + " + " + NewAnswerArray[1] + " = " + Answer + " confirmed; waiting for the next question.";
++		}
++		else if (ItoStage == EItoMathStage::WaitingForPick)
++			Objective = "Math: waiting for the human to choose a number for ? + ? = " + Answer + " (works with " + ItoHopscotch::MathChoices(Answer) + ").";
++		else if (ItoStage == EItoMathStage::NoBox)
++			Objective = "Math: no box completes " + ItoPicked + " + ? = " + Answer + "; step on " + ItoHopscotch::MathChoices(Answer) + ".";
++		else if (ItoStage == EItoMathStage::Walking)
++			Objective = "Math: the companion walks to " + ItoNeeded + " to complete " + ItoPicked + " + " + ItoNeeded + " = " + Answer + ".";
++		else
++			Objective = "Math: the companion stands on " + ItoNeeded + " for " + ItoPicked + " + " + ItoNeeded + " = " + Answer + ".";
++		ItoHopscotch::PostTask("Math desk", Step, "stands on one number", "walks to the number that completes the sum", Objective,
++			"the two numbers add up to " + Answer + " for 0.75 s", "three correct answers before the timer ends");
+ 	}
+ 
+ 	void WasCorrectAnswer()
+@@ -275,6 +319,8 @@
+         case EHomeworkMathChallenge::Challenge03:
+            // Complete Math Challenge 
+ 		   ChallengeCompleted.Broadcast(this);
++		   bItoCompleted = true;
++		   ItoHopscotch::EndTask("Math desk", "ChallengeCompleted after three correct answers");
+ 		   MathBook.AudioFinalSuccess();
+ 		   bLastStop = true;
+ 		   StopTimer();

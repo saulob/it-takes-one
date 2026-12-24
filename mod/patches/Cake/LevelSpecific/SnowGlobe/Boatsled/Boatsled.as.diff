@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Boatsled/Boatsled.as
++++ b/Cake/LevelSpecific/SnowGlobe/Boatsled/Boatsled.as
+@@ -14,6 +14,8 @@
+ #endif
+ 
+ import void InitializeBoatsledComponent(ABoatsled, AHazePlayerCharacter) from "Cake.LevelSpecific.SnowGlobe.Boatsled.BoatsledComponent";
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ #if EDITOR
+ 	enum EBoatsledPlayer
+@@ -428,6 +430,7 @@
+ 
+ 		// Fire interaction start event
+ 		BoatsledEventHandler.OnBoatsledInteractionStarted.Broadcast();
++		ItoSeatCompanion(PlayerCharacter);
+ 
+ 	#if EDITOR
+ 		if(bSkipWaitAndPushStart)
+@@ -439,6 +442,19 @@
+ 	#endif
+ 	}
+ 
++	// Each player rides their own sled: the companion boards the other sled through its interaction and rides it unsteered.
++	void ItoSeatCompanion(AHazePlayerCharacter PlayerCharacter)
++	{
++		if (ItoSolo::IsSessionActive())
++			ItoCoop::EnterSeat(PlayerCharacter, this, "bobsled", true);
++		if (OtherBoatsled == nullptr || !ItoSolo::IsHuman(PlayerCharacter))
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, PlayerCharacter, "Bobsled", "the companion boards the other sled and steers on the open track");
++		if (Companion == nullptr || !OtherBoatsled.PlayerCanInteract(OtherBoatsled.InteractionComponent, Companion))
++			return;
++		OtherBoatsled.InteractionComponent.StartActivating(Companion);
++	}
++
+ 	UFUNCTION()
+ 	void OnPlayerStoppedSledding(AHazePlayerCharacter PlayerCharacter)
+ 	{

@@ -1,0 +1,106 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceBalanceScales.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceBalanceScales.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Vino.Movement.Components.MovementComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoCoopTask;
+ 
+ UCLASS(Abstract)
+ class ASpaceBalanceScales : AHazeActor
+@@ -67,6 +69,11 @@
+ 
+ 	float PreviousPitch = 0.f;
+ 
++	bool bItoCounterweight = false;
++	float ItoCounterweightUntil = 0.f;
++	bool bItoCounterweightRight = false;
++	bool bItoTilted = false;
++
+     UFUNCTION(BlueprintOverride)
+     void BeginPlay()
+     {   
+@@ -125,6 +132,8 @@
+             DesiredRightPitch = DesiredRightPitch + (PitchPerPlayer * Player.MovementWorldUp.Z) * GetPlayerSizeWeightMultiplier(Player);
+ 
+         float DesiredPitch = DesiredLeftPitch + DesiredRightPitch;
++		DesiredPitch = ItoSoloPitch(DesiredPitch);
++		ItoAssignTask();
+ 
+ 		float Velocity = FMath::Abs(PhysValue.Velocity);
+ 		if (FMath::IsNearlyEqual(Velocity, 0.f, 0.2f))
+@@ -143,6 +152,73 @@
+ 			PreviousPitch = PhysValue.Value;
+ 		}
+     }
++
++	// Solo: a Small or Medium human on one plate is lifted as with two players, by the companion counted as the Large Cody
++	// counterweight on the other plate; it stays 3 s after the human jumps off, as a Large Cody would.
++	float ItoSoloPitch(float TwoPlayerPitch)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "BalanceScales");
++		if (Human == nullptr || GetPlayerSizeWeightMultiplier(Human) > CharacterSizeWeightMultiplierValues.Medium)
++		{
++			bItoCounterweight = false;
++			return TwoPlayerPitch;
++		}
++		const bool bOnLeft = PlayersOnLeftPlatform.Contains(Human) && ItoIsOver(Human, ScalePlatformLeft);
++		const bool bOnRight = PlayersOnRightPlatform.Contains(Human) && ItoIsOver(Human, ScalePlatformRight);
++		const float Now = Time::GetGameTimeSeconds();
++		if (bOnLeft != bOnRight)
++		{
++			const bool bJoined = ItoCoop::CompanionPartFor(this, Human, "BalanceScales", "companion counted as the Large Cody counterweight on the other plate") != nullptr;
++			if (!bJoined && !bItoCounterweight)
++				return TwoPlayerPitch;
++			bItoCounterweight = true;
++			bItoCounterweightRight = bOnLeft;
++			ItoCounterweightUntil = Now + 3.f;
++		}
++		else if (!bItoCounterweight || Now > ItoCounterweightUntil)
++		{
++			bItoCounterweight = false;
++			return TwoPlayerPitch;
++		}
++
++		const float Counterweight = PitchPerPlayer * CharacterSizeWeightMultiplierValues.Large;
++		float Pitch = bItoCounterweightRight ? Counterweight : -Counterweight;
++		if (bOnLeft)
++			Pitch -= PitchPerPlayer * GetPlayerSizeWeightMultiplier(Human);
++		if (bOnRight)
++			Pitch += PitchPerPlayer * Human.MovementWorldUp.Z * GetPlayerSizeWeightMultiplier(Human);
++		return Pitch;
++	}
++
++	// Solo: the companion stands on the plate the human is not on; the task ends when the human leaves a tilted scale.
++	void ItoAssignTask()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "BalanceScales");
++		if (Human == nullptr)
++			return;
++		const bool bOnLeft = PlayersOnLeftPlatform.Contains(Human) && ItoIsOver(Human, ScalePlatformLeft);
++		const bool bOnRight = PlayersOnRightPlatform.Contains(Human) && ItoIsOver(Human, ScalePlatformRight);
++		if (bOnLeft == bOnRight)
++		{
++			if (bItoTilted && ItoCoopTask::IsActive(this))
++				ItoCoopTask::Confirm(this, "the scale tilted fully while the human rode it");
++			bItoTilted = false;
++			return;
++		}
++		const bool bHeavy = GetPlayerSizeWeightMultiplier(Human) > CharacterSizeWeightMultiplierValues.Medium;
++		UStaticMeshComponent Other = bOnLeft ? ScalePlatformRight : ScalePlatformLeft;
++		ItoCoopTask::Post(this, "BalanceScales", bHeavy ? "weighs a plate down as the Large Cody" : "rides a plate",
++			bHeavy ? "rides the other plate up" : "stands on the other plate as the Large Cody counterweight", "the scale at its full tilt",
++			Other.WorldLocation, 300.f);
++		if (FMath::Abs(PhysValue.Value) > 35.f && ItoCoopTask::IsAtStation(this))
++			bItoTilted = true;
++	}
++
++	// A plate list keeps a player whose impact never ended (death, teleport).
++	bool ItoIsOver(AHazePlayerCharacter Player, UStaticMeshComponent Platform)
++	{
++		return Player.ActorLocation.Dist2D(Platform.WorldLocation) < 1500.f;
++	}
+ 
+     float GetPlayerSizeWeightMultiplier(AHazePlayerCharacter Player)
+     {

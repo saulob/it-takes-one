@@ -1,0 +1,72 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/MagnetBasePad.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/Launching/MagnetBasePad.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagneticPerchAndBoostComponent;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.PlayerAttraction.MagnetNiagaraComponent;
+ import Vino.Camera.Components.CameraSpringArmComponent;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnBasePadSwitchedPolarity();
+ event void FOnBasePadActivatedAndUnhidden();
+@@ -181,6 +183,48 @@
+ 			BoostAffordability.SetRenderedForPlayer(Game::GetCody(), false);
+ 			PerchAffordability.SetRenderedForPlayer(Game::GetMay(), false);
+ 		}
++		System::SetTimer(this, n"ItoServeHuman", 0.1f, true);
++	}
++
++	// Solo: a pad boosts the character of its polarity and pulls the other one in, and the route has each character use
++	// the pads in their own way. The human's own component of the pad boosts within boost reach and pulls in from
++	// farther away, so one character covers both uses; the character's polarity is untouched.
++	UFUNCTION()
++	void ItoServeHuman()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || bShotByCannon)
++			return;
++		UMagneticPlayerComponent HumanMagnet = UMagneticPlayerComponent::Get(Human);
++		if (HumanMagnet == nullptr || HumanMagnet.GetActivatedMagnet() != nullptr)
++			return;
++		UMagneticPerchAndBoostComponent Comp = Human.IsCody() ? MagneticCompCody : MagneticCompMay;
++		EMagnetPolarity Wanted = Polarity;
++		if (ItoCoop::Simplifies(this, "SuperMagnetPad"))
++		{
++			const bool bBoosting = Comp.HasEqualPolarity(HumanMagnet);
++			const float BoostReach = bBoosting ? BoostActivationDistance * 1.25f : BoostActivationDistance;
++			const bool bBoost = Human.ActorLocation.Distance(Comp.WorldLocation) <= BoostReach;
++			Wanted = bBoost == (HumanMagnet.Polarity == EMagnetPolarity::Plus_Red) ? EMagnetPolarity::Plus_Red : EMagnetPolarity::Minus_Blue;
++		}
++		ItoServe(Human, Wanted == HumanMagnet.Polarity);
++	}
++
++	// One character's own component of the pad: it launches that character or pulls it in.
++	void ItoServe(AHazePlayerCharacter Player, bool bBoostRole)
++	{
++		UMagneticPerchAndBoostComponent Comp = Player.IsCody() ? MagneticCompCody : MagneticCompMay;
++		UMagneticPlayerComponent Magnet = UMagneticPlayerComponent::Get(Player);
++		if (Magnet == nullptr || Comp.HasEqualPolarity(Magnet) == bBoostRole)
++			return;
++		const bool bRed = (Magnet.Polarity == EMagnetPolarity::Plus_Red) == bBoostRole;
++		Comp.Polarity = bRed ? EMagnetPolarity::Plus_Red : EMagnetPolarity::Minus_Blue;
++		const float Reach = bBoostRole ? BoostActivationDistance : AttractionActivationDistance;
++		Comp.InitializeDistance(EHazeActivationPointDistanceType::Visible, FMath::Max(Reach * 4.f, 4000.f));
++		Comp.InitializeDistance(EHazeActivationPointDistanceType::Targetable, FMath::Max(Reach * 2.f, 2000.f));
++		Comp.InitializeDistance(EHazeActivationPointDistanceType::Selectable, Reach);
++		BoostAffordability.SetRenderedForPlayer(Player, bBoostRole);
++		PerchAffordability.SetRenderedForPlayer(Player, !bBoostRole);
+ 	}
+ 
+ 	private void InitializeActivationDistances()
+@@ -314,6 +358,11 @@
+ 		MagneticCompCody.bShotByCannon = bValue;
+ 	}
+ 
++	bool IsShotByCannon() const
++	{
++		return bShotByCannon;
++	}
++
+ 	UFUNCTION(BlueprintPure)
+ 	bool GetShotByCannon()
+ 	{

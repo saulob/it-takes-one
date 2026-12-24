@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/SpaceRocket.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/SpaceRocket.as
+@@ -1,3 +1,5 @@
++import ItTakesOne.ItoLethal;
++import ItTakesOne.ItoRocketAssist;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Vino.Movement.Components.MovementComponent;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.MoonBaboonFight.SpaceRocketImpactComponent;
+@@ -148,6 +150,10 @@
+ 
+ 	bool bFirstTimeDropped = false;
+ 
++	// Set by the boss: the UFO the solo rider is steered toward, and its impact component that credits the companion's rocket.
++	USceneComponent ItoAimTarget;
++	USpaceRocketImpactComponent ItoImpact;
++
+     UFUNCTION(BlueprintOverride)
+     void BeginPlay()
+     {
+@@ -246,6 +252,7 @@
+ 	void UpdatePlayerInput(FVector2D Input)
+ 	{	
+ 		PlayerInput = Input;
++		PlayerInput = ItoRocketAssist::SteerRide(this, MountedPlayer, ItoAimTarget, PlayerInput);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -306,7 +313,9 @@
+ 					AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(HitResult.Actor);
+ 					if (Player != nullptr)
+ 					{
+-						Player.KillPlayer();
++						if (!ItoRocketAssist::CompanionRedirects(this, Player, ItoImpact)
++							&& !ItoLethal::SparesCombatKill(Player, "Moon Baboon homing rocket", RocketDamageEffect))
++							Player.KillPlayer();
+ 						NetTriggerExplosion();
+ 					}
+ 				}

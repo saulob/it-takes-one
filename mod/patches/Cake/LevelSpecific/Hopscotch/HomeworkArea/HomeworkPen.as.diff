@@ -1,0 +1,190 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPen.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPen.as
+@@ -2,6 +2,10 @@
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeatureHomeworkPen;
+ import Effects.DecalTrail;
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkFlyingPen;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoHopscotch;
+ 
+ event void FHomeworkPenSignature();
+ 
+@@ -156,6 +160,7 @@
+ 		PenRoot.SetRelativeRotation(FMath::RInterpTo(PenRotLastTick, FRotator(PenPitch, 0.f, PenRoll), DeltaTime, 7.f));
+ 		
+ 		PenRotLastTick = PenRoot.RelativeRotation;
++		ItoPenTick(DeltaTime);
+ 	}
+ 
+ 	void CheckHorizontalMovement(float DeltaTime)
+@@ -366,4 +371,166 @@
+ 		SetTrailActive(true);
+ 		bIsResetting = false;
+ 	}
+-}
+\ No newline at end of file
++
++	FVector ItoStick;
++	int ItoStickFrame = -10;
++	EItoPenStep ItoStep = EItoPenStep::Idle;
++	float ItoInStep = 0.f;
++	float ItoPressedAt = -1.f;
++	float ItoGateAt = -100.f;
++	bool bItoHandler = false;
++	bool bItoConfirmed = false;
++	bool bItoWarned = false;
++	bool bItoReleased = false;
++	AHazePlayerCharacter ItoPart;
++
++	// Solo: each handle is held by its own character, and the human's stick is the only stick. The human's capability shares it
++	// here; the capability of the character holding the other handle applies it to its own axis.
++	void ItoShareStick(FVector Stick)
++	{
++		ItoStick = Stick;
++		ItoStickFrame = int(Time::GetFrameNumber());
++	}
++
++	FVector ItoSharedStick()
++	{
++		if (int(Time::GetFrameNumber()) - ItoStickFrame > 2)
++			return FVector::ZeroVector;
++		return ItoStick;
++	}
++
++	// Solo: the human takes a handle through its own interaction; the companion walks to the free handle and takes it through
++	// that handle's own interaction, so both stand attached and the paper counts the dots for two players.
++	void ItoPenTick(float DeltaTime)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "HomeworkPen");
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr)
++			return;
++		const bool bHumanHolds = PlayerHorizontal == Human || PlayerVertical == Human;
++		const bool bCompanionHolds = PlayerHorizontal == Companion || PlayerVertical == Companion;
++		const EItoPenStep Step = ItoHopscotch::PenStep(bHumanHolds, bCompanionHolds);
++		if (Step != ItoStep)
++		{
++			ItoStep = Step;
++			ItoInStep = 0.f;
++			ItoPressedAt = -1.f;
++			ItoPart = nullptr;
++			bItoHandler = false;
++			bItoConfirmed = false;
++			bItoWarned = false;
++			bItoReleased = false;
++		}
++		else
++			ItoInStep += DeltaTime;
++		if (Step == EItoPenStep::Idle)
++		{
++			ItoHopscotch::DeskPen(nullptr);
++			return;
++		}
++		if (Step == EItoPenStep::Release)
++		{
++			ItoHopscotch::DeskPen(nullptr);
++			ItoLetGoOfCompanion(Companion);
++			return;
++		}
++		ItoHopscotch::DeskPen(this);
++		if (Step == EItoPenStep::Approach)
++			ItoApproachFreeHandle(Human, Companion);
++		else
++			ItoWatchDrawing(Human, Companion);
++	}
++
++	void ItoLetGoOfCompanion(AHazePlayerCharacter Companion)
++	{
++		if (bItoReleased || !ItoHopscotch::PenReleaseDue(ItoInStep))
++			return;
++		bItoReleased = true;
++		ItoLog::Info("Hopscotch", "Pen desk: the human holds no handle; companion " + ItoLog::PlayerName(Companion) + " lets go of its handle");
++		Companion.SetCapabilityAttributeObject(n"HomeworkPen", nullptr);
++	}
++
++	void ItoApproachFreeHandle(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		const float Now = Time::GetGameTimeSeconds();
++		if (ItoPart == nullptr)
++		{
++			if (Now - ItoGateAt < 1.f)
++				return;
++			ItoGateAt = Now;
++			ItoPart = ItoCoop::CompanionPartFor(this, Human, "HomeworkPen", "the companion walks to the free pen handle and takes it");
++			if (ItoPart == nullptr)
++				return;
++		}
++		UInteractionComponent Free = VerticalInteractionPoint;
++		FString Handle = "vertical";
++		if (PlayerHorizontal == nullptr)
++		{
++			Free = HorizontalInteractionPoint;
++			Handle = "horizontal";
++		}
++		ItoHopscotch::PostTask("Pen desk", "approach", "holds one pen handle", "walks to the free handle and holds it",
++			"Pen: the companion walks to the " + Handle + " handle.", "both handles held", "the whole picture connected");
++		if (Companion.GetAttachParentActor() != nullptr)
++		{
++			if (!bItoWarned)
++				ItoLog::Warning("Hopscotch", "Pen desk: companion " + ItoLog::PlayerName(Companion) + " is attached to " + ItoLog::Describe(Companion.GetAttachParentActor())
++					+ " and cannot take the " + Handle + " handle");
++			bItoWarned = true;
++			return;
++		}
++		const FVector Target = Free.WorldLocation;
++		if (!ItoHopscotch::WalkCompanion("pen " + Handle, "walk to the " + Handle + " pen handle", Target, ItoHopscotch::HandleReach))
++			return;
++		if (ItoPressedAt < 0.f)
++		{
++			ItoPressedAt = Now;
++			EHazePlayerCondition Condition = EHazePlayerCondition::May;
++			if (Companion.IsCody())
++				Condition = EHazePlayerCondition::Cody;
++			if (Free.IsDisabledForAnyReason(Condition))
++				ItoLog::Warning("Hopscotch", "Pen desk: the " + Handle + " handle is not available to the companion yet");
++			else
++			{
++				ItoLog::Info("Hopscotch", "Pen desk: companion " + ItoLog::PlayerName(Companion) + " reached the " + Handle + " handle and starts its original interaction");
++				Free.StartActivating(Companion);
++			}
++		}
++		else if (!bItoHandler && ItoHopscotch::PenHandlerDue(Now - ItoPressedAt))
++		{
++			bItoHandler = true;
++			ItoLog::Info("Hopscotch", "Pen desk: the interaction did not take the " + Handle + " handle in time; the handle's own handler runs for the companion");
++			if (PlayerHorizontal == nullptr)
++				HorizontalInteractionPointActivated(Free, Companion);
++			else
++				VerticalInteractionPointActivated(Free, Companion);
++		}
++	}
++
++	void ItoWatchDrawing(AHazePlayerCharacter Human, AHazePlayerCharacter Companion)
++	{
++		ItoHopscotch::PostTask("Pen desk", "drawing", "holds one pen handle and draws", "holds the other handle",
++			"Pen: each character holds its own handle; the human's stick drives both axes.", "the pen connects the dots in order", "the whole picture connected");
++		if (bItoConfirmed)
++			return;
++		if (Human.GetAttachParentActor() == this && Companion.GetAttachParentActor() == this)
++		{
++			bItoConfirmed = true;
++			FString HumanHandle = "vertical";
++			FString CompanionHandle = "horizontal";
++			if (PlayerHorizontal == Human)
++			{
++				HumanHandle = "horizontal";
++				CompanionHandle = "vertical";
++			}
++			ItoLog::Info("Hopscotch", "Pen desk: attachment confirmed, " + ItoLog::PlayerName(Human) + " on the " + HumanHandle + " handle and "
++				+ ItoLog::PlayerName(Companion) + " on the " + CompanionHandle + " handle; the human's stick drives both axes");
++		}
++		else if (!bItoWarned && ItoInStep > ItoHopscotch::AttachConfirm)
++		{
++			bItoWarned = true;
++			ItoLog::Warning("Hopscotch", "Pen desk: both handles are taken but " + ItoLog::PlayerName(Human) + " is attached to " + ItoLog::Describe(Human.GetAttachParentActor())
++				+ " and " + ItoLog::PlayerName(Companion) + " to " + ItoLog::Describe(Companion.GetAttachParentActor()));
++		}
++	}
++}

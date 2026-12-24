@@ -1,0 +1,26 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlant.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/TurretPlant/TurretPlant.as
+@@ -15,6 +15,8 @@
+ 
+ import void SetCanExitSoil(AHazePlayerCharacter, bool) from "Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent";
+ import ASubmersibleSoil GetActivatingSoil(AActor Owner) from "Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent";
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ 
+ #if !RELEASE
+@@ -568,4 +570,14 @@
+ 	{
+ 		return TurretPlantState == ETurretPlantState::Active;
+ 	}
++
++	AHazeActor ItoTarget;
++
++	bool ItoAim(FVector& OutEnd) const
++	{
++		if (!ItoSolo::IsCompanion(OwnerPlayer) || !System::IsValid(ItoTarget) || !ItoCoopTask::CanAct(ActivatingSoil))
++			return false;
++		OutEnd = ItoTarget.ActorCenterLocation;
++		return true;
++	}
+ }

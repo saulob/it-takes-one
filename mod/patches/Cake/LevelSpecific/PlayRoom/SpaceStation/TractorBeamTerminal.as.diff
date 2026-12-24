@@ -1,0 +1,297 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/TractorBeamTerminal.as
+@@ -2,6 +2,12 @@
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeatureArcadeScreenLever;
+ import Vino.Interactions.InteractionComponent;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoRecall;
++import ItTakesOne.ItoSolo;
++import Vino.Movement.Components.MovementComponent;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ event void FOnTractorBeamActivated();
+ event void FOnTractorBeamDeactivated();
+@@ -107,6 +113,34 @@
+ 	bool bIsMoving = false;
+ 
+ 	AHazePlayerCharacter ControllingPlayer;
++	bool bItoAuto = false;
++	bool bItoAutoArmed = true;
++	bool bItoCaught = false;
++	AHazePlayerCharacter ItoAutoRider;
++	AHazePlayerCharacter ItoLanding;
++	AActor ItoOrigin;
++	AActor ItoGoal;
++	TArray<AActor> ItoMarkers;
++	float ItoMarkerSearch = -100.f;
++	float ItoAutoStarted = 0.f;
++	float ItoCarryStarted = 0.f;
++	float ItoReleasedAt = -100.f;
++	float ItoAutoWaited = 0.f;
++	float ItoTravelTime = 1.f;
++	FVector ItoPath0;
++	FVector ItoPath1;
++	FVector ItoPath2;
++	FVector ItoPath3;
++	const float ItoSettle = 0.6f;
++	const float ItoStillSpeed = 200.f;
++	const float ItoMarkerRadius = 450.f;
++	const float ItoMarkerHeight = 150.f;
++	const float ItoLift = 600.f;
++	const float ItoDrop = 80.f;
++	const float ItoSpeed = 700.f;
++	const float ItoCatchTime = 2.f;
++	const float ItoLandTime = 3.f;
++	const float ItoLandReach = 350.f;
+ 	AHazePlayerCharacter PlayerInTractorBeam;
+ 
+ 	UHazeListenerComponent MayListener;
+@@ -259,9 +293,246 @@
+ 		SyncPitchComp.Value = CurPitch;
+     }
+ 
++	// Solo: the umbrella beam is a fixed crossing between the two umbrella platforms in its reach (UmbrellaBeam_Marker_01 props).
++	// A human standing still on one is caught, carried along a fixed path to the other and set down on its surface; nobody works
++	// the terminal and nothing is aimed by hand.
++	void ItoTickAuto(float DeltaTime)
++	{
++		if (bItoAuto)
++		{
++			ItoCarry();
++			return;
++		}
++		ItoWatchLanding();
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (bTractorBeamActive || Human == nullptr || !ItoCoop::Simplifies(this, "TractorBeam"))
++		{
++			ItoAutoWaited = 0.f;
++			return;
++		}
++		ItoFindMarkers();
++		AActor Origin = ItoStandsOn(Human);
++		if (Origin == nullptr)
++		{
++			ItoAutoWaited = 0.f;
++			bItoAutoArmed = true;
++			return;
++		}
++		ItoAutoWaited += DeltaTime;
++		if (bItoAutoArmed && ItoAutoWaited >= ItoSettle)
++			ItoStartAuto(Human, Origin);
++	}
++
++	void ItoFindMarkers()
++	{
++		if (ItoMarkers.Num() >= 2 || Time::GameTimeSeconds < ItoMarkerSearch)
++			return;
++		ItoMarkerSearch = Time::GameTimeSeconds + 5.f;
++		const FVector Pivot = AntennaRoot.WorldLocation;
++		const float Reach = TractorBeamCapsule.WorldLocation.Distance(Pivot) + TractorBeamCapsule.ScaledCapsuleHalfHeight;
++		TArray<AActor> Props;
++		Gameplay::GetAllActorsOfClass(AHazeProp::StaticClass(), Props);
++		ItoMarkers.Empty();
++		FString Names = "";
++		for (AActor Prop : Props)
++		{
++			UStaticMeshComponent Mesh = UStaticMeshComponent::Get(Prop);
++			if (Mesh == nullptr || Mesh.StaticMesh == nullptr || Mesh.StaticMesh.Name != n"UmbrellaBeam_Marker_01" || Prop.ActorLocation.Distance(Pivot) > Reach)
++				continue;
++			ItoMarkers.Add(Prop);
++			Names += (Names.IsEmpty() ? "" : ", ") + Prop.Name.ToString() + " at " + ItoLog::Location(Prop.ActorLocation) + " up " + ItoLog::Location(Prop.ActorUpVector);
++		}
++		if (ItoMarkers.Num() >= 2)
++			ItoLog::Info("Adaptation", "umbrella beam " + ItoLog::Describe(this) + " joins its umbrella platforms: " + Names);
++	}
++
++	AActor ItoStandsOn(AHazePlayerCharacter Player) const
++	{
++		if (ItoMarkers.Num() < 2 || Player.GetAttachParentActor() != nullptr || Player.bIsControlledByCutscene || IsPlayerDead(Player))
++			return nullptr;
++		UHazeMovementComponent Move = UHazeMovementComponent::Get(Player);
++		if (Move == nullptr || !Move.IsGrounded() || Move.Velocity.Size() > ItoStillSpeed)
++			return nullptr;
++		for (AActor Marker : ItoMarkers)
++		{
++			if (Marker == nullptr)
++				continue;
++			const FVector Up = Marker.ActorUpVector;
++			const FVector Offset = Player.ActorLocation - Marker.ActorLocation;
++			if (Player.MovementWorldUp.DotProduct(Up) > 0.9f && FMath::Abs(Offset.DotProduct(Up)) < ItoMarkerHeight
++				&& Math::ConstrainVectorToPlane(Offset, Up).Size() < ItoMarkerRadius)
++				return Marker;
++		}
++		return nullptr;
++	}
++
++	AActor ItoGoalFor(AActor Origin) const
++	{
++		AActor Best;
++		for (AActor Marker : ItoMarkers)
++		{
++			if (Marker != nullptr && Marker != Origin && (Best == nullptr || Marker.ActorLocation.Distance(Origin.ActorLocation) < Best.ActorLocation.Distance(Origin.ActorLocation)))
++				Best = Marker;
++		}
++		return Best;
++	}
++
++	FVector ItoBeamAxis() const
++	{
++		FVector Axis = TractorBeamCapsule.UpVector;
++		const FVector Outward = TractorBeamCapsule.WorldLocation - AntennaRoot.WorldLocation;
++		if (Axis.DotProduct(Outward) < 0.f)
++			Axis = Axis * -1.f;
++		return Axis;
++	}
++
++	// Yaw and pitch that point the beam at Target from the measured beam, clamped to the ranges. Positive pitch raises the beam:
++	// the capsule lies along the antenna's -Y and pitch is its roll.
++	void ItoAim(FVector Target)
++	{
++		const FVector Pivot = AntennaRoot.WorldLocation;
++		const FVector Axis = ItoBeamAxis();
++		const FVector ToTarget = Target - Pivot;
++		const float TargetYaw = FMath::RadiansToDegrees(FMath::Atan2(ToTarget.Y, ToTarget.X));
++		const float AxisYaw = FMath::RadiansToDegrees(FMath::Atan2(Axis.Y, Axis.X));
++		const float TargetPitch = FMath::RadiansToDegrees(FMath::Atan2(ToTarget.Z, FVector(ToTarget.X, ToTarget.Y, 0.f).Size()));
++		const float AxisPitch = FMath::RadiansToDegrees(FMath::Atan2(Axis.Z, FVector(Axis.X, Axis.Y, 0.f).Size()));
++		SyncYawComp.Value = FMath::Clamp(SyncYawComp.Value + FRotator::NormalizeAxis(TargetYaw - AxisYaw), YawRange.X, YawRange.Y);
++		SyncPitchComp.Value = FMath::Clamp(SyncPitchComp.Value + TargetPitch - AxisPitch, PitchRange.X, PitchRange.Y);
++	}
++
++	// Off the origin's surface, across, and down onto the goal's surface along its up, so the rider lands with that gravity.
++	FVector ItoPathAt(float Alpha) const
++	{
++		const float Rest = 1.f - Alpha;
++		return ItoPath0 * (Rest * Rest * Rest) + ItoPath1 * (3.f * Rest * Rest * Alpha) + ItoPath2 * (3.f * Rest * Alpha * Alpha) + ItoPath3 * (Alpha * Alpha * Alpha);
++	}
++
++	void ItoStartAuto(AHazePlayerCharacter Human, AActor Origin)
++	{
++		AActor Goal = ItoGoalFor(Origin);
++		if (Goal == nullptr)
++			return;
++		bItoAuto = true;
++		bItoAutoArmed = false;
++		bItoCaught = false;
++		ItoAutoRider = Human;
++		ItoOrigin = Origin;
++		ItoGoal = Goal;
++		ItoAutoStarted = Time::GameTimeSeconds;
++		InteractionPoint.Disable(n"Used");
++		bTractorBeamActive = true;
++		ItoAim(Human.ActorCenterLocation);
++		TractorBeamEffect.Activate();
++		OnTractorBeamActivated.Broadcast();
++		if (TractorBeamActivatedEvent != nullptr)
++			TractorHazeAkComp.HazePostEvent(TractorBeamActivatedEvent);
++		// The capsule stays off: the carry sets the rider's state itself, and an overlap ending mid-path would drop it.
++		Human.SetCapabilityAttributeObject(n"TargetTractorBeam", this);
++		Human.SetCapabilityActionState(n"TractorBeam", EHazeActionState::Active);
++		ItoLog::Info("Adaptation", "umbrella beam " + ItoLog::Describe(this) + " aligns on " + ItoLog::PlayerName(Human) + " standing on the origin platform "
++			+ Origin.Name.ToString() + " and catches it for " + Goal.Name.ToString());
++	}
++
++	bool ItoCarries(AHazePlayerCharacter Player) const
++	{
++		return bItoAuto && Player == ItoAutoRider;
++	}
++
++	// Called by the beam's own movement capability once it holds the rider: the carry moves the rider, not the antenna.
++	void ItoCatch(AHazePlayerCharacter Player)
++	{
++		Player.DetachFromActor(EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld, EDetachmentRule::KeepWorld);
++		const FVector FromUp = ItoOrigin.ActorUpVector;
++		const FVector ToUp = ItoGoal.ActorUpVector;
++		ItoPath0 = Player.ActorLocation;
++		ItoPath1 = ItoPath0 + FromUp * ItoLift;
++		ItoPath3 = ItoGoal.ActorLocation + ToUp * ItoDrop;
++		ItoPath2 = ItoPath3 + ToUp * ItoLift;
++		ItoTravelTime = FMath::Clamp(ItoPath0.Distance(ItoPath3) / ItoSpeed, 2.5f, 8.f);
++		ItoCarryStarted = Time::GameTimeSeconds;
++		bItoCaught = true;
++		ItoLog::Info("Adaptation", "umbrella beam " + ItoLog::Describe(this) + " carries " + ItoLog::PlayerName(Player) + " from " + ItoLog::Location(ItoPath0)
++			+ " to " + ItoGoal.Name.ToString() + " at " + ItoLog::Location(ItoGoal.ActorLocation) + " in " + int(ItoTravelTime * 10.f) / 10.f + " s");
++	}
++
++	void ItoCarry()
++	{
++		AHazePlayerCharacter Rider = ItoAutoRider;
++		if (Rider == nullptr || !ItoSolo::IsHuman(Rider) || IsPlayerDead(Rider) || Game::IsInLoadingScreen() || Rider.bIsControlledByCutscene)
++		{
++			ItoStopAuto("its rider is no longer the living human", false);
++			return;
++		}
++		if (!bItoCaught)
++		{
++			if (Time::GameTimeSeconds - ItoAutoStarted > ItoCatchTime)
++				ItoStopAuto("the beam's movement did not take " + ItoLog::PlayerName(Rider) + " in " + int(ItoCatchTime) + " s", false);
++			return;
++		}
++		const float Alpha = FMath::Clamp((Time::GameTimeSeconds - ItoCarryStarted) / ItoTravelTime, 0.f, 1.f);
++		Rider.SetActorLocation(ItoPathAt(Alpha * Alpha * (3.f - 2.f * Alpha)));
++		ItoAim(Rider.ActorCenterLocation);
++		if (Alpha >= 1.f)
++			ItoStopAuto(ItoLog::PlayerName(Rider) + " is set down over " + ItoGoal.Name.ToString(), true);
++	}
++
++	// Never leaves a rider in the air: an interrupted carry puts it back where it was caught.
++	void ItoStopAuto(FString Why, bool bArrived)
++	{
++		AHazePlayerCharacter Rider = ItoAutoRider;
++		bItoAuto = false;
++		ItoAutoRider = nullptr;
++		if (Rider != nullptr)
++		{
++			if (bItoCaught && !IsPlayerDead(Rider))
++				Rider.SetActorLocation(bArrived ? ItoPath3 : ItoPath0);
++			UHazeMovementComponent Move = UHazeMovementComponent::Get(Rider);
++			if (Move != nullptr)
++				Move.StopMovement();
++			Rider.SetCapabilityActionState(n"TractorBeam", EHazeActionState::Inactive);
++		}
++		ItoLanding = bArrived ? Rider : nullptr;
++		ItoReleasedAt = Time::GameTimeSeconds;
++		bItoCaught = false;
++		ItoLog::Info("Adaptation", "umbrella beam " + ItoLog::Describe(this) + " releases: " + Why);
++		TractorBeamEffect.Deactivate();
++		TractorBeamCapsule.SetCollisionEnabled(ECollisionEnabled::NoCollision);
++		OnTractorBeamDeactivated.Broadcast();
++		InteractionPoint.EnableAfterFullSyncPoint(n"Used");
++		bTractorBeamActive = false;
++		if (TractorBeamDeactivatedEvent != nullptr)
++			TractorHazeAkComp.HazePostEvent(TractorBeamDeactivatedEvent);
++	}
++
++	// The crossing counts once the rider stands on the goal with its gravity; then the companion regroups for the new spot.
++	void ItoWatchLanding()
++	{
++		AHazePlayerCharacter Rider = ItoLanding;
++		if (Rider == nullptr || ItoGoal == nullptr)
++			return;
++		UHazeMovementComponent Move = UHazeMovementComponent::Get(Rider);
++		const bool bLanded = Move != nullptr && Move.IsGrounded() && Rider.GetAttachParentActor() == nullptr
++			&& Rider.ActorLocation.Distance(ItoGoal.ActorLocation) < ItoLandReach && Rider.MovementWorldUp.DotProduct(ItoGoal.ActorUpVector) > 0.9f;
++		if (bLanded)
++		{
++			ItoLanding = nullptr;
++			ItoLog::Info("Adaptation", "umbrella beam: " + ItoLog::PlayerName(Rider) + " landed on " + ItoGoal.Name.ToString() + " with its gravity "
++				+ ItoLog::Location(Rider.MovementWorldUp) + "; the route continues from there and the companion regroups");
++			ItoRecall::Request("the umbrella beam crossing to " + ItoGoal.Name.ToString(), true);
++		}
++		else if (Time::GameTimeSeconds - ItoReleasedAt > ItoLandTime)
++		{
++			ItoLanding = nullptr;
++			ItoLog::Warning("Adaptation", "umbrella beam: " + ItoLog::PlayerName(Rider) + " did not land on " + ItoGoal.Name.ToString() + " in " + int(ItoLandTime)
++				+ " s (at " + ItoLog::Location(Rider.ActorLocation) + ")");
++		}
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoTickAuto(DeltaTime);
+ 		float CurDistance = FMath::GetMappedRangeValueClamped(PitchRange, FVector2D(1550, 750.f), AntennaRoot.RelativeRotation.Roll);
+ 		CamComp.SetRelativeLocation(FVector(0.f, CurDistance, 1000.f));
+ 		// CamComp.SetRelativeLocation(FVector(0.f, 1600.f, 1020.f));

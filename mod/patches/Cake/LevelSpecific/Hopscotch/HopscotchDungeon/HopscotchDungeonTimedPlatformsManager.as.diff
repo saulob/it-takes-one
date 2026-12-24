@@ -1,0 +1,114 @@
+--- a/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonTimedPlatformsManager.as
++++ b/Cake/LevelSpecific/Hopscotch/HopscotchDungeon/HopscotchDungeonTimedPlatformsManager.as
+@@ -1,6 +1,11 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoHopscotch;
++import ItTakesOne.ItoLog;
+ import Vino.StickControlledLever.StickControlledLever;
+ import Cake.LevelSpecific.Hopscotch.HopscotchDungeon.HopscotchDungeonTimedPlatform;
+ import Vino.PressurePlate.PressurePlate;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ event void FBothPlatesPressed(AHazePlayerCharacter LeftPlayer, AHazePlayerCharacter RightPlayer);
+ 
+@@ -36,6 +41,13 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
++		if (ItoSolo::ShouldAdapt(this, "DungeonLevers"))
++		{
++			ItoLink(LeftLever, RightLever);
++			LeftLever.bItoHoldForCrossing = true;
++			RightLever.bItoHoldForCrossing = true;
++			ItoLink(LeftDoorOpenLever, RightDoorOpenLever);
++		}
+ 		LeftLever.LeverValueChanged.AddUFunction(this, n"LeftLeverValueChanged");
+ 		RightLever.LeverValueChanged.AddUFunction(this, n"RightLeverValueChanged");
+ 	}
+@@ -43,7 +55,85 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoWatchLevers();
++	}
+ 
++	// Solo: the companion copies the human's input on the partner lever; when the human lets go of a platform lever the companion
++	// stays on its own with no input, which keeps its platforms where they are, until the human reached a door lever across them.
++	void ItoWatchLevers()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "DungeonLevers");
++		if (Human == nullptr || LeftLever == nullptr || RightLever == nullptr)
++			return;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		AStickControlledLever Held = nullptr;
++		if (LeftLever.PlayerUsingLever == Companion)
++			Held = LeftLever;
++		else if (RightLever.PlayerUsingLever == Companion)
++			Held = RightLever;
++		AStickControlledLever Door = nullptr;
++		if (LeftDoorOpenLever != nullptr && LeftDoorOpenLever.PlayerUsingLever == Human)
++			Door = LeftDoorOpenLever;
++		else if (RightDoorOpenLever != nullptr && RightDoorOpenLever.PlayerUsingLever == Human)
++			Door = RightDoorOpenLever;
++		const bool bHumanOnLever = LeftLever.PlayerUsingLever == Human || RightLever.PlayerUsingLever == Human;
++		if (Held != nullptr && !bHumanOnLever && ItoHopscotch::LeverReleaseDue(Door != nullptr, IsPlayerDead(Human)))
++		{
++			ItoLog::Info("Hopscotch", "lever room: companion " + ItoLog::PlayerName(Companion) + " lets go of " + Held.Name.ToString() + " at "
++				+ int(Held.LeverPosition * 100.f) + "%: the human crossed the platforms");
++			Held.NetForceStopLever();
++			bItoTradeLever = Door != nullptr;
++			ItoHopscotch::EndTask("Lever room", "the human crossed while the companion held " + Held.Name.ToString());
++			return;
++		}
++		if (Held == nullptr)
++		{
++			ItoJoinDoor(Door, Companion);
++			return;
++		}
++		if (bHumanOnLever)
++			ItoHopscotch::PostTask("Lever room", "levers", "pulls a platform lever", "pulls the other lever with the human's input",
++				"Lever: both platform levers follow the human's stick.", "the platforms move out", "the human crosses the platforms");
++		else
++			ItoHopscotch::PostTask("Lever room", "crossing", "crosses the platforms", "holds its lever still",
++				"Lever: holding the platform for the human.", "the companion's platforms stay where the human left them",
++				"the human takes a door lever");
++	}
++
++	bool bItoTradeLever = false;
++	float ItoDoorTried = -100.f;
++
++	// The lever's start hook seats a free companion; one still on its platform lever when the human took a door lever joins here.
++	void ItoJoinDoor(AStickControlledLever Door, AHazePlayerCharacter Companion)
++	{
++		if (!bItoTradeLever || Door == nullptr || Door.ItoPartner == nullptr)
++			return;
++		if (Door.ItoPartner.PlayerUsingLever == Companion)
++		{
++			bItoTradeLever = false;
++			return;
++		}
++		if (Door.ItoPartner.PlayerUsingLever != nullptr || Companion.GetAttachParentActor() != nullptr)
++			return;
++		const float Now = Time::GetGameTimeSeconds();
++		if (Now - ItoDoorTried < ItoHopscotch::DoorJoinRetry || !ItoCoop::CanDoPart(Companion, this, "DungeonLevers"))
++			return;
++		UInteractionComponent Interaction = Door.ItoPartner.InteractionComp;
++		if (Interaction.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++			return;
++		ItoDoorTried = Now;
++		ItoLog::Info("Hopscotch", "lever room: companion " + ItoLog::PlayerName(Companion) + " takes " + Door.ItoPartner.Name.ToString() + " beside the human's "
++			+ Door.Name.ToString());
++		Companion.SmoothSetLocationAndRotation(Interaction.WorldLocation, Interaction.WorldRotation);
++		Interaction.StartActivating(Companion);
++	}
++
++	void ItoLink(AStickControlledLever First, AStickControlledLever Second)
++	{
++		if (First == nullptr || Second == nullptr || First == Second)
++			return;
++		First.ItoPartner = Second;
++		Second.ItoPartner = First;
+ 	}
+ 
+ 	UFUNCTION(CallInEditor)

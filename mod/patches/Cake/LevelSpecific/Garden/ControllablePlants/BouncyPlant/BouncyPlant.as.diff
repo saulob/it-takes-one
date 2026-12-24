@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlant.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/BouncyPlant/BouncyPlant.as
+@@ -4,6 +4,7 @@
+ import Vino.Movement.Capabilities.GroundPound.CharacterGroundPoundFallCapabilty;
+ import Vino.Tutorial.TutorialPrompt;
+ import Cake.LevelSpecific.Garden.VOBanks.GardenFrogPondVOBank;
++import ItTakesOne.ItoCoop;
+ 
+ UCLASS(Abstract)
+ class ABouncyPlant : AControllablePlant
+@@ -228,6 +229,7 @@
+         }
+ 		
+ 		TimeLeftForSuperBounce = SuperBounceReactionTime;	
++		ItoCompanionSuperBounce(Player);
+ 		SetCapabilityActionState(n"AudioPlayerBounced", EHazeActionState::ActiveForOneFrame);
+ 
+ 		if(bShouldReminderBarkFire)
+@@ -270,6 +272,17 @@
+ 		FireRate = InFireRate;
+ 	}
+ 
++	// A companion Cody cannot time the charge, so it releases a full one as the human May lands.
++	private void ItoCompanionSuperBounce(AHazePlayerCharacter Player)
++	{
++		if (!bActive || bIsCharging || bBurstActivated || FireRate > 0 || OwnerPlayer == nullptr)
++			return;
++		if (ItoCoop::CompanionPartFor(this, Player, "GardenBouncyPlant", "the companion Cody releases a full charge as the human May lands") != OwnerPlayer)
++			return;
++		ChargeAlpha = 1.f;
++		bIsCharging = true;
++	}
++
+ 	bool CanExitPlant() const override
+ 	{
+ 		return bFullySpawned;

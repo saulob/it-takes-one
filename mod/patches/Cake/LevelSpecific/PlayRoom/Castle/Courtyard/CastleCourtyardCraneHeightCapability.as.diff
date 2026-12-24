@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneHeightCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneHeightCapability.as
+@@ -2,6 +2,7 @@
+ import Vino.Tutorial.TutorialStatics;
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Animations.ThreeShotAnimation;
++import ItTakesOne.ItoCoop;
+ 
+ class UCastleCourtyardCraneHeightCapability : UHazeCapability
+ {
+@@ -151,6 +152,16 @@
+ 		bEnterAnimationFinished = true;
+ 	}
+ 
++	// Solo: with the rotation seat empty, the human's stick left/right also turns the crane, as its rider would.
++	void ItoDriveRotation(float DeltaTime)
++	{
++		if (Crane.PlayerRotatingCrane != nullptr || !ItoCoop::HumanCountsForBoth(Crane, Player, "CourtyardCrane"))
++			return;
++		const float InputStrength = GetAttributeVector2D(AttributeVectorNames::LeftStickRaw).X;
++		const float NewTargetYaw = Crane.SyncedTargetYaw.Value + (Crane.RotationSettings.RotationRate * InputStrength * DeltaTime);
++		Crane.SyncedTargetYaw.Value = FMath::Clamp(NewTargetYaw, -Crane.MaximumRotation, 0.f);
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{
+@@ -164,6 +175,7 @@
+ 
+ 			float NewConstraintLength = Crane.SyncedTargetConstrainLength.Value + (Crane.ConstraintSettings.LengthAdjustRate * InputStrength * DeltaTime);			
+ 			Crane.SyncedTargetConstrainLength.Value = FMath::Clamp(NewConstraintLength, Crane.ConstraintSettings.MinimumLength, Crane.ConstraintSettings.MaximumLength);
++			ItoDriveRotation(DeltaTime);
+ 		}
+ 		
+ 		Crane.CrankProgress += Crane.AcceleratedConstraintLength.Velocity * DeltaTime * 0.005f;

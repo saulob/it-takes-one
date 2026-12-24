@@ -1,0 +1,103 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Bookshelf/Cutie.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Bookshelf/Cutie.as
+@@ -7,6 +7,8 @@
+ import Vino.Interactions.DoubleInteractionActor;
+ import Cake.LevelSpecific.PlayRoom.Castle.Bookshelf.CutieWidget;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoAssist;
+ event void FOnCutiePhaseActivated(float PhaseNumber);
+ event void FOnCutiePhaseDeactivated(float PhaseNumber);
+ event void FOnBothPlayersGrabbedEars();
+@@ -156,6 +158,7 @@
+ 
+ 	UPROPERTY()
+ 	float PhaseGlobal = 0;
++	float ItoSeatedPhase = -1;
+ 	bool PlayerStartedInLegPull = false;
+ 
+ 	float ExpectedLeftEarCD;
+@@ -363,6 +366,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoSeatCompanion();
+ 		if(PhaseGlobal == 2)
+ 		{
+ 			fInterpFloatEar = FMath::FInterpTo(fInterpFloatEar, CutieFightCutieComponent.CutieTotalEarProgress, DeltaTime, 2.f);
+@@ -744,6 +748,7 @@
+ 		DragLeftLegCody.DisableForPlayer(Game::GetMay(), n"NotForThisPlayer");
+ 		DragRightLegMay.DisableForPlayer(Game::GetCody(), n"NotForThisPlayer");
+ 
++		DoublePull.bItoCustomBoarding = true;
+ 		DoublePull.AddTrigger(DragLeftLegCody);
+ 		DoublePull.AddTrigger(DragRightLegMay);
+ 
+@@ -812,6 +817,67 @@
+ 			bMayIsDoublePulling = false;
+ 	}
+ 
++	// Every grab and the drag wait for both sides: the companion takes its own side through the Cutie attribute and
++	// EnterDoublePull the original paths use, so its own capabilities, grab state and mash run as a second player's would.
++	void ItoSeatCompanion()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "CutieFinale");
++		if (Human == nullptr)
++			return;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		if (PhaseGlobal == 2 || PhaseGlobal == 3 || PhaseGlobal == 4 || PhaseGlobal == 6)
++			ItoAssist::ReportMechanism(this, "CutieFinale", "CutieFinale", "the companion grabs, mashes and drags on its own side");
++		bool bHumanIn = false;
++		bool bCompanionIn = false;
++		if (PhaseGlobal == 2)
++		{
++			bHumanIn = Human.IsMay() ? CutieFightCutieComponent.bIsLeftEarGrabbed : CutieFightCutieComponent.bIsRightEarGrabbed;
++			bCompanionIn = Human.IsMay() ? CutieFightCutieComponent.bIsRightEarGrabbed : CutieFightCutieComponent.bIsLeftEarGrabbed;
++		}
++		else if (PhaseGlobal == 3)
++		{
++			bHumanIn = Human.IsCody() ? bCodyIsDoublePulling : bMayIsDoublePulling;
++			bCompanionIn = DoublePull.PullState[Companion].ActiveTrigger != nullptr;
++		}
++		else if (PhaseGlobal == 4)
++		{
++			bHumanIn = Human.IsCody() ? CutieFightCutieComponent.IsLeftLegGrabbed : CutieFightCutieComponent.IsRightLegGrabbed;
++			bCompanionIn = Human.IsCody() ? CutieFightCutieComponent.IsRightLegGrabbed : CutieFightCutieComponent.IsLeftLegGrabbed;
++		}
++		else if (PhaseGlobal == 6)
++		{
++			bHumanIn = Human.IsCody() ? CutieFightCutieComponent.IsLeftArmGrabbed : CutieFightCutieComponent.IsRightArmGrabbed;
++			bCompanionIn = Human.IsCody() ? CutieFightCutieComponent.IsRightArmGrabbed : CutieFightCutieComponent.IsLeftArmGrabbed;
++		}
++		AActor SeatVehicle;
++		ItoCoop::SeatOf(Companion, SeatVehicle);
++		if (!bHumanIn)
++		{
++			ItoSeatedPhase = -1;
++			if (SeatVehicle != this)
++				return;
++			if (PhaseGlobal == 3 && bCompanionIn)
++				ExitDoublePull(Companion);
++			ItoCoop::LeaveSeat(Companion);
++			return;
++		}
++		if (bCompanionIn || ItoSeatedPhase == PhaseGlobal || ItoCoop::CompanionPartFor(this, Human, "CutieFinale", "the companion grabs its own side of Cutie") == nullptr)
++			return;
++		ItoSeatedPhase = PhaseGlobal;
++		if (PhaseGlobal == 3)
++		{
++			EnterDoublePull(Companion);
++			if (DoublePull.PullState[Companion].ActiveTrigger == nullptr)
++			{
++				ItoSeatedPhase = -1;
++				return;
++			}
++		}
++		else
++			Companion.SetCapabilityAttributeObject(n"Cutie", this);
++		ItoCoop::EnterSeat(Companion, this, "Cutie grab");
++	}
++
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void TriggerCompleteDoublePull()
+ 	{

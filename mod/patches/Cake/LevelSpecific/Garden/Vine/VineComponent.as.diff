@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/Garden/Vine/VineComponent.as
++++ b/Cake/LevelSpecific/Garden/Vine/VineComponent.as
+@@ -4,6 +4,8 @@
+ import Cake.LevelSpecific.Garden.Vine.VineImpactComponent;
+ import Peanuts.Animation.Features.Garden.LocomotionFeatureVineStrafeMovement;
+ import Cake.LevelSpecific.Garden.Sickle.Enemy.SickleEnemy;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenAim;
+ 
+ bool IsAimingWithVine(AHazePlayerCharacter Player)
+ {
+@@ -288,6 +290,11 @@
+ 		else
+ 		{
+ 			LastTraceToLocation = TraceFrom + (Player.ViewRotation.Vector() * MaximumDistance);
++		}
++		if (WantedInteractionPoint != nullptr && ItoGardenAim::VineTarget(Player) == WantedInteractionPoint)
++		{
++			const FVector ItoWay = WantedInteractionPoint.GetTransformFor(Player).Location - TraceFrom;
++			LastTraceToLocation = TraceFrom + ItoWay + ItoWay.GetSafeNormal() * 25.f;
+ 		}
+ 
+ 		FHazeTraceParams TraceParams = GetVineTraceParams(TraceFrom, LastTraceToLocation, bWithDebug);
+@@ -448,6 +455,8 @@
+ 	{
+ 		FVector TraceFrom = Player.ViewLocation;
+ 		TraceFrom += Player.ViewRotation.ForwardVector * TraceFrom.Dist2D(Player.GetActorLocation(), Player.GetMovementWorldUp());
++		if (ItoSolo::IsCompanion(Player) && ItoGardenAim::UsesVine(Player))
++			TraceFrom = ItoGardenAim::Chest(Player);
+ 		return TraceFrom;
+ 	}
+ 

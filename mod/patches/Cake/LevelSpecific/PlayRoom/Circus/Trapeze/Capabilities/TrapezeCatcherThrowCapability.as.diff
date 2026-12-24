@@ -1,0 +1,30 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeCatcherThrowCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Trapeze/Capabilities/TrapezeCatcherThrowCapability.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.Trapeze.TrapezeActor;
+ import Vino.Pickups.Throw.PickupThrowComponent;
+ import Vino.Trajectory.TrajectoryStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
+ 
+ class UTrapezeCatcherThrowCapability : UHazeCapability
+ {
+@@ -87,6 +89,18 @@
+ 		{
+ 			StartThrowAnimation(TrapezeComponent.DispenserIsWithinThrowRange());
+ 		}
++		else if (ItoAutoThrow())
++		{
++			StartThrowAnimation(true);
++		}
++	}
++
++	// The companion catcher throws once it swings into the assisted range, as a player pressing fire there would.
++	bool ItoAutoThrow()
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner) || Trapeze == nullptr || !TrapezeComponent.DispenserIsWithinThrowRange())
++			return false;
++		return ItoCoop::CompanionPartFor(Trapeze, PlayerOwner.OtherPlayer, "TrapezeRelay", "the companion throws the marble to the dispenser in range") == PlayerOwner;
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

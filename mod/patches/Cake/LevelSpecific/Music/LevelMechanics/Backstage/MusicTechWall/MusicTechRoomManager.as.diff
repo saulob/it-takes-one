@@ -1,0 +1,189 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechRoomManager.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechRoomManager.as
+@@ -1,3 +1,6 @@
++import Cake.LevelSpecific.Music.LevelMechanics.Backstage.MusicTechWall.MusicTechWallEqualizerBarComponent;
++import Cake.LevelSpecific.Music.LevelMechanics.AnalogTapeRecorder;
++import Vino.Movement.Components.MovementComponent;
+ import Vino.Camera.Components.CameraKeepInViewComponent;
+ import Peanuts.Spline.SplineComponent;
+ import Peanuts.Movement.SplineLockStatics;
+@@ -11,6 +14,8 @@
+ import Peanuts.AutoMove.CharacterAutoMoveComponent;
+ import Peanuts.DamageFlash.DamageFlashStatics;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.MusicTechWall.MusicTechWallEqualizerSweeper;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ event void FMusicTechRoomManagerSignature();
+ 
+@@ -142,6 +147,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		if (System::IsValid(MusicTechKnobs) && MusicTechKnobs.bItoOperating && ItoSolo::IsSessionActive())
++			ItoOperate();
+ 	
+ 	}
+ 
+@@ -158,6 +165,8 @@
+ 			Game::GetMay().StartSplineLockMovement(LockSettings);
+ 		}
+ 
++		bItoCable = false;
++		ItoWheels.Empty();
+ 		MusicTechKnobs.ActivateTechKnobs();
+ 
+ 		FHazeCameraBlendSettings BlendSettings;
+@@ -196,6 +205,9 @@
+ 	UFUNCTION()
+ 	void StartedPowerCable()
+ 	{
++		bItoCable = true;
++		if (ItoSolo::IsSessionActive() && MusicTechPowerCable.PlayerInCable == Game::GetMay())
++			ItoCoopTask::Confirm(MusicTechKnobs, "May entered the power cable");
+ 		if(Game::GetMay().HasControl())
+ 		{
+ 			Game::GetMay().StopSplineLockMovement();
+@@ -308,4 +320,141 @@
+ 
+ 		SceneView::SetSplitScreenMode(EHazeSplitScreenMode::Vertical);
+ 	}
++
++	bool bItoCable = false;
++	float ItoNextJump = 0.f;
++	TArray<AAnalogTapeRecorder> ItoWheels;
++
++	void ItoOperate()
++	{
++		MusicTechKnobs.ItoRates = FVector2D::ZeroVector;
++		const bool bMay = ItoSolo::IsHuman(Game::GetMay());
++		if (bItoCable || !ItoCoopTask::Drive(MusicTechKnobs, "TechKnobs", bMay ? "jumps along the spline" : "turns the knobs",
++			bMay ? "aligns the next platforms" : "jumps between aligned platforms", "May entering the power cable", 70))
++			return;
++		AHazePlayerCharacter May = Game::GetMay();
++		if (May.ActorLocation.Y < -30000.f)
++		{
++			if (System::IsValid(EqualizerSweeper) && System::IsValid(MusicTechPowerCable))
++				ItoEqualizer(May, bMay);
++			return;
++		}
++		if (ItoWheels.Num() == 0)
++		{
++			TArray<AActor> Found;
++			Gameplay::GetAllActorsOfClass(AAnalogTapeRecorder::StaticClass(), Found);
++			for (AActor Actor : Found)
++				ItoWheels.Add(Cast<AAnalogTapeRecorder>(Actor));
++		}
++		TArray<USceneComponent> Pivots;
++		TArray<UStaticMeshComponent> Platforms;
++		TArray<bool> Left;
++		for (int Index = 0; Index < 3; ++Index)
++		{
++			const FString Id = Index == 0 ? "BP_AnalogTapeRecorder2_2" : (Index == 1 ? "BP_AnalogTapeRecorder3" : "BP_AnalogTapeRecorder4");
++			for (AAnalogTapeRecorder Deck : ItoWheels)
++			{
++				if (!System::IsValid(Deck) || Deck.Name.ToString() != Id)
++					continue;
++				Pivots.Add(Deck.LeftWheelRoot);
++				Platforms.Add(Deck.LeftPlatform);
++				Left.Add(!Deck.bSwapWheelToRotate);
++				if (Index == 2)
++					break;
++				Pivots.Add(Deck.RightWheelRoot);
++				Platforms.Add(Deck.RightPlatform);
++				Left.Add(Deck.bSwapWheelToRotate);
++			}
++		}
++		if (Platforms.Num() != 5 || !System::IsValid(TeleportMayToEqSweeper))
++		{
++			ItoWheels.Empty();
++			return;
++		}
++		UHazeMovementComponent Move = UHazeMovementComponent::Get(May);
++		if (Move == nullptr || !Move.IsGrounded())
++			return;
++		int On = -1;
++		for (int Index = 0; Index < Platforms.Num(); ++Index)
++		{
++			if (Move.DownHit.Component == Platforms[Index])
++				On = Index;
++		}
++		const FVector Exit = TeleportMayToEqSweeper.ActorLocation;
++		FVector Next = Exit;
++		if (On + 1 < Platforms.Num())
++			Next = Platforms[On + 1].WorldLocation;
++		if (!bMay)
++		{
++			Next.Y = May.ActorLocation.Y;
++			ItoJump(May, Next, 1050.f);
++			return;
++		}
++		if (On >= 0)
++		{
++			FVector Aim = Exit;
++			if (On + 1 < Pivots.Num())
++				Aim = Pivots[On + 1].WorldLocation;
++			ItoTurn(Pivots[On], Platforms[On], Aim, Left[On]);
++		}
++		if (On + 1 < Platforms.Num() && (On < 0 || Left[On] != Left[On + 1]))
++			ItoTurn(Pivots[On + 1], Platforms[On + 1], May.ActorLocation, Left[On + 1]);
++	}
++
++	void ItoTurn(USceneComponent Pivot, UStaticMeshComponent Platform, FVector Goal, bool bLeft)
++	{
++		const FVector Arm = Platform.WorldLocation - Pivot.WorldLocation;
++		const FVector Toward = Goal - Pivot.WorldLocation;
++		const FVector Axis = Pivot.ForwardVector;
++		const FVector A = Math::ConstrainVectorToPlane(Arm, Axis).GetSafeNormal();
++		const FVector B = Math::ConstrainVectorToPlane(Toward, Axis).GetSafeNormal();
++		const float Angle = FMath::Atan2(A.CrossProduct(B).DotProduct(Axis), A.DotProduct(B));
++		const float Rate = FMath::Clamp(Angle * 0.22f, -0.25f, 0.25f);
++		if (bLeft)
++			MusicTechKnobs.ItoRates.X = Rate;
++		else
++			MusicTechKnobs.ItoRates.Y = Rate;
++	}
++
++	void ItoEqualizer(AHazePlayerCharacter May, bool bMay)
++	{
++		const FVector Here = May.ActorLocation;
++		const float Width = EqualizerSweeper.TotalWidth;
++		const float Progress = FMath::Clamp((Here.X - EqualizerSweeper.ActorLocation.X) / Width + 0.5f, 0.f, 1.f);
++		if (bMay)
++		{
++			const float Peak = (Progress + 0.03f) * 100.f;
++			MusicTechKnobs.ItoRates.X = FMath::Clamp(FMath::Min(Peak, 50.f) - EqualizerSweeper.SyncedLeftRotationValue.Value, -0.25f, 0.25f);
++			MusicTechKnobs.ItoRates.Y = FMath::Clamp(FMath::Max(Peak, 50.f) - EqualizerSweeper.SyncedRightRotationValue.Value, -0.25f, 0.25f);
++			return;
++		}
++		if (Here.X > MusicTechPowerCable.BoxCollision.WorldLocation.X - 510.f)
++		{
++			ItoJump(May, MusicTechPowerCable.BoxCollision.WorldLocation, 580.f);
++			return;
++		}
++		FVector Goal = Here;
++		for (UMusicTechWallEqualizerBarComponent Bar : EqualizerSweeper.BarComponentArray)
++		{
++			if (Bar.WorldLocation.X > Goal.X + 50.f && Bar.WorldLocation.X < Here.X + 720.f
++				&& Bar.WorldLocation.Z > Here.Z - 260.f && Bar.WorldLocation.Z < Here.Z + 500.f)
++				Goal = Bar.WorldLocation;
++		}
++		Goal.Y = Here.Y;
++		if (Goal.X > Here.X + 100.f)
++			ItoJump(May, Goal, 900.f);
++	}
++
++	void ItoJump(AHazePlayerCharacter May, FVector Target, float Reach)
++	{
++		UHazeMovementComponent Move = UHazeMovementComponent::Get(May);
++		if (!ItoSolo::IsCompanion(May) || Move == nullptr || !Move.IsGrounded() || Time::GetGameTimeSeconds() < ItoNextJump
++			|| Target.Distance(May.ActorLocation) > Reach)
++			return;
++		FHazeJumpToData Data;
++		Data.AdditionalHeight = 260.f;
++		Data.Transform = FTransform(May.ActorRotation, Target + FVector::UpVector * 25.f);
++		JumpTo::ActivateJumpTo(May, Data);
++		ItoNextJump = Time::GetGameTimeSeconds() + 0.6f;
++	}
+ }
+\ No newline at end of file

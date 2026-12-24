@@ -1,0 +1,84 @@
+--- a/Peanuts/Triggers/BothPlayerTrigger.as
++++ b/Peanuts/Triggers/BothPlayerTrigger.as
+@@ -1,6 +1,11 @@
+ import Peanuts.Triggers.HazeTriggerBase;
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoCoopTask;
++import Vino.PlayerHealth.PlayerHealthStatics;
+ 
+ event void FBothPlayerTriggerEvent();
+ 
+@@ -105,7 +110,7 @@
+ 	{
+ 		ensure(HasControl() || bTriggerLocally || bTriggerUsingHandshake);
+ 
+-		const bool bShouldBoth = (IsPlayerInside[0] && IsPlayerInside[1]);
++		const bool bShouldBoth = (IsPlayerInside[0] && IsPlayerInside[1]) || ItoHumanCountsForBoth();
+ 		if (bShouldBoth && !bBothInside)
+ 		{		
+ 			if (bTriggerLocally || !Network::IsNetworked())
+@@ -133,6 +138,60 @@
+ 			else if(SheetedPlayer == nullptr)
+ 				OnStopBothPlayersInside.Broadcast();		
+ 		}
++	}
++
++	private bool ItoHumanCountsForBoth()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !IsPlayerInside[Human] || !ItoSolo::IsHuman(Human))
++			return false;
++		if (!ItoSolo::ShouldAdapt(this, "BothPlayerTrigger"))
++			return false;
++		if (ItoWaitsForWalkIn(Human))
++			return false;
++		ItoLog::Info("Adaptation", "human counts as both players in " + ItoLog::Describe(this));
++		return true;
++	}
++
++	const float ItoWalkInGrace = 12.f;
++	private float ItoAloneSince = -1.f;
++
++	// A Clockwork elevator starts and closes its doors on both players inside: the companion walks in first, and the
++	// human alone counts only when it cannot.
++	private bool ItoWaitsForWalkIn(AHazePlayerCharacter Human)
++	{
++		if (!Name.ToString().Contains("Elevator") || !System::GetPathName(this).Contains("Clockwork"))
++			return false;
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		if (IsPlayerDead(Companion) || !ItoConfig::IsOn(ItoConfig::AutoCompanion))
++			return false;
++		if (ItoAloneSince < 0.f)
++		{
++			ItoAloneSince = Time::GetGameTimeSeconds();
++			System::SetTimer(this, n"ItoWalkIn", 0.2f, true);
++			ItoLog::Info("Adaptation", ItoLog::PlayerName(Companion) + " walks into " + ItoLog::Describe(this) + " before it starts");
++		}
++		return Time::GetGameTimeSeconds() - ItoAloneSince < ItoWalkInGrace;
++	}
++
++	UFUNCTION()
++	void ItoWalkIn()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !IsPlayerInside[Human] || bBothInside)
++		{
++			if (bBothInside && ItoAloneSince >= 0.f)
++				ItoCoopTask::Confirm(this, "both players are inside " + Name.ToString());
++			ItoAloneSince = -1.f;
++			System::ClearTimer(this, n"ItoWalkIn");
++			return;
++		}
++		FVector Station = ActorLocation;
++		Station.Z = Human.ActorLocation.Z;
++		ItoCoopTask::Post(this, "BothPlayerTrigger", "wait inside " + Name.ToString(), "Walking In: join the human in " + Name.ToString(),
++			"both players inside", Station, 150.f, true, 15);
++		if (Time::GetGameTimeSeconds() - ItoAloneSince >= ItoWalkInGrace || IsPlayerDead(Human.OtherPlayer))
++			UpdateBothInside();
+ 	}
+ 
+ 	UFUNCTION(NetFunction)

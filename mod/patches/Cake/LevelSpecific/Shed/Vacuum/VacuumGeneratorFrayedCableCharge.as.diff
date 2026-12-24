@@ -1,0 +1,53 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCableCharge.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VacuumGeneratorFrayedCableCharge.as
+@@ -1,5 +1,7 @@
+ import Peanuts.Spline.SplineComponent;
+ import Cake.LevelSpecific.Shed.Vacuum.VacuumGeneratorFrayedCables;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FVacuumGeneratorFrayedCableEvent();
+ event void FVacuumGeneratorFrayedCableChargeDisruptedEvent(int Index);
+@@ -121,6 +123,7 @@
+ 	UFUNCTION(NetFunction)
+ 	void NetChainDisrupted()
+ 	{
++		ItoLog::Info("Puzzle", "frayed cable charge disrupted at connection " + (CurrentIndex + 1) + ": " + ItoLog::Describe(this));
+ 		OnChargeDisrupted.Broadcast(CurrentIndex);
+ 		bMovingAlongSpline = false;
+ 		CurrentDistanceAlongSpline = 0.f;
+@@ -146,6 +149,7 @@
+ 		bMovingAlongSpline = false;
+ 
+ 		bReachedEnd = true;
++		ItoLog::Info("Puzzle", "frayed cable charge reached the end: " + ItoLog::Describe(this));
+ 		OnChargeReachedEnd.Broadcast();
+ 		HazeAkComp.HazePostEvent(StopChargeAudioEvent);
+ 		ChargeComp.Deactivate();
+@@ -162,6 +166,15 @@
+ 	UFUNCTION(BlueprintEvent)
+ 	void BP_DisableBulge() {}
+ 
++	// Solo: one player cannot hold alternate connections, so an unheld one conducts and the charge keeps its original route and events.
++	bool ItoBridgesConnection()
++	{
++		if (TargetFrayedCables == nullptr || !ItoSolo::ShouldAdapt(TargetFrayedCables, "FrayedCableBridge"))
++			return false;
++		ItoLog::Info("Puzzle", "frayed cable connection " + (CurrentIndex + 1) + " of " + FrayedCables.Num() + " unheld; the solo bridge closes it");
++		return true;
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
+@@ -188,6 +201,10 @@
+ 			{
+ 				NetStartMovingAlongNextSpline();
+ 			}
++			else if (ItoBridgesConnection())
++			{
++				NetStartMovingAlongNextSpline();
++			}
+ 			else
+ 			{
+ 				NetChainDisrupted();

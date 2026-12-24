@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonTargetActor.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonTargetActor.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonTargetOscillation;
+ import Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonToShootMarbleActor;
+ import Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonToShootMarblePlayerComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
+ 
+ event void FBalloonPoppedSignature();
+ 
+@@ -128,6 +130,8 @@
+ 		FX.Activate(true);
+ 		Mesh.SetHiddenInGame(true);
+ 		OnBalloonPopped.Broadcast();
++		if (ItoSolo::IsSessionActive())
++			ItoCircus::NoteBalloon(this);
+ 
+ 		UHazeAkComponent::HazePostEventFireForget(BalloonPopAudioEvent, this.GetActorTransform());
+ 	}

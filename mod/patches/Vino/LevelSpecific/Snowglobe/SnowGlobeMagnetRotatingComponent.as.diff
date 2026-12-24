@@ -1,0 +1,78 @@
+--- a/Vino/LevelSpecific/Snowglobe/SnowGlobeMagnetRotatingComponent.as
++++ b/Vino/LevelSpecific/Snowglobe/SnowGlobeMagnetRotatingComponent.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagnetGenericComponent;
+ import Vino.LevelSpecific.Snowglobe.SnowGlobeMagnetCommon;
++import ItTakesOne.ItoCoop;
+ 
+ class USnowGlobeMagnetRotatingComponentVisualizer : UHazeScriptComponentVisualizer
+ {
+@@ -168,6 +169,11 @@
+ 	bool bIsDisabled = false;
+ 	bool bIsSlave = false;
+ 
++	const float ItoLatchMargin = 10.f;
++	bool bItoLatchingLever = false;
++	bool bItoLatched = false;
++	float ItoLatchedAt = 0.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
+@@ -185,7 +191,47 @@
+ 		}
+ 
+ 		OriginRotation = RelativeTransform.Rotation;
++		bItoLatchingLever = ItoIsPairedLever(Owner);
+ 		Sleep();
++	}
++
++	// Lake shutter doors and town gates open only while both of their levers are held at the lower bound.
++	bool ItoIsPairedLever(UObject Object)
++	{
++		if (Object == nullptr)
++			return false;
++		const FString ClassName = System::GetDisplayName(Object.Class);
++		return ClassName == "BP_SnowGlobe_LakeLever_C" || ClassName == "BP_SnowGlobe_TownDoorLever_C" || ClassName == "BP_SnowGlobe_BigWheel_Lever_C";
++	}
++
++	// Solo: a lever the human lets go of at a bound stays there, so one player sets both levers in turn and can still ride
++	// the wheel; any magnet on it moves it again.
++	float ItoLatchTarget(float Target)
++	{
++		bool bInfluenced = false;
++		for (auto Magnet : InfluenceMagnets)
++		{
++			if (Magnet.InfluencerNum > 0)
++				bInfluenced = true;
++		}
++		if (bInfluenced || !ItoCoop::Simplifies(Owner, "MagnetLeverLatch"))
++		{
++			bItoLatched = false;
++			return Target;
++		}
++		if (!bItoLatched && Rotation.bHasLowerBound && ItoNearBound(Rotation.LowerBound, Target))
++			ItoLatchedAt = Rotation.LowerBound;
++		else if (!bItoLatched && Rotation.bHasUpperBound && ItoNearBound(Rotation.UpperBound, Target))
++			ItoLatchedAt = Rotation.UpperBound;
++		else if (!bItoLatched)
++			return Target;
++		bItoLatched = true;
++		return ItoLatchedAt;
++	}
++
++	bool ItoNearBound(float Bound, float Target)
++	{
++		return FMath::Abs(Bound - Target) > ItoLatchMargin && FMath::Abs(Rotation.Value - Bound) < ItoLatchMargin;
+ 	}
+ 
+ 	void AddMagnetsAttachedTo(USceneComponent Base)
+@@ -357,6 +403,8 @@
+ 		if (bWrapAngle)
+ 			ClampedTargetRotation = FMath::RoundToInt((Rotation.Value - TargetRotation)/ 360.f) * 360.f + TargetRotation;
+ 
++		if (bItoLatchingLever)
++			ClampedTargetRotation = ItoLatchTarget(ClampedTargetRotation);
+ 		Rotation.AddAcceleration(Force);
+ 		if (SpringType == ESnowGlobeMagnetRotatingSpringType::Constant)
+ 		{

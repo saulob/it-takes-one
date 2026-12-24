@@ -1,0 +1,54 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SprintingEvent/ClockworkLastBossJumpToGrindInteraction.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SprintingEvent/ClockworkLastBossJumpToGrindInteraction.as
+@@ -1,6 +1,8 @@
+ import Vino.Interactions.InteractionComponent;
+ import Vino.ContextIcons.ContextWidget;
+ import Vino.ContextIcons.ContextStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCoop;
+ 
+ event void FClockJumpReached(AHazePlayerCharacter Player);
+ 
+@@ -25,6 +27,8 @@
+ 	TSubclassOf<UContextWidget> GrindWidget; 
+ 
+ 	bool bHasJumped = false;
++	const float ItoCompanionJumpDelay = 0.4f;
++	AHazePlayerCharacter ItoCompanion;
+ 
+ 	UContextWidget Widget;
+ 
+@@ -73,6 +77,33 @@
+ 		FHazeJumpToData JumpData;
+ 		JumpData.Transform = JumpToLocation.WorldTransform;
+ 		JumpTo::ActivateJumpTo(Player, JumpData, DestinationEvents);
++		ItoQueueCompanionJump(Player);
++	}
++
++	// Solo: each player jumps to the grind on their own; the companion follows the human's jump through the same jump-to.
++	private void ItoQueueCompanionJump(AHazePlayerCharacter Player)
++	{
++		ItoCompanion = ItoCoop::CompanionPartFor(this, Player, "ClockworkJumpToGrind", "the companion jumps to the grind after the human");
++		if (ItoCompanion != nullptr)
++			System::SetTimer(this, n"ItoCompanionJump", ItoCompanionJumpDelay, false);
++	}
++
++	UFUNCTION()
++	void ItoCompanionJump()
++	{
++		if (ItoCompanion == nullptr || !ItoCoop::IsAvailable(ItoCompanion)
++			|| !ItoCoop::CanDoPart(ItoCompanion, this, "ClockworkJumpToGrind") || ItoCompanion.GetAttachParentActor() != nullptr)
++		{
++			ItoCompanion = nullptr;
++			return;
++		}
++		FHazeDestinationEvents DestinationEvents;
++		DestinationEvents.OnDestinationReached.BindUFunction(this, n"JumpToReached");
++		FHazeJumpToData JumpData;
++		JumpData.Transform = JumpToLocation.WorldTransform;
++		JumpTo::ActivateJumpTo(ItoCompanion, JumpData, DestinationEvents);
++		ItoLog::Info("Adaptation", "companion jumps to the grind of " + ItoLog::Describe(this));
++		ItoCompanion = nullptr;
+ 	}
+ 
+ 	UFUNCTION()

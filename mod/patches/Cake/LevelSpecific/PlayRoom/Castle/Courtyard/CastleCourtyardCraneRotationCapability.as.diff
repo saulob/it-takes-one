@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneRotationCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneRotationCapability.as
+@@ -3,6 +3,7 @@
+ import Peanuts.Audio.AudioStatics;
+ import Peanuts.Animation.Features.PlayRoom.LocomotionFeatureRotateCrane;
+ import Cake.LevelSpecific.PlayRoom.Castle.Courtyard.CourtyardCraneWreckingBall;
++import ItTakesOne.ItoCoop;
+ 
+ class UCastleCourtyardCraneRotationCapability : UHazeCapability
+ {
+@@ -140,6 +141,16 @@
+ 		WreckingBall.PlayersInteractingWithCrane[Player] = false;
+ 	}
+ 
++	// Solo: with the height seat empty, the human's stick up/down also works the height crank, as its rider would.
++	void ItoDriveHeight(float DeltaTime)
++	{
++		if (Crane.PlayerControllingHeight != nullptr || !ItoCoop::HumanCountsForBoth(Crane, Player, "CourtyardCrane"))
++			return;
++		const float InputStrength = -GetAttributeVector2D(AttributeVectorNames::LeftStickRaw).Y;
++		const float NewConstraintLength = Crane.SyncedTargetConstrainLength.Value + (Crane.ConstraintSettings.LengthAdjustRate * InputStrength * DeltaTime);
++		Crane.SyncedTargetConstrainLength.Value = FMath::Clamp(NewConstraintLength, Crane.ConstraintSettings.MinimumLength, Crane.ConstraintSettings.MaximumLength);
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{
+@@ -156,6 +167,7 @@
+ 			NewTargetYaw = FMath::Clamp(NewTargetYaw, -Crane.MaximumRotation, 0.f);
+ 
+ 			Crane.SyncedTargetYaw.Value = NewTargetYaw;
++			ItoDriveHeight(DeltaTime);
+ 		}
+ 
+ 		// Animate based off of rotation speed

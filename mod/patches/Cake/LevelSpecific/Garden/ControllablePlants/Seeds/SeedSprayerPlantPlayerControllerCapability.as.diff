@@ -1,0 +1,21 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerPlantPlayerControllerCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerPlantPlayerControllerCapability.as
+@@ -5,6 +5,8 @@
+ import Cake.LevelSpecific.Garden.ControllablePlants.Seeds.SeedSprayerSystem;
+ import Cake.LevelSpecific.Garden.ControllablePlants.PlayerExitPlantCapability;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenForms;
+ 
+ class USeedSprayerPlantPlayerControllerCapability : UPlayerExitPlantCapability
+ {
+@@ -101,6 +103,9 @@
+ 		const FVector Input = Forward * RawStick.X + Right * RawStick.Y;
+ 
+ 		Plant.SetCapabilityAttributeVector(AttributeVectorNames::MovementDirection, Input);
++		FVector ItoInput;
++		if (ItoSolo::IsCompanion(PlayerOwner) && ItoGardenForms::SteerSeeds(PlayerOwner, Plant, ItoInput))
++			Plant.SetCapabilityAttributeVector(AttributeVectorNames::MovementDirection, ItoInput);
+ 
+ 		Super::TickActive(DeltaTime);
+ 	}

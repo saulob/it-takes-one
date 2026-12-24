@@ -1,0 +1,352 @@
+--- a/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrog.as
++++ b/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrog.as
+@@ -5,10 +5,20 @@
+ import Peanuts.Animation.Features.Garden.LocomotionFeatureGardenFrog;
+ 
+ import void AddJumpingFrog(AJumpingFrog, AHazePlayerCharacter) from "Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogPlayerRideComponent";
++import AJumpingFrog GetJumpingFrog(AHazePlayerCharacter) from "Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogPlayerRideComponent";
+ import Vino.Tutorial.TutorialPrompt;
+ import Vino.PlayerHealth.PlayerDeathEffect;
+ import Vino.Camera.Settings.CameraLazyChaseSettings;
+ import Cake.LevelSpecific.Garden.VOBanks.GardenFrogPondVOBank;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoMountTrail;
++import ItTakesOne.ItoFountain;
++import ItTakesOne.ItoFishPads;
++import ItTakesOne.ItoFrogPond;
++import ItTakesOne.ItoLog;
+ 
+ 
+ enum EJumpingFrogMoveInputType
+@@ -200,6 +210,8 @@
+ 	{
+ 		if(bIsMovingFast)
+ 			return OwningFrog.MovementSettings.FastMoveSpeed;
++		else if (OwningFrog.ItoHurries())
++			return OwningFrog.MovementSettings.FastMoveSpeed;
+ 		else
+ 			return OwningFrog.MovementSettings.MoveSpeed;
+ 	}
+@@ -391,6 +403,7 @@
+     void Tick(float DeltaTime)
+ 	{
+ 		// We store the input in the crumb
++		ItoPairRide();
+ 		CurrentChargeDelay = FMath::Max(CurrentChargeDelay - DeltaTime, 0.f);
+ 		CurrentMovementDelay = FMath::Max(CurrentMovementDelay - DeltaTime, 0.f);
+ 		ForceQuickJumpTimeLeft = FMath::Max(ForceQuickJumpTimeLeft - DeltaTime, 0.f);
+@@ -428,6 +441,7 @@
+ 		InteractionPoint.Disable(n"Mounted");
+ 		bMounted = true;
+ 		MountedPlayer = Player;
++		bItoLeftRide = false;
+ 		bUseMountAnimation = !bSkipMountedAnimation;
+ 		Player.AddCapabilitySheet(RequiredSheet, EHazeCapabilitySheetPriority::Normal, this);
+ 		SetControlSide(Player);	
+@@ -449,6 +463,14 @@
+ 
+ 		MountedPlayer.RemoveAllCapabilitySheetsByInstigator(this);
+ 
++		if (ItoSolo::IsCompanion(MountedPlayer))
++		{
++			ItoCoopTask::Confirm(this, "companion frog dismounted at the exit");
++			bItoLeftRide = true;
++			if (ItoMountTrail::IsLed(this))
++				ItoMountTrail::EndLead();
++		}
++		ItoCoop::LeaveSeat(MountedPlayer, this);
+ 		MountedPlayer = nullptr;
+ 		bMounted = false;
+ 		InteractionPoint.EnableAfterFullSyncPoint(n"Mounted");
+@@ -472,5 +494,288 @@
+ 	{
+ 		//bDying = false;
+ 	}
++
++	AJumpingFrog ItoPartner;
++	float ItoNextSearch = 0.f;
++	int ItoSteeredFrame = -2;
++	bool bItoCrossing = false;
++	FVector2D ItoInput = FVector2D::ZeroVector;
++	float ItoLeapAt = -100.f;
++
++	// The two frogs and the riders' capabilities tick in either order.
++	bool ItoIsSteered() const
++	{
++		return int(Time::GetFrameNumber()) - ItoSteeredFrame <= 1;
++	}
++
++	void ItoPairRide()
++	{
++		if (MountedPlayer == nullptr)
++		{
++			ItoCallRider();
++			return;
++		}
++		ItoKeepPlates();
++		if (ItoSolo::IsCompanion(MountedPlayer))
++		{
++			ItoRideAlone();
++			return;
++		}
++		if (!ItoSolo::IsHuman(MountedPlayer))
++			return;
++		if (bDying)
++		{
++			// Its jump goes on to the landing while the human respawns.
++			if (System::IsValid(ItoPartner) && ItoPartner.ItoIsSteered() && !ItoPartner.FrogMoveComp.IsGrounded())
++				ItoPartner.ItoSteer(ItoPartner.ActorLocation);
++			return;
++		}
++		ItoSeat(MountedPlayer);
++		AHazePlayerCharacter Rider = MountedPlayer.OtherPlayer;
++		if (!ItoCoop::CanDrive(Rider, this, "FrogRide"))
++			return;
++		if (!System::IsValid(ItoPartner))
++		{
++			if (Time::GetGameTimeSeconds() < ItoNextSearch)
++				return;
++			ItoNextSearch = Time::GetGameTimeSeconds() + 1.f;
++			TArray<AActor> Frogs;
++			Gameplay::GetAllActorsOfClass(AJumpingFrog::StaticClass(), Frogs);
++			for (AActor Found : Frogs)
++			{
++				AJumpingFrog Other = Cast<AJumpingFrog>(Found);
++				if (Other != this && Other.bIsMaysFrog == Rider.IsMay())
++					ItoPartner = Other;
++			}
++		}
++		if (ItoPartner == nullptr || ItoPartner.bDying || (ItoPartner.MountedPlayer == nullptr
++			&& (ItoPartner.ActorLocation.Distance(ActorLocation) > 1600.f || ItoPartner.bItoLeftRide)))
++			return;
++		// A jump that has begun keeps its own goal to the landing.
++		const bool bPads = ItoFishPads::Runs(ActorLocation, FrogMoveComp.IsGrounded(), ItoPartner.ActorLocation)
++			|| (ItoMountTrail::IsLed(ItoPartner) && !ItoPartner.FrogMoveComp.IsGrounded());
++		if (!bPads)
++			ItoMountTrail::EndLead();
++		if (!bPads || UItoFishPadsState::Get().bHumanPast)
++			ItoMountTrail::Record(this, ActorLocation, FrogMoveComp.DownHit.Component, FVector::UpVector, FrogMoveComp.IsGrounded(), ItoOnDeadlyGround(), ItoPartner.ActorLocation);
++		if (!ItoPartner.ItoTakeRider(Rider, "rides through the pond"))
++			return;
++		if (!ItoCoopTask::Drive(ItoPartner, "FrogRide", "rides through the pond", "rides the other frog", "the dismount trigger"))
++			return;
++		if (bPads)
++			ItoPartner.ItoCrossPads();
++		else
++			ItoPartner.ItoSteer(ActorLocation);
++		ItoPartner.ItoShow(ItoLog::PlayerName(MountedPlayer) + " (human) on " + Name.ToString());
++	}
++
++	void ItoShow(FString Human)
++	{
++		ItoFrogPond::Show(Human + ", " + ItoLog::PlayerName(MountedPlayer) + " (companion) on " + Name.ToString(), ItoGround());
++	}
++
++	FString ItoGround() const
++	{
++		if (!FrogMoveComp.IsGrounded())
++			return bJumping ? "jumping" : "falling";
++		if (ItoOnDeadlyGround())
++			return "in the water, mud or thorns";
++		return "on safe ground";
++	}
++
++	void ItoSeat(AHazePlayerCharacter Rider)
++	{
++		AActor Seat;
++		if (Rider.GetAttachParentActor() == this && ItoCoop::SeatOf(Rider, Seat).IsEmpty())
++			ItoCoop::EnterSeat(Rider, this, ItoCoop::FrogRider, true);
++	}
++
++	void ItoCrossPads()
++	{
++		UItoFishPadsState State = UItoFishPadsState::Get();
++		TArray<FVector> Nowhere;
++		if (!ItoMountTrail::IsLed(this))
++			ItoMountTrail::Lead(this, Nowhere, false, FrogMoveComp.DownHit.Component);
++		if (FrogMoveComp.IsGrounded() && ItoOnDeadlyGround())
++			ItoMountTrail::MoveSafe(ItoFishPads::FallPlace(ItoMountTrail::SafePlace()));
++		else if (FrogMoveComp.IsGrounded())
++		{
++			bool bLeap = false;
++			bool bPlace = false;
++			const bool bGo = ItoFishPads::Next(ActorLocation, bLeap, bPlace);
++			TArray<FVector> Places;
++			if (bGo)
++				Places.Add(State.Goal);
++			if (bPlace)
++			{
++				ItoFrogPond::Recovered("back to the shore, its way over the plates stayed covered", State.Goal);
++				ItoMountTrail::Lead(this, Places, false, nullptr);
++				TeleportActor(State.Goal + FVector(0.f, 0.f, 20.f), GetActorRotation());
++				FrogMoveComp.StopMovement();
++				return;
++			}
++			if (!bGo || !ItoMountTrail::LeadsTo(State.Goal, bLeap))
++				ItoMountTrail::Lead(this, Places, bLeap, FrogMoveComp.DownHit.Component);
++			ItoAssist::SetPhase(this, ItoFishPads::HoldsPressed() ? EItoAssistPhase::Holding : EItoAssistPhase::Engaging, State.Step);
++		}
++		ItoSteer(ActorLocation);
++	}
++
++	// The companion walks to its frog and mounts it through the original interaction.
++	bool ItoTakeRider(AHazePlayerCharacter Rider, FString HumanGoal)
++	{
++		if (MountedPlayer == nullptr)
++		{
++			if (!ItoCoopTask::Post(this, "FrogRide", HumanGoal, "walks to the frog", "the companion on its frog", InteractionPoint.WorldLocation, 220.f, true, 30)
++				|| !ItoCoopTask::CanAct(this))
++				return false;
++			MountAnimal(Rider);
++		}
++		if (MountedPlayer != Rider)
++			return false;
++		ItoSeat(Rider);
++		return true;
++	}
++
++	// Main fountain: May waters the holes inside while Cody rides up over the plates alone.
++	void ItoCallRider()
++	{
++		AHazePlayerCharacter Rider = bIsMaysFrog ? Game::GetMay() : Game::GetCody();
++		if (bIsMaysFrog || !ItoSolo::IsCompanion(Rider) || !ItoCoop::CanDrive(Rider, this, "FrogRide"))
++			return;
++		FVector Plate;
++		bool bReady = false;
++		if (ItoFountain::NextPlate(ActorLocation, Rider.OtherPlayer.ActorLocation, Plate, bReady))
++			ItoTakeRider(Rider, "waters the holes inside the fountain");
++	}
++
++	// The way over the plates is one puzzle worked from two places, whoever of the two the human plays.
++	void ItoKeepPlates()
++	{
++		AHazePlayerCharacter May = Game::GetMay();
++		if (bIsMaysFrog || !ItoSolo::ShouldAdapt(this, "FrogRide") || !ItoFountain::KeepPlates(ActorLocation, May.ActorLocation))
++			return;
++		ItoAssist::NoteSeparation(UItoFountainState::Get().Crown, "main fountain (May at the holes, Cody on the plates)");
++		if (ItoSolo::IsHuman(MountedPlayer))
++			ItoFrogPond::Show(ItoLog::PlayerName(MountedPlayer) + " (human) on " + Name.ToString() + ", May (companion) at the holes", ItoGround());
++	}
++
++	void ItoRideAlone()
++	{
++		AHazePlayerCharacter Human = MountedPlayer.OtherPlayer;
++		AJumpingFrog Lead = GetJumpingFrog(Human);
++		if (Lead != nullptr || bDying)
++			return;
++		ItoShow(ItoLog::PlayerName(Human) + " (human) on foot");
++		FVector Plate;
++		bool bReady = false;
++		const bool bWas = bItoCrossing;
++		bItoCrossing = ItoFountain::NextPlate(ActorLocation, Human.ActorLocation, Plate, bReady);
++		if (!bItoCrossing)
++		{
++			if (bWas)
++				ItoLog::Info("Garden", "Cody's frog reached the top of the fountain");
++			if (!ItoRideToExit(Human))
++				ItoRideBehind();
++			return;
++		}
++		if (!ItoCoopTask::Drive(this, "FrogRide", "waters the holes inside the fountain", "rides up over the raised plates", "the top of the fountain"))
++			return;
++		TArray<FVector> Places;
++		const bool bLanded = FrogMoveComp.IsGrounded() && !ItoOnDeadlyGround() && ItoMountTrail::StepsLeft() > 0 && !ItoMountTrail::LeadsTo(Plate, true);
++		if (!ItoMountTrail::IsLed(this) || bLanded)
++			ItoMountTrail::Lead(this, Places, true, FrogMoveComp.DownHit.Component);
++		if (ItoMountTrail::StepsLeft() == 0 && bReady && FrogMoveComp.IsGrounded())
++		{
++			Places.Add(Plate);
++			ItoMountTrail::Lead(this, Places, true, FrogMoveComp.DownHit.Component);
++		}
++		ItoSteer(ActorLocation);
++	}
++
++	// On top the original dismount only answers inside its own area, in the middle of the crown.
++	bool ItoRideToExit(AHazePlayerCharacter Human)
++	{
++		if (!ItoFountain::Find(ActorLocation) || !ItoFountain::WaitsOnCrown(ActorLocation, Human.ActorLocation)
++			|| !ItoCoopTask::Drive(this, "FrogRide", "waits inside the fountain", "rides to the dismount place", "the dismount area"))
++			return false;
++		ItoHead(ItoFountain::Middle() + FVector(83.f, 541.f, 0.f));
++		return true;
++	}
++
++	// The human got off first: the companion finishes the human's way and rides into the area where the original lets it off.
++	void ItoRideBehind()
++	{
++		if (UItoMountTrailState::Get().Leader == this || !ItoCoop::CanDrive(MountedPlayer, this, "FrogRide"))
++			return;
++		FVector Exit;
++		const bool bExit = ItoFountain::DismountPlace(ActorLocation, Exit);
++		ItoMountTrail::EndLead();
++		if (!bExit && ItoMountTrail::StepsLeft() == 0)
++			return;
++		if (!ItoCoopTask::Drive(this, "FrogRide", "got off its frog", "rides on to the dismount place", "the dismount area"))
++			return;
++		if (bExit && FrogMoveComp.IsGrounded() && !ItoOnDeadlyGround())
++			ItoHead(Exit);
++		else
++			ItoSteer(ItoMountTrail::LastLeaderPlace());
++	}
++
++	void ItoHead(FVector Place)
++	{
++		FVector Way = Place - ActorLocation;
++		Way.Z = 0.f;
++		ItoSteeredFrame = int(Time::GetFrameNumber());
++		ItoInput = FVector2D::ZeroVector;
++		if (Way.Size() < 200.f)
++			return;
++		Way = Way.GetSafeNormal();
++		ItoInput = FVector2D(Way.X, Way.Y);
++	}
++
++	void ItoSteer(FVector LeaderAt)
++	{
++		FVector Way;
++		bool bLeap = false;
++		FVector Place;
++		FVector Up;
++		ItoMountTrail::StandsOn(FrogMoveComp.DownHit.Component);
++		const bool bPlace = ItoMountTrail::FollowTrail(ActorLocation, FVector::UpVector, FrogMoveComp.Velocity, FrogMoveComp.IsGrounded(), ItoOnDeadlyGround(), LeaderAt, Way, bLeap, Place, Up);
++		if (bPlace)
++		{
++			ItoFrogPond::Recovered(UItoMountTrailState::Get().Step, Place);
++			TeleportActor(Place + FVector(0.f, 0.f, 20.f), GetActorRotation());
++			FrogMoveComp.StopMovement();
++			return;
++		}
++		ItoSteeredFrame = int(Time::GetFrameNumber());
++		ItoInput = FVector2D(Way.X, Way.Y);
++		if (bLeap)
++		{
++			ItoLeapAt = Time::GetGameTimeSeconds();
++			ItoFrogPond::Jumped();
++			SetCapabilityAttributeVector(n"JumpingNextGen", Way);
++		}
++		bCharging = bJumping && Time::GetGameTimeSeconds() - ItoLeapAt < MovementSettings.MaxJumpInputTime + 0.05f;
++	}
++
++	bool ItoHurries() const
++	{
++		return MountedPlayer != nullptr && ItoIsSteered() && ItoSolo::IsCompanion(MountedPlayer) && ItoMountTrail::IsFarBehind();
++	}
++
++	bool ItoOnDeadlyGround() const
++	{
++		return ItoIsDeadly(FrogMoveComp.DownHit, n"Water") || ItoIsDeadly(FrogMoveComp.DownHit, n"Piercable") || ItoIsDeadly(FrogMoveComp.DownHit, n"Slime");
++	}
++
++	bool ItoIsDeadly(FHitResult Hit, FName Kind) const
++	{
++		if (Hit.Actor == nullptr)
++			return false;
++		return Hit.Actor.ActorHasTag(Kind) || (Hit.Component != nullptr && Hit.Component.HasTag(Kind));
++	}
++
++	bool bItoLeftRide = false;
+ }
+ 

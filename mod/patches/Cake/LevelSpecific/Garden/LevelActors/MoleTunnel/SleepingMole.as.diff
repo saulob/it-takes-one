@@ -1,0 +1,71 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/SleepingMole.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/SleepingMole.as
+@@ -12,6 +12,8 @@
+ import Peanuts.Triggers.PlayerTrigger;
+ import Vino.Movement.Capabilities.GroundPound.CharacterGroundPoundFallCapabilty;
+ import Cake.LevelSpecific.Garden.LevelActors.MoleTunnel.SleepingMoleLazyOverlapComponentManager;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
+ 
+ //event void FOnPlayerKilled(bool RolledOver, float Delay);
+ event void FOnBounceOnMole(AHazePlayerCharacter Player);
+@@ -357,6 +359,8 @@
+ 
+ 		if(Player == nullptr)
+ 			return;
++		if (ItoIgnores(Player))
++			return;
+ 
+ 		if(bGameOverHasBegun[Player])
+ 			return;
+@@ -382,6 +386,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+     void PlayerLandedOnMole(AHazePlayerCharacter Player, FHitResult HitResult)
+     {
++		if (ItoIgnores(Player))
++			return;
+ 		if(bGameOverHasBegun[Player])
+ 			return;
+ 
+@@ -600,6 +606,8 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	protected void OnPlayerRolledOver(UPrimitiveComponent Shape, AHazePlayerCharacter Player)
+ 	{
++		if (ItoIgnores(Player))
++			return;
+ 		if(bIsRolling == true or bLastStruggleMoleStarted == true or bIsPlayingGestureAnimation == true)
+ 		{
+ 			if(bRecentlyBounced)
+@@ -635,6 +643,14 @@
+ 			}
+ 		}
+ 	}
++	// Only the human can wake a mole, and not while Disable Mole Detection is on; the companion's touches, landings, vine and water do nothing to them.
++	private bool ItoIgnores(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::ShouldAdapt(this, "GardenMoleStealth"))
++			return false;
++		return ItoSolo::IsCompanion(Player) || (ItoSolo::IsHuman(Player) && ItoConfig::IsOn(ItoConfig::DisableMoleDetection));
++	}
++
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void Crumb_OnPlayerRolledOver(const FHazeDelegateCrumbData& CrumbData)
+ 	{
+@@ -697,6 +713,8 @@
+ 	void VineWhipped()
+ 	{
+ 		auto Player = Game::GetCody();
++		if (ItoIgnores(Player))
++			return;
+ 
+ 		if(bGameOverHasBegun[Player])
+ 			return;
+@@ -721,6 +739,8 @@
+ 	void Watered()
+ 	{
+ 		auto Player = Game::GetMay();
++		if (ItoIgnores(Player))
++			return;
+ 
+ 		if(!TempCanBeWateredFix)
+ 			return;

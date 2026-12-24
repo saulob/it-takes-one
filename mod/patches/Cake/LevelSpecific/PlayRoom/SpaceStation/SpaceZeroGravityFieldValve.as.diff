@@ -1,0 +1,91 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceZeroGravityFieldValve.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceZeroGravityFieldValve.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeStatics;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.SpaceConductorIndicatorStar;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ event void FZeroGravityFieldValveInteractionStarted(AHazePlayerCharacter Player);
+ 
+@@ -57,6 +59,10 @@
+ 	float LastTurnSpeed;
+ 
+ 	private FHazeAudioEventInstance ValveTurningEventInstance;
++
++	ASpaceZeroGravityFieldValve ItoPartner;
++	bool bItoPaired = false;
++	bool bItoFinished = false;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -128,7 +134,9 @@
+ 			return;
+ 		}
+ 
+-		if (!bInteracting && SyncComponent.HasControl())
++		if (!bInteracting && SyncComponent.HasControl() && ItoMirrorsPartner())
++			ItoFollowPartner();
++		else if (!bInteracting && SyncComponent.HasControl())
+ 			SyncComponent.Value = FMath::FInterpConstantTo(SyncComponent.Value, 0.f, DeltaTime, 18.f);
+ 
+ 		int ThresholdIncrement = 0;
+@@ -177,6 +185,57 @@
+ 
+ 	}
+ 
++	// The other wheel of the same pair: the nearest field valve at the same height, chosen by both.
++	ASpaceZeroGravityFieldValve ItoFindPartner()
++	{
++		TArray<AActor> Actors;
++		Gameplay::GetAllActorsOfClass(ASpaceZeroGravityFieldValve::StaticClass(), Actors);
++		const FVector Here = ActorLocation;
++		ASpaceZeroGravityFieldValve Nearest;
++		float NearestDistance = 6000.f;
++		for (AActor Actor : Actors)
++		{
++			ASpaceZeroGravityFieldValve Valve = Cast<ASpaceZeroGravityFieldValve>(Actor);
++			const FVector There = Actor.ActorLocation;
++			if (Valve == nullptr || Valve == this || FMath::Abs(There.Z - Here.Z) > 500.f)
++				continue;
++			const float Distance = There.Distance(Here);
++			if (Distance < NearestDistance)
++			{
++				Nearest = Valve;
++				NearestDistance = Distance;
++			}
++		}
++		return Nearest;
++	}
++
++	// Solo: the level completes the pair only when both wheels report a full turn, so the wheel nobody holds turns with the one
++	// the human turns, each in its own sense since the progress is shared and not the angle.
++	bool ItoMirrorsPartner()
++	{
++		if (!bItoPaired)
++		{
++			bItoPaired = true;
++			ASpaceZeroGravityFieldValve Candidate = ItoFindPartner();
++			if (Candidate != nullptr && Candidate.ItoFindPartner() == this)
++				ItoPartner = Candidate;
++		}
++		if (ItoPartner == nullptr || ItoPartner.bCompleted || !ItoPartner.bInteracting || ItoPartner.CurrentActivePlayer == nullptr)
++			return false;
++		return ItoCoop::HumanCountsForBoth(this, ItoPartner.CurrentActivePlayer, "FieldValve");
++	}
++
++	void ItoFollowPartner()
++	{
++		SyncComponent.Value = FMath::Min(ItoPartner.SyncComponent.Value, MaxValue);
++		if (SyncComponent.Value < MaxValue || bItoFinished)
++			return;
++		bItoFinished = true;
++		ItoLog::Info("FieldValve", ItoLog::Describe(this) + " finished its turn with " + ItoLog::Describe(ItoPartner) + ", turned by "
++			+ ItoLog::PlayerName(ItoPartner.CurrentActivePlayer));
++		OnTurnFinished.Broadcast(this);
++	}
++
+ 	void EndInteraction(AHazePlayerCharacter Player) override
+ 	{	
+ 		Super::EndInteraction(Player);

@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/Tree/Boat/TreeBoatOnBoatCapability.as
++++ b/Cake/LevelSpecific/Tree/Boat/TreeBoatOnBoatCapability.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoAssist;
+ import Vino.Movement.Components.MovementComponent;
+ import Cake.LevelSpecific.Tree.Boat.TreeBoatComponent;
+ 
+@@ -63,6 +66,26 @@
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
++	void TickActive(float DeltaTime)
++	{
++		if (!HasControl() || !Player.IsMay() || !ItoSolo::IsHuman(Player) || TreeBoat == nullptr
++			|| !TreeBoat.bIsActivated || TreeBoat.TreeBoatHealth <= 0.f || TreeBoatComponent.ActiveTreeBoat != TreeBoat
++			|| TreeBoatComponent.bIsKnockedDown || !ItoCoop::CanDrive(Player.OtherPlayer, TreeBoat, "TreeBoatThrottle"))
++			return;
++		UTreeBoatComponent Crew = UTreeBoatComponent::Get(Player.OtherPlayer);
++		if (Crew == nullptr || Crew.ActiveTreeBoat != TreeBoat || Crew.bIsKnockedDown
++			|| Player.OtherPlayer.IsAnyCapabilityActive(n"TreeBoatThrottleShoot"))
++			return;
++		FVector Travel = GetAttributeVector(AttributeVectorNames::MovementDirection).ConstrainToPlane(TreeBoat.ActorUpVector);
++		if (Travel.IsNearlyZero())
++			return;
++		// AddSapThrust applies the reaction opposite the nozzle.
++		TreeBoat.AddSapThrust(-Travel.GetClampedToMaxSize(1.f));
++		if (ItoAssist::PendingAssist() != 0)
++			ItoAssist::AcceptAssist("TreeBoatThrottle", TreeBoat, "sap thrust applied");
++	}
++
++	UFUNCTION(BlueprintOverride)
+ 	void PreTick(float DeltaTime)
+ 	{
+ 		if (HasControl())

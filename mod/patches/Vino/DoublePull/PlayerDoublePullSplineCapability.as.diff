@@ -1,0 +1,35 @@
+--- a/Vino/DoublePull/PlayerDoublePullSplineCapability.as
++++ b/Vino/DoublePull/PlayerDoublePullSplineCapability.as
+@@ -1,6 +1,8 @@
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Vino.DoublePull.DoublePullComponent;
+ import Vino.Audio.Capabilities.AudioTags;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ class UPlayerDoublePullSplineCapability : UCharacterMovementCapability
+ {
+@@ -52,6 +54,8 @@
+ 		if (HasControl())
+ 		{
+ 			MovementDirection = GetAttributeVector(AttributeVectorNames::MovementDirection);
++			if (ItoSolo::IsCompanion(Player))
++				ItoUseHumanPull(DoublePull, MovementDirection);
+ 			DoublePull.SetPlayerInputDirection(Player, MovementDirection);
+ 		}
+ 		else
+@@ -78,4 +82,13 @@
+ 		// Draw debug info for direction we're pulling for now
+ 		//System::DrawDebugLine(Player.ActorLocation, Player.ActorLocation + MovementDirection * 300.f, FLinearColor::Red, 0.f, 10.f);
+ 	}
++
++	// Solo: the companion pulls in the human's direction, so the human's input counts for both handles.
++	void ItoUseHumanPull(UDoublePullComponent DoublePull, FVector& Direction)
++	{
++		AHazePlayerCharacter Human = Player.OtherPlayer;
++		if (!ItoCoop::CanDrive(Player, DoublePull.Owner, "DoublePull") || !DoublePull.IsPlayerInteracting(Human) || !ItoCoop::HumanCountsForBoth(DoublePull.Owner, Human, "DoublePull"))
++			return;
++		Direction = DoublePull.PullState[Human].SyncPullInput.Value;
++	}
+ };
+\ No newline at end of file

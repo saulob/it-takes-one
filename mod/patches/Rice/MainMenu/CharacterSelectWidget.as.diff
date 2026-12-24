@@ -1,0 +1,94 @@
+--- a/Rice/MainMenu/CharacterSelectWidget.as
++++ b/Rice/MainMenu/CharacterSelectWidget.as
+@@ -1,4 +1,5 @@
+ import Rice.MainMenu.LobbyWidget;
++import ItTakesOne.ItoSolo;
+ 
+ struct FCharacterSelectButtons
+ {
+@@ -65,7 +66,7 @@
+ 	{
+ 		if (Member.Identity == nullptr)
+ 			return;
+-		if (!Member.Identity.TakesInputFromControllerId(-1))
++		if (!Member.Identity.TakesInputFromControllerId(-1) && !ItoLobby::IsSoloInput(Lobby))
+ 			return;
+ 		MoveSelection(-1, bMoveLeft = true);
+ 	}
+@@ -75,7 +76,7 @@
+ 	{
+ 		if (Member.Identity == nullptr)
+ 			return;
+-		if (!Member.Identity.TakesInputFromControllerId(-1))
++		if (!Member.Identity.TakesInputFromControllerId(-1) && !ItoLobby::IsSoloInput(Lobby))
+ 			return;
+ 		MoveSelection(-1, bMoveLeft = false);
+ 	}
+@@ -85,13 +86,15 @@
+ 	{
+ 		if (Member.Identity == nullptr)
+ 			return;
+-		if (!Member.Identity.TakesInputFromControllerId(-1))
++		if (!Member.Identity.TakesInputFromControllerId(-1) && !ItoLobby::IsSoloInput(Lobby))
+ 			return;
+ 		ToggleReady(-1);
+ 	}
+ 
+ 	void MoveSelection(int ControllerId, bool bMoveLeft)
+ 	{
++		if (ItoLobby::MoveSolo(Lobby, ControllerId, bMoveLeft))
++			return;
+ 		for (auto& Member : Lobby.LobbyMembers)
+ 		{
+ 			if (Member.Identity == nullptr)
+@@ -139,6 +142,7 @@
+ 	void ToggleReady(int ControllerId)
+ 	{
+ 		UHazePlayerIdentity KeyIdentityInLobby = Lobby.GetIdentityForInput(ControllerId);
++		KeyIdentityInLobby = ItoLobby::InputIdentity(Lobby, KeyIdentityInLobby, ControllerId, "confirm");
+ 
+ 		// Toggle ready state
+ 		if (KeyIdentityInLobby != nullptr && Lobby.GetPlayerChosen(KeyIdentityInLobby) != EHazePlayer::MAX)
+@@ -195,6 +199,7 @@
+ 
+ 		UHazePlayerIdentity KeyIdentity = Online::GetLocalIdentityAssociatedWithInputDevice(Event.ControllerId);
+ 		UHazePlayerIdentity KeyIdentityInLobby = Lobby.GetIdentityForInput(Event.ControllerId);
++		KeyIdentityInLobby = ItoLobby::InputIdentity(Lobby, KeyIdentityInLobby, Event.ControllerId, "");
+ 
+ 		// Don't eat navigation keys to they can be used for custom navigation later
+ 		if (Event.Key == EKeys::Left || Event.Key == EKeys::Right || Event.Key == EKeys::Up || Event.Key == EKeys::Down
+@@ -223,7 +228,7 @@
+ 				return FEventReply::Handled();
+ 			}
+ 
+-			if (MainMenu.OwnerIdentity.TakesInputFromControllerId(Event.ControllerId))
++			if (MainMenu.OwnerIdentity.TakesInputFromControllerId(Event.ControllerId) || ItoLobby::IsSoloInput(Lobby))
+ 			{
+ 				if (Lobby.LobbyOwner.IsLocal())
+ 				{
+@@ -275,6 +280,8 @@
+ 			return;
+ 		if (!bIsActive)
+ 			return;
++
++		ItoLobby::UpdateCharacterSelect(Lobby, GetLobbyOwnerWidget(), GetLobbyJoinerWidget());
+ 
+ 		if (Lobby.IsOkayToStartGame() && AreAllPlayersReady() && !Lobby.HasGameStarted())
+ 		{
+@@ -307,6 +314,7 @@
+ 					// If we're ever completely ready, lobby owner will decide to start the game.
+ 					/// No turning back now!
+ 					bWantToStart = false;
++					ItoLobby::LogLevelLoadStart(Lobby);
+ 					Lobby::Menu_StartLobbyGame();
+ 
+ 					CurrentOpacity = 0.f;
+@@ -348,7 +356,7 @@
+ 		int PlayerCount = 0;
+ 		for (auto& Member : Lobby.LobbyMembers)
+ 		{
+-			if (Member.Identity != nullptr && Member.Identity != Online::PrimaryIdentity)
++			if (Member.Identity != nullptr && Member.Identity != Online::PrimaryIdentity && !ItoLobby::IsSoloCompanionIdentity(Lobby, Member.Identity))
+ 			{
+ 				if (Member.Identity.Engagement != EHazeIdentityEngagement::Engaged)
+ 				{

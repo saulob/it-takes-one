@@ -1,0 +1,47 @@
+--- a/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkDoublePullRequireTriggerCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkDoublePullRequireTriggerCapability.as
+@@ -4,6 +4,8 @@
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.PlayerAttraction.MagneticPlayerAttractionComponent;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagneticPlayerComponent;
+ import Cake.LevelSpecific.SnowGlobe.WindWalk.WindWalkTags;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ class UWindWalkDoublePullRequireTriggerCapability : UHazeCapability
+ {
+@@ -23,6 +25,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkActivation ShouldActivate() const
+ 	{
++		if(ItoHumanHoldsMagnet())
++			return EHazeNetworkActivation::DontActivate;
+ 		if(IsActioning(ActionNames::PrimaryLevelAbility))
+ 	        return EHazeNetworkActivation::DontActivate;
+ 		
+@@ -44,6 +48,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	EHazeNetworkDeactivation ShouldDeactivate() const
+ 	{
++		if(ItoHumanHoldsMagnet())
++			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 		if(IsActioning(WindWalkTags::MagnetActivated))
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 
+@@ -64,4 +70,16 @@
+ 			DoublePullActor.SetCapabilityActionState(n"DoublePullForceGoBack", EHazeActionState::Inactive);
+ 		}
+ 	}
++
++	// Solo: the companion's magnet follows the human's, so the human holding the trigger counts for both.
++	bool ItoHumanHoldsMagnet() const
++	{
++		if (!ItoSolo::IsCompanion(PlayerOwner))
++			return false;
++		auto DoublePull = Cast<UDoublePullComponent>(GetAttributeObject(n"DoublePull"));
++		AHazePlayerCharacter Human = PlayerOwner.OtherPlayer;
++		if (DoublePull == nullptr || !DoublePull.IsPlayerInteracting(Human) || Human.IsAnyCapabilityActive(WindWalkTags::WindWalkDoublePullRequireTrigger))
++			return false;
++		return ItoCoop::HumanCountsForBoth(DoublePull.Owner, Human, "DoublePull");
++	}
+ };
+\ No newline at end of file

@@ -1,0 +1,84 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheel.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheel.as
+@@ -8,6 +8,10 @@
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Camera.Actors.SplineCamera;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCircus;
+ 
+ event void FSlacklineEvent();
+ event void FSlacklinePlayerEvent(AHazePlayerCharacter Player);
+@@ -230,6 +234,8 @@
+ 	{
+ 		bReachedEnd = true;
+ 		BalanceBoard.ReachedEnd = true;
++		if (ItoSolo::IsSessionActive())
++			ItoCircus::Confirm("monowheel " + Name.ToString() + " reached the end of the slackline");
+ 	}
+ 
+ 	UFUNCTION()
+@@ -297,6 +303,15 @@
+ 	{
+ 		MonowheelInteraction.Enable(n"NoBall");
+ 		BalancingInteraction.Enable(n"NoBall");
++		ItoOfferBoard();
++	}
++
++	// Solo: the board is offered to the human before anyone rides; taking it seats the companion on the bike first.
++	void ItoOfferBoard()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "SlacklineBalance");
++		if (Human != nullptr && PlayerOnLine == nullptr)
++			BalancingInteraction.EnableForPlayer(Human, n"Startup");
+ 	}
+ 
+ 	UFUNCTION()
+@@ -432,11 +447,45 @@
+ 		}
+ 
+ 		MonowheelMeshComponent.AddLocomotionAsset(MonowheelLocomotionStateMachineAsset, this);
++		ItoSeatCompanionOnBoard(Player);
+     }
++
++	// A human who takes the board first needs a rider under it: the companion takes the bike through its own handler.
++	void ItoSeatCompanionOnBike(AHazePlayerCharacter Balancer)
++	{
++		if (PlayerOnLine != nullptr || Balancer == nullptr)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Balancer, "SlacklineBalance", "the companion rides the monowheel under the human's board");
++		if (Companion == nullptr)
++			return;
++		OnMonoWheelInteracted(MonowheelInteraction, Companion);
++		ItoCoop::EnterSeat(Companion, this, "monowheel rider", true);
++		ItoCoop::EnterSeat(Balancer, Companion, "balance board", true);
++		ItoCircus::Assign(EItoCircusStep::Monowheel, this, "balances the marble on the board", "rides " + Name.ToString() + " to the end of the slackline");
++		ItoCircus::Transfer("marble", "balance board on " + ItoLog::PlayerName(Companion) + "'s shoulders", "the monowheel started");
++	}
++
++	// The rider needs a balancer on its shoulders: the companion takes the balance board through its own handler.
++	void ItoSeatCompanionOnBoard(AHazePlayerCharacter Rider)
++	{
++		AHazePlayerCharacter Companion = Rider.OtherPlayer;
++		if (PlayerOnTop != nullptr || Companion == nullptr
++			|| BalancingInteraction.IsDisabledForAnyReason(Companion.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++			return;
++		Companion = ItoCoop::CompanionPartFor(this, Rider, "SlacklineBalance", "the companion balances the marble on the rider's shoulders");
++		if (Companion == nullptr)
++			return;
++		OnBalancingInteraction(BalancingInteraction, Companion);
++		ItoCoop::EnterSeat(Companion, Rider, "balance board", true);
++		ItoCoop::EnterSeat(Rider, this, "monowheel rider", true);
++		ItoCircus::Assign(EItoCircusStep::Monowheel, this, "rides " + Name.ToString() + " along the slackline", "balances the marble on the board");
++		ItoCircus::Transfer("marble", "balance board on " + ItoLog::PlayerName(Rider) + "'s shoulders", "the monowheel started");
++	}
+ 
+ 	UFUNCTION()
+     void OnBalancingInteraction(UInteractionComponent Component, AHazePlayerCharacter Player)
+     {
++		ItoSeatCompanionOnBike(Player);
+ 		Player.SetCapabilityAttributeObject(n"BalanceBoard", this);
+ 		PlayerOnTop = Player;
+ 		BalancingInteraction.Disable(n"");

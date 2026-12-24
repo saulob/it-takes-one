@@ -1,0 +1,50 @@
+--- a/Cake/LevelSpecific/Hopscotch/KaleidoscopeTopInteraction.as
++++ b/Cake/LevelSpecific/Hopscotch/KaleidoscopeTopInteraction.as
+@@ -1,6 +1,7 @@
+ import Vino.Interactions.InteractionComponent;
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Interactions.DoubleInteractComponent;
++import ItTakesOne.ItoCoop;
+ 
+ event void FUpdateKaleidoscopeRotationValue(float Value);
+ event void FKaleidoscopeInteractionCompleted();
+@@ -116,6 +117,7 @@
+ 			Player.SetCapabilityAttributeObject(n"AttachComp", AttachComponent01);
+ 		if (Comp == InteractionComp02)
+ 			Player.SetCapabilityAttributeObject(n"AttachComp", AttachComponent02);
++		ItoCountHumanAsBoth(Player);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -133,7 +135,7 @@
+ 			HazeAkComp.SetRTPCValue("Rtpc_Playroom_Hopscotch_Platform_Kaleidoscope_Top_Progression", CurrentYawSync.Value);
+ 		}
+ 
+-		if (CodyInputSync.Value > 0.5f && MayInputSync.Value > 0.5f && bBothPlayersInteracting)
++		if (CodyInputSync.Value > 0.5f && MayInputSync.Value > 0.5f && bBothPlayersInteracting || ItoHumanPushesForBoth())
+ 		{
+ 			if (HasControl())
+ 			{
+@@ -152,6 +154,22 @@
+ 		UpdateRotationValue.Broadcast(CurrentYawSync.Value);
+ 	}
+ 
++	// The top turns only while both handles are held and pushed: solo, the human's handle and push count for both, so
++	// nobody is seated on the other handle.
++	void ItoCountHumanAsBoth(AHazePlayerCharacter Player)
++	{
++		if (ItoCoop::HumanCountsForBoth(this, Player, "Kaleidoscope"))
++			BothPlayersInteracting();
++	}
++
++	bool ItoHumanPushesForBoth()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "Kaleidoscope");
++		if (Human == nullptr || !bBothPlayersInteracting || !PlayersUsingInteraction.Contains(Human))
++			return false;
++		return (Human.IsCody() ? CodyInputSync.Value : MayInputSync.Value) > 0.5f;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetDoneWithKaleidoscopeInteraction()
+ 	{

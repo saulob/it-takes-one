@@ -1,0 +1,99 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VerticalVacuum.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VerticalVacuum.as
+@@ -3,6 +3,8 @@
+ import Vino.Movement.MovementSystemTags;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FEnteredExhaust(AHazePlayerCharacter Player);
+ 
+@@ -101,6 +103,11 @@
+ 	UPROPERTY()
+ 	bool bAutoSetCapsuleOffset = true;
+ 
++	bool bItoRowChecked = false;
++	bool bItoRow = false;
++	EVacuumMode ItoOriginalMode = EVacuumMode::Suck;
++	float ItoCheckTimer = 0.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+ 	{
+@@ -128,6 +135,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoKeepBlowing(DeltaTime);
+ 		if(!bActive)
+ 			return;
+ 
+@@ -185,6 +193,11 @@
+ 	UFUNCTION()
+ 	void ChangeDirection()
+ 	{
++		if (VacuumMode == EVacuumMode::Blow && ItoHoldsBlow())
++		{
++			ItoLog::Limited("fanrow:lever:" + System::GetPathName(this), 20.f, "Adaptation", "lever flip ignored on " + ItoLog::Describe(this) + ": the fan row keeps blowing for the human");
++			return;
++		}
+ 		switch (VacuumMode)
+ 		{
+ 		case EVacuumMode::Suck:
+@@ -213,6 +226,55 @@
+ 		UpdateEffectVisibility();
+ 	}
+ 
++	// Aligned fans flipped by levers are the lever puzzle: a row of three, or a pair whose airflows start opposite and
++	// alternate, so that one player crosses while the other pulls the lever.
++	private bool ItoInLeverRow()
++	{
++		if (!bItoRowChecked)
++		{
++			bItoRowChecked = true;
++			ItoOriginalMode = VacuumMode;
++			TArray<AActor> Fans;
++			Gameplay::GetAllActorsOfClass(AVerticalVacuum::StaticClass(), Fans);
++			int Aligned = 0;
++			int Opposite = 0;
++			for (AActor Candidate : Fans)
++			{
++				AVerticalVacuum Other = Cast<AVerticalVacuum>(Candidate);
++				const FVector Apart = Candidate.ActorLocation - ActorLocation;
++				if (Other == nullptr || Other == this || FMath::Abs(Apart.Z) > 100.f)
++					continue;
++				if ((FMath::Abs(Apart.X) < 100.f && FMath::Abs(Apart.Y) <= 2000.f) || (FMath::Abs(Apart.Y) < 100.f && FMath::Abs(Apart.X) <= 2000.f))
++				{
++					++Aligned;
++					if ((Other.bItoRowChecked ? Other.ItoOriginalMode : Other.VacuumMode) != ItoOriginalMode)
++						++Opposite;
++				}
++			}
++			bItoRow = Aligned >= 2 || Opposite >= 1;
++		}
++		return bItoRow;
++	}
++
++	private bool ItoHoldsBlow()
++	{
++		return ItoInLeverRow() && ItoSolo::ShouldAdapt(this, "VerticalVacuumRow");
++	}
++
++	private void ItoKeepBlowing(float DeltaTime)
++	{
++		ItoCheckTimer -= DeltaTime;
++		if (ItoCheckTimer > 0.f)
++			return;
++		ItoCheckTimer = 0.5f;
++		if (VacuumMode == EVacuumMode::Blow || !ItoHoldsBlow())
++			return;
++		ChangeDirection();
++		DirectionLight.SetLightColor(FLinearColor(0.f, 1.f, 0.f));
++		ItoLog::Info("Adaptation", "fan row " + ItoLog::Describe(this) + ": original " + (ItoOriginalMode == EVacuumMode::Blow ? "blow" : "suck") + ", now blow; flow up for "
++			+ int(CapsuleLength) + " uu, lift " + (bActive ? "active" : "inactive") + ", indicator green, kill trigger idle while blowing; the levers no longer flip it");
++	}
++
+ 	void UpdateCapsulePositions()
+ 	{
+ 		Exhaust.SetCapsuleHalfHeight(CapsuleLength);

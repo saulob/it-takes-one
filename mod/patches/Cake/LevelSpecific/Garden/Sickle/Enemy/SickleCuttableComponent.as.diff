@@ -1,0 +1,49 @@
+--- a/Cake/LevelSpecific/Garden/Sickle/Enemy/SickleCuttableComponent.as
++++ b/Cake/LevelSpecific/Garden/Sickle/Enemy/SickleCuttableComponent.as
+@@ -1,5 +1,8 @@
+ import Vino.ActivationPoint.ActivationPointStatics;
+ import Peanuts.DamageFlash.DamageFlashStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoDamage;
++import ItTakesOne.ItoLog;
+ 
+ event void FOnCutWithSickle(int DamageAmount);
+ event void FOnSickleAttackerActivationStatus(bool bStatus);
+@@ -468,7 +471,11 @@
+ 		}
+ 		else if(DamageInstigator != nullptr)
+ 		{
+-			Health = FMath::Max(Health - DamageAmount, 0);
++			const int ItoDamageAmount = ItoSolo::IsSessionActive() ? ItoScaledDamage(DamageAmount) : DamageAmount;
++			if (ItoDamageAmount == DamageAmount)
++				Health = FMath::Max(Health - DamageAmount, 0);
++			else
++				Health = FMath::Max(Health - ItoDamageAmount, 0);
+ 
+ 			// May specific
+ 			if(DamageInstigator.IsMay())
+@@ -499,6 +506,11 @@
+ 			if(ImpactFlashTime > 0)
+ 				FlashActor(Cast<AHazeActor>(Owner), ImpactFlashTime);
+ 
++			if (ItoDamageAmount != DamageAmount)
++			{
++				Super::ApplyDamage(ItoDamageAmount, DamageInstigator, _bInvulnerable);
++				return true;
++			}
+ 			Super::ApplyDamage(DamageAmount, DamageInstigator, _bInvulnerable);
+ 			return true;
+ 		}
+@@ -515,6 +527,12 @@
+ 		}
+ 	}
+ 
++	// Player-dealt sickle, whip, turret and finisher hits on enemies and boss bulbs all pass here.
++	private int ItoScaledDamage(int DamageAmount)
++	{
++		return FMath::RoundToInt(ItoDamage::Scale(float(DamageAmount), Owner, float(Health), "garden " + ItoLog::Describe(Owner)));
++	}
++
+ 	protected float GetDistanceScore() const
+ 	{
+ 		if(bInvulnerable)

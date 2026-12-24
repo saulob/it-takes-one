@@ -1,0 +1,26 @@
+{
+  "probes": {
+    "5b96652241ae7b088a7e93c0f450e3823789cbe7fd8d84d32e6bde683643b768": {
+      "profile": "steam-26237470",
+      "breakpoint": "0x15c812d",
+      "manager_global": "0x78735e8",
+      "manager_success": "0x1a0",
+      "manager_diagnostics": "0x1a8",
+      "frame_success": "0x30",
+      "frame_files": "0x48",
+      "frame_modules": "0x68",
+      "signatures": [
+        {"rva": "0x15c812d", "bytes": "c60549b32a0601", "what": "end of the initial compile, every result still alive (breakpoint)"},
+        {"rva": "0x15c811e", "bytes": "418885a0010000", "what": "manager+0x1a0 = compile succeeded"},
+        {"rva": "0x15c8100", "bytes": "0fb6442430", "what": "compile succeeded in [rsp+0x30]"},
+        {"rva": "0x15c936a", "bytes": "488b0577a22a06", "what": "manager pointer global read by the message callback"},
+        {"rva": "0x15c9380", "bytes": "4c8db0a8010000", "what": "diagnostics map at manager+0x1a8"},
+        {"rva": "0x15c7529", "bytes": "4c8d442468", "what": "compiled module array in [rsp+0x68]"},
+        {"rva": "0x15c744e", "bytes": "488d542448", "what": "gathered script files in [rsp+0x48]"},
+        {"rva": "0x15c754e", "bytes": "44383dc1a03e060f859e0b0000", "what": "a commandlet skips the compile error dialog"},
+        {"rva": "0x15c8902", "bytes": "381d0e8d3e06", "what": "a commandlet ignores the precompiled cache"},
+        {"rva": "0x11234eb", "bytes": "f6417804", "what": "editor-only commandlets rejected after the compile"}
+      ]
+    }
+  }
+}

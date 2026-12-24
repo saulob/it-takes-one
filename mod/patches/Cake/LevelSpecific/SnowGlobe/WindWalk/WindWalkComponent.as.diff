@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkComponent.as
++++ b/Cake/LevelSpecific/SnowGlobe/WindWalk/WindWalkComponent.as
+@@ -4,6 +4,7 @@
+ import Cake.Environment.HazeSphere;
+ import Vino.Movement.MovementSystemTags;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.PlayerAttraction.MagneticPlayerAttractionComponent;
++import ItTakesOne.ItoSolo;
+ 
+ event void FOnWindWalkDashEvent();
+ 
+@@ -196,6 +197,8 @@
+ 	void Tick(float DeltaTime)
+ 	{
+ 		FVector TargetForce = GetWindForce();
++		if (ItoSolo::IsCompanion(Player) && ItoSolo::ShouldAdapt(Owner, "WindWalkCompanion"))
++			TargetForce = FVector::ZeroVector;
+ 		float TargetScale = GetWindForceScale();
+ 
+ 		float InterpSpeed = (TargetForce.Size() > CurrentForce.Size()) ? 0.5f : 10.f;

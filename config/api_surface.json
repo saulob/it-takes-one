@@ -1,0 +1,4381 @@
+{
+  "schema": 2,
+  "apis": {
+    "AActor.ActorHasTag": [
+      [
+        "bool(FName)"
+      ]
+    ],
+    "AActor.AttachToComponent": [
+      [
+        "void(USceneComponent, FName, EAttachmentRule, EAttachmentRule, EAttachmentRule, bool) optional from 1"
+      ]
+    ],
+    "AActor.DetachFromActor": [
+      [
+        "void(EDetachmentRule, EDetachmentRule, EDetachmentRule) optional from 1"
+      ]
+    ],
+    "AActor.GetActorBounds": [
+      [
+        "void(bool, FVector, FVector, bool) optional from 4"
+      ]
+    ],
+    "AActor.GetActorEnableCollision": [
+      [
+        "bool()"
+      ]
+    ],
+    "AActor.GetActorForwardVector": [
+      [
+        "FVector()"
+      ]
+    ],
+    "AActor.GetActorLocation": [
+      [
+        "FVector()"
+      ]
+    ],
+    "AActor.GetActorRightVector": [
+      [
+        "FVector()"
+      ]
+    ],
+    "AActor.GetActorRotation": [
+      [
+        "FRotator()"
+      ]
+    ],
+    "AActor.GetActorTimeDilation": [
+      [
+        "float()"
+      ]
+    ],
+    "AActor.GetActorTransform": [
+      [
+        "FTransform()"
+      ]
+    ],
+    "AActor.GetActorUpVector": [
+      [
+        "FVector()"
+      ]
+    ],
+    "AActor.GetActorVelocity": [
+      [
+        "FVector()"
+      ]
+    ],
+    "AActor.GetAttachParentActor": [
+      [
+        "AActor()"
+      ]
+    ],
+    "AActor.GetAttachedActors": [
+      [
+        "void(TArray<AActor>, bool) optional from 2"
+      ]
+    ],
+    "AActor.GetComponentsByClass": [
+      [
+        "TArray<UActorComponent>(TSubclassOf<UActorComponent>) optional from 1"
+      ],
+      [
+        "TArray<UActorComponent>(UClass) optional from 1"
+      ]
+    ],
+    "AActor.GetDistanceTo": [
+      [
+        "float(AActor)"
+      ]
+    ],
+    "AActor.GetRootComponent": [
+      [
+        "USceneComponent()"
+      ]
+    ],
+    "AActor.IsActorBeingDestroyed": [
+      [
+        "bool()"
+      ]
+    ],
+    "AActor.IsActorTickEnabled": [
+      [
+        "bool()"
+      ]
+    ],
+    "AActor.IsOverlappingActor": [
+      [
+        "bool(AActor)"
+      ]
+    ],
+    "AActor.SetActorLocation": [
+      [
+        "bool(FVector, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "AActor.SetActorLocationAndRotation": [
+      [
+        "bool(FVector, FRotator, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "AActor.SetActorRotation": [
+      [
+        "bool(FRotator, bool) optional from 1"
+      ]
+    ],
+    "AActor.SetActorTransform": [
+      [
+        "bool(FTransform, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "AActor.Tags": [
+      [
+        "TArray<FName>"
+      ]
+    ],
+    "AActor.WasRecentlyRendered": [
+      [
+        "bool(float) optional from 1"
+      ]
+    ],
+    "ABrush.BrushComponent": [
+      [
+        "UBrushComponent"
+      ]
+    ],
+    "AHazeActor.GetActorCenterLocation": [
+      [
+        "FVector()"
+      ]
+    ],
+    "AHazeActor.GetControlRotation": [
+      [
+        "FRotator()"
+      ]
+    ],
+    "AHazeActor.bIsControlledByCutscene": [
+      [
+        "bool"
+      ]
+    ],
+    "AHazeCameraActor.ActivateCamera": [
+      [
+        "void(AHazePlayerCharacter, FHazeCameraBlendSettings, UObject, EHazeCameraPriority) optional from 3"
+      ]
+    ],
+    "AHazeCharacter.CapsuleComponent": [
+      [
+        "UCapsuleComponent"
+      ]
+    ],
+    "AHazeCharacter.Mesh": [
+      [
+        "UHazeCharacterSkeletalMeshComponent"
+      ]
+    ],
+    "AHazeCharacter.MeshOffsetComponent": [
+      [
+        "UHazeOffsetComponent"
+      ]
+    ],
+    "AHazeCharacter.SmoothSetLocationAndRotation": [
+      [
+        "void(FVector, FRotator, float, float) optional from 3"
+      ]
+    ],
+    "AHazeInteractionActor.DisableInteraction": [
+      [
+        "void(FName)"
+      ]
+    ],
+    "AHazeInteractionActor.IsInteractionDisabledForReason": [
+      [
+        "bool(FName, EHazePlayerCondition) optional from 2"
+      ]
+    ],
+    "AHazeInteractionActor.TriggerComponent": [
+      [
+        "UHazeTriggerComponent"
+      ]
+    ],
+    "AHazeLevelSequenceActor.GetDurationAsSeconds": [
+      [
+        "float()"
+      ]
+    ],
+    "AHazeLevelSequenceActor.GetTimeRemaining": [
+      [
+        "float()"
+      ]
+    ],
+    "AHazeLevelSequenceActor.NetSetPlayerWantsToSkipSequence": [
+      [
+        "void(EHazePlayer, bool)"
+      ]
+    ],
+    "AHazeLevelSequenceActor.SetPlayerWantsToSkipSequence": [
+      [
+        "void(EHazePlayer, bool)"
+      ]
+    ],
+    "AHazeLevelSequenceActor.SkippableSetting": [
+      [
+        "EHazeSkippableSetting"
+      ]
+    ],
+    "AHazeLevelSequenceActor.bIsCutscene": [
+      [
+        "bool"
+      ]
+    ],
+    "AHazeMelee2DManager.HeroComponent": [
+      [
+        "UHazeMelee2DComponent"
+      ]
+    ],
+    "AHazeMelee2DManager.SetCustomDamageMultiplier": [
+      [
+        "void(AHazeCharacter, float) optional from 2"
+      ]
+    ],
+    "AHazeMenuCameraUser.GetActiveLevelSequenceActor": [
+      [
+        "AHazeLevelSequenceActor()"
+      ]
+    ],
+    "AHazePlayerCharacter.GetActiveLevelSequenceActor": [
+      [
+        "AHazeLevelSequenceActor()"
+      ]
+    ],
+    "AHazePlayerCharacter.GetOtherPlayer": [
+      [
+        "AHazePlayerCharacter()"
+      ]
+    ],
+    "AHazePlayerCharacter.IsCody": [
+      [
+        "bool()"
+      ]
+    ],
+    "AHazePlayerCharacter.IsMay": [
+      [
+        "bool()"
+      ]
+    ],
+    "AHazePlayerCharacter.MovementComponent": [
+      [
+        "UHazeBaseMovementComponent"
+      ]
+    ],
+    "AHazePlayerCharacter.Player": [
+      [
+        "EHazePlayer"
+      ]
+    ],
+    "AHazePlayerCharacter.PlayerHazeAkComp": [
+      [
+        "UPlayerHazeAkComponent"
+      ]
+    ],
+    "Capability.AddPlayerCapabilityRequest": [
+      [
+        "void(FName, EHazeSelectPlayer) optional from 2",
+        "void(TSubclassOf<UHazeCapability>, EHazeSelectPlayer) optional from 2"
+      ],
+      [
+        "void(FName, EHazeSelectPlayer) optional from 2",
+        "void(UClass, EHazeSelectPlayer) optional from 2"
+      ]
+    ],
+    "Capability.RemovePlayerCapabilityRequest": [
+      [
+        "void(FName, EHazeSelectPlayer) optional from 2",
+        "void(TSubclassOf<UHazeCapability>, EHazeSelectPlayer) optional from 2"
+      ],
+      [
+        "void(FName, EHazeSelectPlayer) optional from 2",
+        "void(UClass, EHazeSelectPlayer) optional from 2"
+      ]
+    ],
+    "Console.SetConsoleVariableInt": [
+      [
+        "void(FString, int, FString, bool) optional from 3"
+      ]
+    ],
+    "FCollisionMoveQuery.Delta": [
+      [
+        "FVector"
+      ]
+    ],
+    "FCollisionMoveQuery.Location": [
+      [
+        "FVector"
+      ]
+    ],
+    "FCollisionMoveQuery.Velocity": [
+      [
+        "FVector"
+      ]
+    ],
+    "FCollisionSolverActorState.OwningActor": [
+      [
+        "AHazeActor"
+      ]
+    ],
+    "FCollisionSolverActorState.PhysicsState": [
+      [
+        "FMovementPhysicsState"
+      ]
+    ],
+    "FCollisionSolverActorState.StepUpAmount": [
+      [
+        "float"
+      ]
+    ],
+    "FCollisionSolverActorState.WorldUp": [
+      [
+        "FVector"
+      ]
+    ],
+    "FCollisionSolverOutput.PhysicalMove": [
+      [
+        "FMovementPhysicsMoveParams"
+      ]
+    ],
+    "FCollisionSolverOutput.PhysicsState": [
+      [
+        "FMovementPhysicsState"
+      ]
+    ],
+    "FHazeCameraBlendSettings.BlendTime": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeChapter.Name": [
+      [
+        "FText"
+      ]
+    ],
+    "FHazeChapterGroup.GroupName": [
+      [
+        "FText"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.Friction": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.LowerBound": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.UpperBound": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.Value": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.Velocity": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.bHasLowerBound": [
+      [
+        "bool"
+      ]
+    ],
+    "FHazeConstrainedPhysicsValue.bHasUpperBound": [
+      [
+        "bool"
+      ]
+    ],
+    "FHazeDestinationEvents.OnDestinationReached": [
+      [
+        "FHazeDestinationReachedDelegate"
+      ]
+    ],
+    "FHazeHitResult.FHitResult": [
+      [
+        "FHitResult"
+      ]
+    ],
+    "FHazeJumpToData.AdditionalHeight": [
+      [
+        "float"
+      ]
+    ],
+    "FHazeJumpToData.Transform": [
+      [
+        "FTransform"
+      ]
+    ],
+    "FHazeLobbyMember.ChosenPlayer": [
+      [
+        "EHazePlayer"
+      ]
+    ],
+    "FHazeLobbyMember.Identity": [
+      [
+        "UHazePlayerIdentity"
+      ]
+    ],
+    "FHazeLobbyMember.bReady": [
+      [
+        "bool"
+      ]
+    ],
+    "FHazeMeleeTarget.Distance": [
+      [
+        "FVector2D"
+      ]
+    ],
+    "FHazeMeleeTarget.MovementType": [
+      [
+        "EHazeMeleeMovementType"
+      ]
+    ],
+    "FHazeMeleeTarget.StateType": [
+      [
+        "EHazeMeleeStateType"
+      ]
+    ],
+    "FHazeMeleeTarget.bIsFacingMe": [
+      [
+        "bool"
+      ]
+    ],
+    "FHazeMeleeTarget.bIsToTheRightOfMe": [
+      [
+        "bool"
+      ]
+    ],
+    "FHazeProgressPointRef.Name": [
+      [
+        "FString"
+      ]
+    ],
+    "FHazeTraceParams.From": [
+      [
+        "FVector"
+      ]
+    ],
+    "FHazeTraceParams.To": [
+      [
+        "FVector"
+      ]
+    ],
+    "FHazeTraceParams.TraceShape": [
+      [
+        "FCollisionShape"
+      ]
+    ],
+    "FInputActionKeyMapping.Key": [
+      [
+        "FKey"
+      ]
+    ],
+    "FMovementCollisionData.DownImpact": [
+      [
+        "FHitResult"
+      ]
+    ],
+    "FMovementCollisionData.ForwardImpact": [
+      [
+        "FHitResult"
+      ]
+    ],
+    "FMovementPhysicsMoveParams.MovedDelta": [
+      [
+        "FVector"
+      ]
+    ],
+    "FMovementPhysicsMoveParams.RequestedVelocity": [
+      [
+        "FVector"
+      ]
+    ],
+    "FMovementPhysicsMoveParams.TeleportedDelta": [
+      [
+        "FVector"
+      ]
+    ],
+    "FMovementPhysicsState.GroundedState": [
+      [
+        "EHazeGroundedState"
+      ]
+    ],
+    "FMovementPhysicsState.Impacts": [
+      [
+        "FMovementCollisionData"
+      ]
+    ],
+    "FMovementPhysicsState.PushData": [
+      [
+        "FPlatformPushData"
+      ]
+    ],
+    "FMovementPhysicsState.bIsSquished": [
+      [
+        "bool"
+      ]
+    ],
+    "FSlateFontInfo.FontObject": [
+      [
+        "UObject"
+      ]
+    ],
+    "FSlateFontInfo.TypefaceFontName": [
+      [
+        "FName"
+      ]
+    ],
+    "Game.GetCody": [
+      [
+        "AHazePlayerCharacter()"
+      ]
+    ],
+    "Game.GetMay": [
+      [
+        "AHazePlayerCharacter()"
+      ]
+    ],
+    "Game.GetPlayers": [
+      [
+        "TArray<AHazePlayerCharacter>()"
+      ]
+    ],
+    "Game.GetSingleton": [
+      [
+        "UObject(TSubclassOf<UObject>)"
+      ],
+      [
+        "UObject(UClass)"
+      ]
+    ],
+    "Game.IsInLoadingScreen": [
+      [
+        "bool()"
+      ]
+    ],
+    "Game.SetGamePaused": [
+      [
+        "void(UObject, bool)"
+      ]
+    ],
+    "Gameplay.CreateSaveGameObject": [
+      [
+        "USaveGame(TSubclassOf<USaveGame>)"
+      ],
+      [
+        "USaveGame(UClass)"
+      ]
+    ],
+    "Gameplay.GetAllActorsOfClass": [
+      [
+        "void(TSubclassOf<AActor>, TArray<AActor>)"
+      ],
+      [
+        "void(UClass, TArray<AActor>)"
+      ]
+    ],
+    "Gameplay.GetCurrentLevelName": [
+      [
+        "FString(bool) optional from 1"
+      ]
+    ],
+    "Gameplay.GetPlayerControllerFromID": [
+      [
+        "APlayerController(int)"
+      ]
+    ],
+    "Gameplay.IsGamePaused": [
+      [
+        "bool()"
+      ]
+    ],
+    "Gameplay.SaveGameToSlot": [
+      [
+        "bool(USaveGame, FString, int)"
+      ]
+    ],
+    "HazeAIBlueprintHelper.GetTeam": [
+      [
+        "UHazeAITeam(FName)"
+      ]
+    ],
+    "Input.PointerEvent_GetScreenSpacePosition": [
+      [
+        "FVector2D(FPointerEvent)"
+      ]
+    ],
+    "JumpTo.ActivateJumpTo": [
+      [
+        "void(AHazeActor, FHazeJumpToData)",
+        "void(AHazeActor, FHazeJumpToData, FHazeDestinationEvents)"
+      ]
+    ],
+    "Lobby.GetLobby": [
+      [
+        "UHazeLobby()"
+      ]
+    ],
+    "Lobby.GetPlayerForInput": [
+      [
+        "AHazePlayerCharacter(int)"
+      ]
+    ],
+    "Lobby.Menu_AddLocalIdentityToLobby": [
+      [
+        "void(UHazePlayerIdentity)"
+      ]
+    ],
+    "Lobby.Menu_AddLocalPlayerToLobby": [
+      [
+        "UHazePlayerIdentity(int)"
+      ]
+    ],
+    "Lobby.Menu_LobbySelectPlayer": [
+      [
+        "void(UHazePlayerIdentity, EHazePlayer)"
+      ]
+    ],
+    "Lobby.Menu_LobbySetReady": [
+      [
+        "void(UHazePlayerIdentity, bool)"
+      ]
+    ],
+    "Math.ConstrainVectorToPlane": [
+      [
+        "FVector(FVector, FVector)"
+      ]
+    ],
+    "Math.DotToDegrees": [
+      [
+        "float(float)"
+      ]
+    ],
+    "Math.MakeRotFromZX": [
+      [
+        "FRotator(FVector, FVector)"
+      ]
+    ],
+    "Network.IsNetworked": [
+      [
+        "bool()"
+      ]
+    ],
+    "Online.GetLocalIdentityAssociatedWithInputDevice": [
+      [
+        "UHazePlayerIdentity(int)"
+      ]
+    ],
+    "Paths.FileExists": [
+      [
+        "bool(FString)"
+      ]
+    ],
+    "Paths.ScreenShotDir": [
+      [
+        "FString()"
+      ]
+    ],
+    "Progress.ActivateProgressPoint": [
+      [
+        "void(FString, bool) optional from 2"
+      ]
+    ],
+    "Progress.DebugGetActiveProgressPoint": [
+      [
+        "FString()"
+      ]
+    ],
+    "Progress.DebugGetPreparedProgressPoint": [
+      [
+        "FString()"
+      ]
+    ],
+    "Progress.GetActiveLevels": [
+      [
+        "TArray<FString>()"
+      ]
+    ],
+    "Progress.Menu_CanMinigameRestart": [
+      [
+        "bool()"
+      ]
+    ],
+    "Save.GetContinueProgress": [
+      [
+        "bool(FHazeProgressPointRef, FHazeProgressPointRef)"
+      ]
+    ],
+    "Save.RestartFromLatestSave": [
+      [
+        "void()"
+      ]
+    ],
+    "SceneView.GetFullScreenPlayer": [
+      [
+        "AHazePlayerCharacter()"
+      ]
+    ],
+    "SceneView.GetPlayerViewSizePercentage": [
+      [
+        "float(AHazePlayerCharacter)"
+      ]
+    ],
+    "SceneView.IsFullScreen": [
+      [
+        "bool()"
+      ]
+    ],
+    "SceneView.IsInView": [
+      [
+        "bool(AHazePlayerCharacter, FVector, FVector2D, FVector2D) optional from 3"
+      ]
+    ],
+    "SceneView.ProjectWorldToScreenPosition": [
+      [
+        "bool(AHazePlayerCharacter, FVector, FVector2D)"
+      ]
+    ],
+    "System.ClearAndInvalidateTimerHandle": [
+      [
+        "void(FTimerHandle) optional from 1"
+      ]
+    ],
+    "System.ClearTimer": [
+      [
+        "void(UObject, FString) optional from 1"
+      ]
+    ],
+    "System.ExecuteConsoleCommand": [
+      [
+        "void(FString, APlayerController) optional from 2"
+      ]
+    ],
+    "System.GetComponentBounds": [
+      [
+        "void(USceneComponent, FVector, FVector, float)"
+      ]
+    ],
+    "System.GetConsoleVariableIntValue": [
+      [
+        "int(FString)"
+      ]
+    ],
+    "System.GetDisplayName": [
+      [
+        "FString(UObject)"
+      ]
+    ],
+    "System.GetGameTimeInSeconds": [
+      [
+        "float()"
+      ]
+    ],
+    "System.GetPathName": [
+      [
+        "FString(UObject)"
+      ]
+    ],
+    "System.IsValid": [
+      [
+        "bool(UObject)"
+      ]
+    ],
+    "System.LineTraceSingle": [
+      [
+        "bool(FVector, FVector, ETraceTypeQuery, bool, TArray<AActor>, EDrawDebugTrace, FHitResult, bool, FLinearColor, FLinearColor, float) optional from 9"
+      ]
+    ],
+    "System.SetTimer": [
+      [
+        "FTimerHandle(UObject, FName, float, bool, float, float) optional from 1"
+      ]
+    ],
+    "System.SphereOverlapActors": [
+      [
+        "bool(FVector, float, TArray<EObjectTypeQuery>, UClass, TArray<AActor>, TArray<AActor>)"
+      ]
+    ],
+    "System.SphereTraceSingle": [
+      [
+        "bool(FVector, FVector, float, ETraceTypeQuery, bool, TArray<AActor>, EDrawDebugTrace, FHitResult, bool, FLinearColor, FLinearColor, float) optional from 10"
+      ]
+    ],
+    "Time.GetFrameNumber": [
+      [
+        "uint()"
+      ]
+    ],
+    "Time.GetGameTimeSeconds": [
+      [
+        "float()"
+      ]
+    ],
+    "Time.GetGlobalWorldDeltaSeconds": [
+      [
+        "float()"
+      ]
+    ],
+    "Time.GetRealTimeSeconds": [
+      [
+        "float()"
+      ]
+    ],
+    "Trace.ComponentOverlapComponent": [
+      [
+        "bool(UPrimitiveComponent, UPrimitiveComponent, FVector, FQuat, bool) optional from 5",
+        "bool(UPrimitiveComponent, UPrimitiveComponent, bool) optional from 3"
+      ]
+    ],
+    "UActorComponent.Activate": [
+      [
+        "void(bool) optional from 1"
+      ]
+    ],
+    "UActorComponent.Deactivate": [
+      [
+        "void()"
+      ]
+    ],
+    "UActorComponent.GetOwner": [
+      [
+        "AActor()"
+      ]
+    ],
+    "UActorComponent.HasTag": [
+      [
+        "bool(FName)"
+      ]
+    ],
+    "UActorComponent.IsBeingDestroyed": [
+      [
+        "bool()"
+      ]
+    ],
+    "UBoxComponent.GetScaledBoxExtent": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UCapsuleComponent.GetScaledCapsuleHalfHeight": [
+      [
+        "float()"
+      ]
+    ],
+    "UCapsuleComponent.GetScaledCapsuleRadius": [
+      [
+        "float()"
+      ]
+    ],
+    "UComboBoxString.Font": [
+      [
+        "FSlateFontInfo"
+      ]
+    ],
+    "UForceFeedbackComponent.Play": [
+      [
+        "void(float) optional from 1"
+      ]
+    ],
+    "UHazeAITeam.GetMembers": [
+      [
+        "TSet<AHazeActor>()"
+      ]
+    ],
+    "UHazeActivationPoint.ChangeValidActivator": [
+      [
+        "void(EHazeActivationPointActivatorType)"
+      ]
+    ],
+    "UHazeActivationPoint.GetDistance": [
+      [
+        "float(EHazeActivationPointDistanceType) optional from 1"
+      ]
+    ],
+    "UHazeActivationPoint.GetTransformFor": [
+      [
+        "FTransform(AHazePlayerCharacter)"
+      ]
+    ],
+    "UHazeActivationPoint.InitializeDistance": [
+      [
+        "void(EHazeActivationPointDistanceType, float)"
+      ]
+    ],
+    "UHazeActivationPoint.PlayerCanValidate": [
+      [
+        "bool(AHazePlayerCharacter)"
+      ]
+    ],
+    "UHazeActivationPoint.ValidationType": [
+      [
+        "EHazeActivationPointActivatorType"
+      ]
+    ],
+    "UHazeActivationPointStatics.RemovePreActivatePoint": [
+      [
+        "void(UObject)"
+      ]
+    ],
+    "UHazeActivationPointStatics.SetPreActivatePoint": [
+      [
+        "void(UHazeActivationPoint, UObject)"
+      ]
+    ],
+    "UHazeActorReplicationStatics.CleanupCurrentMovementTrail": [
+      [
+        "void(bool) optional from 1"
+      ]
+    ],
+    "UHazeAkComponent.HazePostEvent": [
+      [
+        "FHazeAudioEventInstance(UAkAudioEvent, FString, EHazeAudioPostEventType, FName, bool) optional from 2"
+      ]
+    ],
+    "UHazeAnimationStatics.PlaySlotAnimation": [
+      [
+        "void(FHazeAnimationDelegate, FHazeAnimationDelegate, FHazePlaySlotAnimationParams)",
+        "void(FHazeAnimationDelegate, FHazeAnimationDelegate, UAnimSequence, FHazeSlotAnimSettings)",
+        "void(FHazeAnimationDelegate, FHazeAnimationDelegate, UAnimSequence, bool, EHazeBlendType, float, float, float, bool) optional from 1",
+        "void(FHazePlaySlotAnimationParams)",
+        "void(UAnimSequence, FHazeSlotAnimSettings)"
+      ]
+    ],
+    "UHazeAnimationStatics.SetAnimBoolParam": [
+      [
+        "void(FName, bool)"
+      ]
+    ],
+    "UHazeBaseMovementComponent.AddImpulse": [
+      [
+        "void(FVector, FName) optional from 2"
+      ]
+    ],
+    "UHazeBaseMovementComponent.CanCalculateMovement": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.ForceActorRotationWithoutUpdatingMovement": [
+      [
+        "void(FRotator)"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetCollisionShape": [
+      [
+        "FCollisionShape()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetCurrentCollisionSolverType": [
+      [
+        "bool(UClass, UClass)"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetDownHit": [
+      [
+        "FHitResult()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetForwardHit": [
+      [
+        "FHitResult()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetGravityMagnitude": [
+      [
+        "float()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetImpacts": [
+      [
+        "FMovementCollisionData()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetVelocity": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.GetWorldUp": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.IsGrounded": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeBaseMovementComponent.SetTargetFacingDirection": [
+      [
+        "void(FVector, float) optional from 2"
+      ]
+    ],
+    "UHazeBaseMovementComponent.SetVelocity": [
+      [
+        "void(FVector)"
+      ]
+    ],
+    "UHazeBaseMovementComponent.StartIgnoringActor": [
+      [
+        "void(AActor)"
+      ]
+    ],
+    "UHazeBaseMovementComponent.StopIgnoringActor": [
+      [
+        "void(AActor)"
+      ]
+    ],
+    "UHazeBaseMovementComponent.StopMovement": [
+      [
+        "void(bool, bool) optional from 1"
+      ]
+    ],
+    "UHazeBaseMovementComponent.UseCollisionSolver": [
+      [
+        "void(FName, FName)",
+        "void(TSubclassOf<UHazeCollisionSolver>, TSubclassOf<UHazeCollisionSolver>)"
+      ],
+      [
+        "void(FName, FName)",
+        "void(UClass, UClass)"
+      ]
+    ],
+    "UHazeCameraComponent.LastActivationBlend": [
+      [
+        "FHazeCameraBlendSettings"
+      ]
+    ],
+    "UHazeCameraStatics.ActivateCamera": [
+      [
+        "void(UHazeCameraComponent, FHazeCameraBlendSettings, UObject, EHazeCameraPriority) optional from 3"
+      ]
+    ],
+    "UHazeCameraStatics.DeactivateCameraByInstigator": [
+      [
+        "void(UObject, float) optional from 1"
+      ]
+    ],
+    "UHazeCameraStatics.GetActivationPriority": [
+      [
+        "EHazeCameraPriority(UHazeCameraComponent)"
+      ]
+    ],
+    "UHazeCameraStatics.GetCurrentlyUsedCamera": [
+      [
+        "UHazeCameraComponent()"
+      ]
+    ],
+    "UHazeCameraStatics.GetPlayerViewRotation": [
+      [
+        "FRotator()"
+      ]
+    ],
+    "UHazeCameraStatics.GetViewLocation": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeCameraStatics.GetViewRotation": [
+      [
+        "FRotator()"
+      ]
+    ],
+    "UHazeCapabilityActivationSyncParamsStatics.AddObject": [
+      [
+        "void(FName, UObject)"
+      ]
+    ],
+    "UHazeCapabilityActivationSyncParamsStatics.AddVector": [
+      [
+        "void(FName, FVector)"
+      ]
+    ],
+    "UHazeCapabilityDeactivationSyncParamsStatics.AddActionState": [
+      [
+        "void(FName)"
+      ]
+    ],
+    "UHazeCapabilityStatics.BlockCapabilities": [
+      [
+        "void(FName, FName)",
+        "void(FName, UObject)"
+      ]
+    ],
+    "UHazeCapabilityStatics.IsAnyCapabilityActive": [
+      [
+        "bool(FName)",
+        "bool(TSubclassOf<UHazeCapability>)"
+      ],
+      [
+        "bool(FName)",
+        "bool(UClass)"
+      ]
+    ],
+    "UHazeCapabilityStatics.SetCapabilityActionState": [
+      [
+        "void(FName, EHazeActionState)"
+      ]
+    ],
+    "UHazeCapabilityStatics.SetCapabilityAttributeObject": [
+      [
+        "void(FName, UObject)"
+      ]
+    ],
+    "UHazeCapabilityStatics.SetCapabilityAttributeValue": [
+      [
+        "void(FName, float)"
+      ]
+    ],
+    "UHazeCapabilityStatics.SetCapabilityAttributeVector": [
+      [
+        "void(FName, FVector)"
+      ]
+    ],
+    "UHazeCapabilityStatics.UnblockCapabilities": [
+      [
+        "void(FName, FName)",
+        "void(FName, UObject)"
+      ]
+    ],
+    "UHazeChapterDatabase.GetChapterByProgressPoint": [
+      [
+        "FHazeChapter(FHazeProgressPointRef)"
+      ]
+    ],
+    "UHazeChapterDatabase.GetChapterDatabase": [
+      [
+        "UHazeChapterDatabase()"
+      ]
+    ],
+    "UHazeChapterDatabase.GetChapterGroup": [
+      [
+        "FHazeChapterGroup(FHazeChapter)"
+      ]
+    ],
+    "UHazeComposableSettingsStatics.ApplySettings": [
+      [
+        "void(UHazeComposableSettings, UObject, EHazeSettingsPriority) optional from 3"
+      ]
+    ],
+    "UHazeComposableSettingsStatics.ClearSettingsByInstigator": [
+      [
+        "void(UObject)"
+      ]
+    ],
+    "UHazeConstrainedPhysicsValueStatics.AddAcceleration": [
+      [
+        "void(float)"
+      ]
+    ],
+    "UHazeConstrainedPhysicsValueStatics.AddImpulse": [
+      [
+        "void(float)"
+      ]
+    ],
+    "UHazeConstrainedPhysicsValueStatics.HasHitLowerBound": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeConstrainedPhysicsValueStatics.HasHitUpperBound": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeCrumbComponent.LeaveAndTriggerDelegateCrumb": [
+      [
+        "void(FHazeCrumbDelegate, FHazeDelegateCrumbParams)"
+      ]
+    ],
+    "UHazeCrumbComponent.RemoveCustomWorldCalculator": [
+      [
+        "void(UObject)"
+      ]
+    ],
+    "UHazeDelegateCrumbParamsStatics.AddValue": [
+      [
+        "void(FName, float)"
+      ]
+    ],
+    "UHazeDisableStatics.IsActorDisabled": [
+      [
+        "bool(UObject) optional from 1"
+      ]
+    ],
+    "UHazeGeometryStatics.AbsoluteToLocal": [
+      [
+        "FVector2D(FVector2D)"
+      ]
+    ],
+    "UHazeGeometryStatics.GetLocalSize": [
+      [
+        "FVector2D()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetActor": [
+      [
+        "AActor()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetComponent": [
+      [
+        "UPrimitiveComponent()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetImpactPoint": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetNormal": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetShapeLocation": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetTime": [
+      [
+        "float()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetbBlockingHit": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeHitResultStatics.GetbStartPenetrating": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeHitResultStatics.OverrideFHitResult": [
+      [
+        "void(FHitResult)"
+      ]
+    ],
+    "UHazeInputComponent.GetControllerType": [
+      [
+        "EHazePlayerControllerType()"
+      ]
+    ],
+    "UHazeLobby.Debug_SwapControllers": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeLobby.GetIdentityForInput": [
+      [
+        "UHazePlayerIdentity(int)"
+      ]
+    ],
+    "UHazeLobby.GetPlayerCharacter": [
+      [
+        "AHazePlayerCharacter(UHazePlayerIdentity)"
+      ]
+    ],
+    "UHazeLobby.GetPlayerChosen": [
+      [
+        "EHazePlayer(UHazePlayerIdentity)"
+      ]
+    ],
+    "UHazeLobby.HasGameStarted": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeLobby.IsMember": [
+      [
+        "bool(UHazePlayerIdentity)"
+      ]
+    ],
+    "UHazeLobby.IsOkayToStartGame": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeLobby.IsPlayerReady": [
+      [
+        "bool(UHazePlayerIdentity)"
+      ]
+    ],
+    "UHazeLobby.LobbyMembers": [
+      [
+        "TArray<FHazeLobbyMember>"
+      ]
+    ],
+    "UHazeLobby.LobbyOwner": [
+      [
+        "UHazePlayerIdentity"
+      ]
+    ],
+    "UHazeLobby.Network": [
+      [
+        "EHazeLobbyNetwork"
+      ]
+    ],
+    "UHazeLobby.NumIdentitiesInLobby": [
+      [
+        "int()"
+      ]
+    ],
+    "UHazeMelee2DComponent.ActionInputIsBlocked": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeMelee2DComponent.GetCurrentTarget": [
+      [
+        "bool(FHazeMeleeTarget)"
+      ]
+    ],
+    "UHazeMelee2DComponent.GetFeatureOfClass": [
+      [
+        "ULocomotionFeatureMeleeBase(TSubclassOf<ULocomotionFeatureMeleeBase>)"
+      ],
+      [
+        "ULocomotionFeatureMeleeBase(UClass)"
+      ]
+    ],
+    "UHazeMelee2DComponent.GetHealth": [
+      [
+        "float()"
+      ]
+    ],
+    "UHazeMelee2DComponent.GetHealthAlpha": [
+      [
+        "float()"
+      ]
+    ],
+    "UHazeMelee2DComponent.GetPendingImpact": [
+      [
+        "bool(UHazeMeleeImpactAsset, FHazeMeleeTarget, float)"
+      ]
+    ],
+    "UHazeMelee2DComponent.IsGrounded": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeMelee2DComponent.ResetHealth": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeMeleeTargetStatics.GetTargetHealth": [
+      [
+        "float(bool) optional from 1"
+      ]
+    ],
+    "UHazeMinMaxStatics.GetMax": [
+      [
+        "float(bool) optional from 1"
+      ]
+    ],
+    "UHazeMinMaxStatics.GetMin": [
+      [
+        "float(bool) optional from 1"
+      ]
+    ],
+    "UHazeMinMaxStatics.SetMax": [
+      [
+        "void(float)"
+      ]
+    ],
+    "UHazeMinMaxStatics.SetMin": [
+      [
+        "void(float)"
+      ]
+    ],
+    "UHazeMovementStatics.ChangeActorWorldUp": [
+      [
+        "void(FVector)"
+      ]
+    ],
+    "UHazeMovementStatics.GetActualVelocity": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeMovementStatics.GetMovementWorldUp": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeMovementStatics.TeleportActor": [
+      [
+        "bool(FVector, FRotator) optional from 1"
+      ]
+    ],
+    "UHazeOffsetComponent.ResetRotationWithTime": [
+      [
+        "void(float, float) optional from 1"
+      ]
+    ],
+    "UHazePlayerIdentity.IsLocal": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazePlayerIdentity.TakesInputFromControllerId": [
+      [
+        "bool(int)"
+      ]
+    ],
+    "UHazeSceneViewPlayerStatics.ApplyViewSizeOverride": [
+      [
+        "void(UObject, EHazeViewPointSize, EHazeViewPointBlendSpeed, EHazeViewPointPriority) optional from 3"
+      ]
+    ],
+    "UHazeSceneViewPlayerStatics.ClearViewSizeOverride": [
+      [
+        "void(UObject, EHazeViewPointBlendSpeed) optional from 2"
+      ]
+    ],
+    "UHazeSceneViewPrimitiveStatics.SetRenderedForPlayer": [
+      [
+        "void(AHazePlayerCharacter, bool)"
+      ]
+    ],
+    "UHazeShapeTracer.GetLocalColliderBottom": [
+      [
+        "FVector(FVector)"
+      ]
+    ],
+    "UHazeShapeTracer.LineTest": [
+      [
+        "bool(FMovementQueryLineParams, FHazeHitResult)",
+        "bool(FVector, FVector, FHazeHitResult)"
+      ]
+    ],
+    "UHazeSkeletalMeshComponentBase.SetAnimFloatParam": [
+      [
+        "void(FName, float)"
+      ]
+    ],
+    "UHazeSlateInputStatics.GetControllerId": [
+      [
+        "int()"
+      ]
+    ],
+    "UHazeSmoothSyncFloatComponent.GetValue": [
+      [
+        "float()"
+      ]
+    ],
+    "UHazeSmoothSyncFloatComponent.SetValue": [
+      [
+        "void(float)"
+      ]
+    ],
+    "UHazeSmoothSyncVectorComponent.GetValue": [
+      [
+        "FVector()"
+      ]
+    ],
+    "UHazeSmoothSyncVectorComponent.SetValue": [
+      [
+        "void(FVector)"
+      ]
+    ],
+    "UHazeSplineComponentBase.FindDistanceAlongSplineAtWorldLocation": [
+      [
+        "void(FVector, FVector, float)"
+      ]
+    ],
+    "UHazeSplineComponentBase.GetDistanceAlongSplineAtWorldLocation": [
+      [
+        "float(FVector)"
+      ]
+    ],
+    "UHazeSplineFollowComponent.ActivateSplineMovement": [
+      [
+        "void(FHazeSplineSystemPosition)",
+        "void(UHazeSplineComponentBase, bool) optional from 2"
+      ]
+    ],
+    "UHazeSplineSystemPositionStatics.FromData": [
+      [
+        "void(UHazeSplineComponentBase, float, bool)"
+      ]
+    ],
+    "UHazeTimeActivationPoint.LinkedMaster": [
+      [
+        "AHazeActor"
+      ]
+    ],
+    "UHazeTimeLikeStatics.GetValue": [
+      [
+        "float()"
+      ]
+    ],
+    "UHazeTimeLikeStatics.IsPlaying": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeTimeLikeStatics.IsReversed": [
+      [
+        "bool()"
+      ]
+    ],
+    "UHazeTimeLikeStatics.Play": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeTimeLikeStatics.PlayFromStart": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeTimeLikeStatics.Reverse": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeTimeLikeStatics.Stop": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeTraceParamsStatics.IgnoreActor": [
+      [
+        "void(AActor, bool) optional from 2"
+      ]
+    ],
+    "UHazeTraceParamsStatics.InitWithMovementComponent": [
+      [
+        "void(UHazeBaseMovementComponent)"
+      ]
+    ],
+    "UHazeTraceParamsStatics.OverrideOriginOffset": [
+      [
+        "void(FVector)"
+      ]
+    ],
+    "UHazeTraceParamsStatics.SetToCapsule": [
+      [
+        "void(float, float)"
+      ]
+    ],
+    "UHazeTraceParamsStatics.SetToLineTrace": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeTraceParamsStatics.Trace": [
+      [
+        "bool(FHazeHitResult)"
+      ]
+    ],
+    "UHazeTraceParamsStatics.UnmarkToTraceWithOriginOffset": [
+      [
+        "void()"
+      ]
+    ],
+    "UHazeTriggerComponent.Disable": [
+      [
+        "void(FName)"
+      ]
+    ],
+    "UHazeTriggerComponent.EnableAfterFullSyncPoint": [
+      [
+        "void(FName)"
+      ]
+    ],
+    "UHazeTriggerComponent.EnableForPlayer": [
+      [
+        "void(AHazePlayerCharacter, FName)"
+      ]
+    ],
+    "UHazeTriggerComponent.GetMovementDestination": [
+      [
+        "FTransform()"
+      ]
+    ],
+    "UHazeTriggerComponent.IsDisabled": [
+      [
+        "bool(FName, EHazePlayerCondition) optional from 2"
+      ]
+    ],
+    "UHazeTriggerComponent.IsDisabledForAnyReason": [
+      [
+        "bool(EHazePlayerCondition) optional from 1"
+      ]
+    ],
+    "UHazeTriggerComponent.StartActivating": [
+      [
+        "void(AHazePlayerCharacter)"
+      ]
+    ],
+    "UHazeVectorMathStatics.IsNear": [
+      [
+        "bool(FVector, float)"
+      ]
+    ],
+    "UHazeWidgetStatics.SetWidgetZOrderInLayer": [
+      [
+        "void(int)"
+      ]
+    ],
+    "UInputSettings.GetActionMappingByName": [
+      [
+        "void(FName, TArray<FInputActionKeyMapping>)"
+      ]
+    ],
+    "UInputSettings.GetInputSettings": [
+      [
+        "UInputSettings()"
+      ]
+    ],
+    "ULightComponent.SetLightColor": [
+      [
+        "void(FLinearColor, bool) optional from 2"
+      ]
+    ],
+    "UPrimitiveComponent.GetCollisionEnabled": [
+      [
+        "ECollisionEnabled()"
+      ]
+    ],
+    "UPrimitiveComponent.GetOverlappingActors": [
+      [
+        "void(TArray<AActor>, TSubclassOf<AActor>) optional from 2"
+      ],
+      [
+        "void(TArray<AActor>, UClass) optional from 2"
+      ]
+    ],
+    "UPrimitiveComponent.IsCollisionEnabled": [
+      [
+        "bool()"
+      ]
+    ],
+    "UPrimitiveComponent.IsOverlappingActor": [
+      [
+        "bool(AActor)"
+      ]
+    ],
+    "UPrimitiveComponent.SetCollisionEnabled": [
+      [
+        "void(ECollisionEnabled)"
+      ]
+    ],
+    "USceneComponent.AddWorldRotation": [
+      [
+        "void(FRotator, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "USceneComponent.GetAttachParent": [
+      [
+        "USceneComponent()"
+      ]
+    ],
+    "USceneComponent.GetComponentVelocity": [
+      [
+        "FVector()"
+      ]
+    ],
+    "USceneComponent.GetForwardVector": [
+      [
+        "FVector()"
+      ]
+    ],
+    "USceneComponent.GetRightVector": [
+      [
+        "FVector()"
+      ]
+    ],
+    "USceneComponent.GetSocketLocation": [
+      [
+        "FVector(FName)"
+      ]
+    ],
+    "USceneComponent.GetUpVector": [
+      [
+        "FVector()"
+      ]
+    ],
+    "USceneComponent.GetWorldLocation": [
+      [
+        "FVector()"
+      ]
+    ],
+    "USceneComponent.GetWorldRotation": [
+      [
+        "FRotator()"
+      ]
+    ],
+    "USceneComponent.GetWorldScale": [
+      [
+        "FVector()"
+      ]
+    ],
+    "USceneComponent.GetWorldTransform": [
+      [
+        "FTransform()"
+      ]
+    ],
+    "USceneComponent.SetWorldLocation": [
+      [
+        "void(FVector, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "USceneComponent.SetWorldRotation": [
+      [
+        "void(FRotator, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "USceneComponent.SetWorldTransform": [
+      [
+        "void(FTransform, bool, FHitResult, bool) optional from 1"
+      ]
+    ],
+    "USpinBox.Font": [
+      [
+        "FSlateFontInfo"
+      ]
+    ],
+    "USplineComponent.GetDirectionAtDistanceAlongSpline": [
+      [
+        "FVector(float, ESplineCoordinateSpace)"
+      ]
+    ],
+    "USplineComponent.GetLocationAtDistanceAlongSpline": [
+      [
+        "FVector(float, ESplineCoordinateSpace)"
+      ]
+    ],
+    "USplineComponent.GetRightVectorAtSplinePoint": [
+      [
+        "FVector(int, ESplineCoordinateSpace)"
+      ]
+    ],
+    "USplineComponent.GetSplineLength": [
+      [
+        "float()"
+      ]
+    ],
+    "UWidget.GetVisibility": [
+      [
+        "ESlateVisibility()"
+      ]
+    ],
+    "UWidget.SetVisibility": [
+      [
+        "void(ESlateVisibility)"
+      ]
+    ],
+    "Widget.AddFullscreenWidget": [
+      [
+        "UHazeUserWidget(TSubclassOf<UHazeUserWidget>, EHazeWidgetLayer) optional from 2"
+      ],
+      [
+        "UHazeUserWidget(UClass, EHazeWidgetLayer) optional from 2"
+      ]
+    ],
+    "Widget.ClearAllPlayerUIFocus": [
+      [
+        "void()"
+      ]
+    ],
+    "Widget.ClearPlayerUIFocus": [
+      [
+        "void(UHazePlayerIdentity)"
+      ]
+    ],
+    "Widget.IsAnyUserFocusGameViewportOrNone": [
+      [
+        "bool()"
+      ]
+    ],
+    "Widget.RemoveFullscreenWidget": [
+      [
+        "void(UHazeUserWidget)"
+      ]
+    ],
+    "Widget.SetAllPlayerUIFocus": [
+      [
+        "void(UWidget)"
+      ]
+    ],
+    "Widget.SetPlayerUIFocus": [
+      [
+        "void(UHazePlayerIdentity, UWidget)"
+      ]
+    ],
+    "Widget.SetUseMouseCursor": [
+      [
+        "void(bool)"
+      ]
+    ],
+    "WidgetBlueprint.DrawCustomShape": [
+      [
+        "void(FPaintContext, TArray<FVector2D>, FLinearColor)"
+      ]
+    ],
+    "WidgetBlueprint.DrawTextFormatted": [
+      [
+        "void(FPaintContext, FText, FVector2D, UFont, int, FName, FLinearColor) optional from 5"
+      ]
+    ]
+  },
+  "scripts": {
+    "Cake/Environment/Breakable.as": {
+      "known": [
+        "3c8bad701ecda7f376a8"
+      ],
+      "members": [
+        "BreakableComponent"
+      ]
+    },
+    "Cake/Environment/BreakableComponent.as": {
+      "known": [
+        "c8eec44fa9e7e278511a"
+      ],
+      "members": [
+        "Broken"
+      ]
+    },
+    "Cake/Environment/GPUSimulations/PaintablePlane.as": {
+      "known": [
+        "91a113ca66361a3cc55b"
+      ],
+      "members": [
+        "ArrayLocationToWorldLocation",
+        "CPUSideData",
+        "Color",
+        "GetCpuDataSize",
+        "QueryData",
+        "TextureLocationToWorldLocation",
+        "WorldLocationToTextureLocation",
+        "bHasBeenPainted"
+      ]
+    },
+    "Cake/Environment/GPUSimulations/PurpleGuckCleanableByWater.as": {
+      "known": [
+        "eef382f49da43e27c444"
+      ],
+      "members": [
+        "CanStandOn",
+        "CurveSystem",
+        "WaterImpact"
+      ]
+    },
+    "Cake/FlyingMachine/FlyingMachineNames.as": {
+      "known": [
+        "d2907a5117cfcbfb5511"
+      ],
+      "members": []
+    },
+    "Cake/FlyingMachine/FlyingMachineOrientation.as": {
+      "known": [
+        "b8a51afdefea08e35ff9"
+      ],
+      "members": [
+        "Forward",
+        "GetRightVector",
+        "GetUpVector"
+      ]
+    },
+    "Cake/FlyingMachine/FlyingMachineSettings.as": {
+      "known": [
+        "04b5ae2b4db2e5a20126"
+      ],
+      "members": [
+        "CollisionFatalDotAngle",
+        "MaxHealth"
+      ]
+    },
+    "Cake/FlyingMachine/FlyingMachineTrigger.as": {
+      "known": [
+        "31400686ace38d00014d"
+      ],
+      "members": []
+    },
+    "Cake/FlyingMachine/Glider/FlyingMachineGliderComponent.as": {
+      "known": [
+        "82d5697422a1b351f2ab"
+      ],
+      "members": [
+        "Glider",
+        "HasBothUsers",
+        "LeftUser",
+        "RightUser",
+        "Spline"
+      ]
+    },
+    "Cake/FlyingMachine/Gunner/FlyingMachineGunnerComponent.as": {
+      "known": [
+        "4c97703ab709d296c9a3"
+      ],
+      "members": [
+        "AutoAimedTarget",
+        "CurrentTurret",
+        "TargetAimDirection"
+      ]
+    },
+    "Cake/FlyingMachine/Melee/Component/FlyingMachineMeleeData.as": {
+      "known": [
+        "aca0e5fd8cc46948f83f"
+      ],
+      "members": [
+        "ActionType",
+        "Feature"
+      ]
+    },
+    "Cake/FlyingMachine/Melee/Component/FlyingMachineMeleePlayerComponent.as": {
+      "known": [
+        "0dc02f3b51f5c5561b00"
+      ],
+      "members": [
+        "AttackIsBlocked"
+      ]
+    },
+    "Cake/FlyingMachine/Melee/FlyingMachineMeleeComponent.as": {
+      "known": [
+        "fcf868b167411c870d50"
+      ],
+      "members": [
+        "PendingActivationData",
+        "bWaitingForFinish"
+      ]
+    },
+    "Cake/FlyingMachine/Melee/LocomotionFeatures/LocomotionFeaturePlaneFightAttack.as": {
+      "known": [
+        "62cdd253b61c4959f85c"
+      ],
+      "members": []
+    },
+    "Cake/FlyingMachine/Melee/LocomotionFeatures/LocomotionFeaturePlaneFightDodge.as": {
+      "known": [
+        "96477cd40ba8a1264933"
+      ],
+      "members": []
+    },
+    "Cake/FlyingMachine/Pilot/FlyingMachinePilotComponent.as": {
+      "known": [
+        "58a531e248fe95c5ffa6"
+      ],
+      "members": [
+        "CurrentMachine"
+      ]
+    },
+    "Cake/FlyingMachine/Turret/FlyingMachineTurret.as": {
+      "known": [
+        "0f1b735941ce08498e7f"
+      ],
+      "members": [
+        "TurretForward",
+        "TurretLocation"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/ClockworkLastBossMovingObject.as": {
+      "known": [
+        "eb7c77e49c5621b649e7"
+      ],
+      "members": [
+        "bIsMoving",
+        "bShouldLerpToRemoveActor"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossExplosionDebris.as": {
+      "known": [
+        "9adf25ac8309bd8f9a01"
+      ],
+      "members": [
+        "CheckpointLocation",
+        "ConnectedCheckpoint",
+        "DebrisProgressionIndex"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossMayExplosionComponent.as": {
+      "known": [
+        "ab31a5b41d1077822029"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/FreeFallEvent/ClockworkLastBossFreeFallContainVolume.as": {
+      "known": [
+        "0c1fb29cc71746223182"
+      ],
+      "members": [
+        "Camera"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/FreeFallEvent/ClockworkLastBossFreeFallEvent.as": {
+      "known": [
+        "1ac8cbaadbda3e26e890"
+      ],
+      "members": [
+        "FreeFallContainVolume",
+        "bEventTimerActive",
+        "bPreRewindTimerActive",
+        "bRewindTimerActive"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/RecordCrusherEvent/ClockworkLastBossRecordCrusherClockFace.as": {
+      "known": [
+        "d45e64043a3e8375824e"
+      ],
+      "members": [
+        "DestroyClockCollision",
+        "bClockIsDestroyed"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/RecordCrusherEvent/ClockworkRecordCrusherManager.as": {
+      "known": [
+        "dfac8823cbe53148fcb0"
+      ],
+      "members": [
+        "ClockFaceArray"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SprintingEvent/ClockworkLastBossPointOfInterestOnSpline.as": {
+      "known": [
+        "8ae1bd866447c23aaaa7"
+      ],
+      "members": [
+        "Player",
+        "SplineComp"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SwingingPendulumEvent/ClockworkLastBossPendulum.as": {
+      "known": [
+        "191e050181c5eb3265cd"
+      ],
+      "members": [
+        "BoxCollision",
+        "PendulumIndex",
+        "SwingPendulumTimeline"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SwingingPendulumEvent/ClockworkLastBossSmasher.as": {
+      "known": [
+        "d2b430eeaefdc161dfad"
+      ],
+      "members": [
+        "bShouldTickTimer"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SwingingPendulumEvent/ClockworkLastBossSwingingPendulumEvent.as": {
+      "known": [
+        "9170812af607c0fd0956"
+      ],
+      "members": [
+        "EventCamera01",
+        "PendulumArray",
+        "PendulumNumbers",
+        "PendulumSequenceIndex",
+        "Phase",
+        "Sequence",
+        "SmashAmount",
+        "SmasherArray",
+        "bDoneInitialCameraSwitch",
+        "bEventIsActive",
+        "bSmashTimerActive",
+        "bSmasherReadyToSpawn"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/SwingingPendulumEvent/ClockworkLastBossSwingingPendulumEventCamera.as": {
+      "known": [
+        "d5bf90e01fe1e84429f6"
+      ],
+      "members": [
+        "Camera"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/Bird/ClockworkBird.as": {
+      "known": [
+        "4e39e0da0a822a4e8ce8"
+      ],
+      "members": [
+        "bIsFlying"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/BullMiniBoss/ClockWorkBullBossDataAsset.as": {
+      "known": [
+        "7f961fda615ca9a11486"
+      ],
+      "members": [
+        "bChargeRequiresMayToBeCurrentTarget"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBomb.as": {
+      "known": [
+        "149abf13dba5d44ee634"
+      ],
+      "members": [
+        "LastHeldPlayer"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/FlyingBomb/FlyingBombHitResponseComponent.as": {
+      "known": [
+        "7aff05469ccf8db906b6"
+      ],
+      "members": [
+        "OnHitByFlingBomb"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/LeaveCloneMechanic/PlayerTimeSequenceComponent.as": {
+      "known": [
+        "3b7335d11d9262500b03"
+      ],
+      "members": [
+        "IsCloneActive",
+        "bIsCurrentlyTeleporting"
+      ]
+    },
+    "Cake/LevelSpecific/Clockwork/TimeControlMechanic/TimeControlLinkedActor.as": {
+      "known": [
+        "e509184a78aa9a3bf831"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/Beanstalk.as": {
+      "known": [
+        "2543341b652006817bc4"
+      ],
+      "members": [
+        "BeanstalkMaxLength",
+        "CanSpawnNewLeafPair",
+        "CurrentState",
+        "HasEnoughDistanceToSpawnLeafPair",
+        "HeadRotationNode",
+        "InputModifier",
+        "IsLeafPairBlocked",
+        "LastLeafPairDistance",
+        "LeafPairCollection",
+        "SplineLength",
+        "StopDistance",
+        "UpdatePlayerInput",
+        "bIsStretching"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/BeanstalkDeathVolume.as": {
+      "known": [
+        "bfbf6877114e4c98e6e2"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/BeanstalkLeafPair.as": {
+      "known": [
+        "f463716190009d4e925e"
+      ],
+      "members": [
+        "Beanstalk",
+        "LeftLeafTargetScale",
+        "RightLeafTargetScale",
+        "SpawnLeafPairTimeLike",
+        "bDespawn"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/ControllablePlant.as": {
+      "known": [
+        "1079c79d71c13ee90a64"
+      ],
+      "members": [
+        "ActivatingSoil",
+        "CanExitPlant",
+        "ExitPlant",
+        "IsDeactivating",
+        "OwnerPlayer"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/ControllablePlantsComponent.as": {
+      "known": [
+        "176357d9d85ea05d2a60"
+      ],
+      "members": [
+        "ActivatingSoil",
+        "CurrentPlant",
+        "bCanExitSoil",
+        "bEnterSoil"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/ControllablePlantSeed.as": {
+      "known": [
+        "848b575be4d9c74c616a"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerPlant.as": {
+      "known": [
+        "c716a0a6f3afe3be690c"
+      ],
+      "members": [
+        "MovementComp"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Seeds/SeedSprayerSystem.as": {
+      "known": [
+        "c4ace291c09d5a36282f"
+      ],
+      "members": [
+        "ActiveSoil",
+        "AreaHasBeenWatered",
+        "ColorSystem",
+        "FlowerArea",
+        "GetRectArea",
+        "GetSoilWateredPercentage",
+        "IsWaterable",
+        "PaintWaterOnLocation",
+        "RequierdPercentageForFullyWatered",
+        "ShouldApplyWaterImpact",
+        "UpdateFullyPlanted",
+        "UpdatePercentageEvents",
+        "bHasBeenFullyPlanted"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Soil/SubmersibleSoil.as": {
+      "known": [
+        "34eb13a22a0e8eb9b9fc"
+      ],
+      "members": [
+        "IsWaterable",
+        "NetApplyWaterImpact",
+        "NetSetActiveAmount",
+        "OptionalWaterImpactComponent",
+        "SetActiveAmount",
+        "SoilComp",
+        "SoilIsActive",
+        "SoilMesh"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Soil/SubmersibleSoilBeanstalk.as": {
+      "known": [
+        "a8266df7e89fd8148663"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Soil/SubmersibleSoilComponent.as": {
+      "known": [
+        "9b1ce5f97cfdd2c8f488"
+      ],
+      "members": [
+        "GroundPounded",
+        "PlantClass",
+        "bCanEnterSoil"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Soil/SubmersibleSoilDandelion.as": {
+      "known": [
+        "cab20c5ac37e97ea383c"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Soil/SubmersibleSoilSneakyBush.as": {
+      "known": [
+        "4a87992e065ba79a2371"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Soil/SubmersibleSoilTurretPlant.as": {
+      "known": [
+        "8561f8af2ffe78fe8428"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Tomato/Tomato.as": {
+      "known": [
+        "2a2b183799091bf3f484"
+      ],
+      "members": [
+        "IsInputBlocked",
+        "UpdatePlayerInput",
+        "bFinishedSpawning",
+        "bIsJumping"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/ControllablePlants/Tomato/TomatoDashTargetComponent.as": {
+      "known": [
+        "15bf6c60ea9de26cd999"
+      ],
+      "members": [
+        "bDead",
+        "bValidTarget"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/BossGroundPaintable.as": {
+      "known": [
+        "51a7b3b3d00332a2f1b3"
+      ],
+      "members": [
+        "Active",
+        "WaterImpactComp"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/BossRoomRootBulb.as": {
+      "known": [
+        "efbdd1a0b0e917353548"
+      ],
+      "members": [
+        "SickleCuttableComp"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/Joy.as": {
+      "known": [
+        "76cd784d7da0b2171e70"
+      ],
+      "members": [
+        "IntButtonMash",
+        "Phase",
+        "bButtonMashActive",
+        "fInterpFloat",
+        "fInterpFloatBlob"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/JoyBlobTomatoDamagerActor.as": {
+      "known": [
+        "be63b0e18a911bfd3cdc"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/JoyButtonMashBlob.as": {
+      "known": [
+        "6d254767c87d10199f2a"
+      ],
+      "members": [
+        "BlobLocation",
+        "SickleHealthComponent",
+        "ThisPodsButtonMashPhase"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/PaintablePlaneContainer.as": {
+      "known": [
+        "1aba1d38140a1ea4df87"
+      ],
+      "members": [
+        "PaintablePlane"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/RootCluster/GiantBulb.as": {
+      "known": [
+        "aa738d7d5cba1ce9c73a"
+      ],
+      "members": [
+        "SickleCuttableComp"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Greenhouse/RootCluster/ShieldedBulb.as": {
+      "known": [
+        "52bc7f814ed89a64091e"
+      ],
+      "members": [
+        "SickleCuttableComp"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogPlayerRideComponent.as": {
+      "known": [
+        "ddfbd988ae8895457c70"
+      ],
+      "members": [
+        "Frog"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/FrogPond/FrogPondMainFountainWhippable.as": {
+      "known": [
+        "71db5b02f3ca6f829e8c"
+      ],
+      "members": [
+        "Completed"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/GardenBulbDoubleInteract.as": {
+      "known": [
+        "89cc57bcef18a6367da6"
+      ],
+      "members": [
+        "IsDying",
+        "SickleCuttableHealthComp"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/MoleTunnel/ChasingMoleBounceComponent.as": {
+      "known": [
+        "8167a0a8e9f3a5daa62e"
+      ],
+      "members": [
+        "GroundPoundMoveDistanceValue",
+        "IsFinished",
+        "MaxDistanceBeforeFinalGroundPound",
+        "TargetMoveDistance"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/Shrubbery/WhippableSapWheelActor.as": {
+      "known": [
+        "b9ab1d819c7a6b6f8cca"
+      ],
+      "members": [
+        "EndRoll",
+        "RotationRoot",
+        "bHasBeenWhipped"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/VegetablePatch/WhippableTreeBranch.as": {
+      "known": [
+        "592b9e546752cfee5572"
+      ],
+      "members": [
+        "WhipConnectedTimelike"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/VineableHatch.as": {
+      "known": [
+        "f048461f986f22eba828"
+      ],
+      "members": [
+        "MoveHatchTimeLike"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/VineablePlatform.as": {
+      "known": [
+        "4d69605325eb8ae6e28a"
+      ],
+      "members": [
+        "MovePlatformTimeLike"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableBlockingFlower.as": {
+      "known": [
+        "faaa2cf4a54aa6c19768"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableCatapult.as": {
+      "known": [
+        "6ee6c3ef411abdac67b8"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableCorn.as": {
+      "known": [
+        "4ae12f142ec94ad14b3e"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableFlowerPlatform.as": {
+      "known": [
+        "f980c7f76bd2c2deb049"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableLeaf.as": {
+      "known": [
+        "8c139c6b3ab4d0d403ca"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterablePlant.as": {
+      "known": [
+        "41a1a4dfcb823a7ab837"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableRamp.as": {
+      "known": [
+        "dcc5ea8df2ee6c2215f9"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableSunflower.as": {
+      "known": [
+        "75118ddef8a9ae50002d"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WaterablePlants/WaterableSwingPoint.as": {
+      "known": [
+        "83d600868ecea3086c2a"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/LevelActors/WhippableFlowerBud.as": {
+      "known": [
+        "e20814a4b1afa3ed42e7"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/MiniGames/Swings/GardenSwingPlayerComponent.as": {
+      "known": [
+        "ccc2bbfaf6a6bf454af4"
+      ],
+      "members": [
+        "RawInput"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/MiniGames/Swings/GardenSwingsActor.as": {
+      "known": [
+        "9efc041ef7d9bbb4e84f"
+      ],
+      "members": [
+        "Angle",
+        "CurrentAngle"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Sickle/Enemy/SickleEnemy.as": {
+      "known": [
+        "3c22a97a80195521c3ed"
+      ],
+      "members": [
+        "IsAlive",
+        "SickleCuttableComp",
+        "bIsBeeingHitByVine"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Sickle/Player/SickleComponent.as": {
+      "known": [
+        "f65f790f26545325ec9f"
+      ],
+      "members": [
+        "CurrentAttackAsset",
+        "bCanActiveNextAttack"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/Sickle/SickleTags.as": {
+      "known": [
+        "a7332de7dabc73db33b4"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/Vine/VineImpactComponent.as": {
+      "known": [
+        "5acb1abb6908e561fd4f"
+      ],
+      "members": [
+        "AttachmentMode",
+        "IsValidTarget",
+        "VineConnected",
+        "VineDisconnected",
+        "VineHit",
+        "bRequireFullyWatered",
+        "bVineAttached"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/VineWallClimbing/VineWall.as": {
+      "known": [
+        "a4f7399be12e0c86cc27"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalComponent.as": {
+      "known": [
+        "8be50be891c36043e5f9"
+      ],
+      "members": [
+        "CurrentAnimal"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/WaterHose/WaterHoseComponent.as": {
+      "known": [
+        "2de5d871e76193d6bd45"
+      ],
+      "members": [
+        "AimDirection",
+        "bWaterHoseActive"
+      ]
+    },
+    "Cake/LevelSpecific/Garden/WaterHose/WaterHoseImpactComponent.as": {
+      "known": [
+        "ce1e64922eb86e9b947d"
+      ],
+      "members": [
+        "BeginHitByWater",
+        "CollectedImpactComponents",
+        "CurrentWaterLevel",
+        "DecaySpeed",
+        "FillSpeed",
+        "bBeeingHitByWater",
+        "bFullyWatered"
+      ]
+    },
+    "Cake/LevelSpecific/Hopscotch/CardboardNumberCube.as": {
+      "known": [
+        "fd526d1315602f6d1207"
+      ],
+      "members": [
+        "HopscotchNumber",
+        "NetActivateCube"
+      ]
+    },
+    "Cake/LevelSpecific/Hopscotch/FlippingBoardgamePlatform.as": {
+      "known": [
+        "8c4ecc1da4ca004a45c2"
+      ],
+      "members": [
+        "Mesh",
+        "MeshRoot"
+      ]
+    },
+    "Cake/LevelSpecific/Hopscotch/FlippingPlatform.as": {
+      "known": [
+        "53e25b4338bf2e04c0ae"
+      ],
+      "members": [
+        "HopscotchNumber",
+        "NetFlipPlatform"
+      ]
+    },
+    "Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkMemoryCard.as": {
+      "known": [
+        "a3268b8791d484babfcf"
+      ],
+      "members": [
+        "InteractActivated",
+        "InteractionPoint",
+        "MemoryFruit",
+        "bCardIsFlipped"
+      ]
+    },
+    "Cake/LevelSpecific/Hopscotch/NumberCube.as": {
+      "known": [
+        "fe3526a8b35ae655240e"
+      ],
+      "members": [
+        "Cube",
+        "HopScotchNumber",
+        "MeshRoot",
+        "bPlatformActive",
+        "bShouldBeHidden",
+        "bVisibleWhileDeactivated"
+      ]
+    },
+    "Cake/LevelSpecific/Hopscotch/WhoopeeCushion.as": {
+      "known": [
+        "85b29ce64a80d1547dfa"
+      ],
+      "members": [
+        "BoxCollision"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Cymbal/CymbalComponent.as": {
+      "known": [
+        "7cb9a605aec9ed548787"
+      ],
+      "members": [
+        "CymbalActor"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Cymbal/CymbalHitInfo.as": {
+      "known": [
+        "f8dc33c1a12e5f4753b0"
+      ],
+      "members": [
+        "DeltaMovement",
+        "HitComponent",
+        "HitLocation",
+        "Instigator",
+        "Owner",
+        "bAutoAimHit"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Cymbal/CymbalImpactComponent.as": {
+      "known": [
+        "11f96e621cf89b85aa2b"
+      ],
+      "members": [
+        "CymbalHit",
+        "OnCymbalHit",
+        "bCymbalImpactEnabled"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Cymbal/CymbalReceptacle.as": {
+      "known": [
+        "6a9100be1c01e52fb8aa"
+      ],
+      "members": [
+        "CymbalImpactComp"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Cymbal/CymbalSettings.as": {
+      "known": [
+        "7682d1674f41e8f0d0f0"
+      ],
+      "members": [
+        "MovementDistanceMaximum"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/AnalogTapeRecorder.as": {
+      "known": [
+        "85429b8e27a536e8bb42"
+      ],
+      "members": [
+        "LeftPlatform",
+        "LeftWheelRoot",
+        "RightPlatform",
+        "RightWheelRoot",
+        "bSwapWheelToRotate"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/CablePulse/SpeakerLauchVolume.as": {
+      "known": [
+        "99cabf1c85fc7e76edb7"
+      ],
+      "members": [
+        "OverlappingPlayers"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomActivationPoints.as": {
+      "known": [
+        "478c171d258bad56e744"
+      ],
+      "members": [
+        "EndOverlapByLight",
+        "OverlappedByLight",
+        "bFullyCharged"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomFoldingPlatform.as": {
+      "known": [
+        "11072b5f17d655f05a28"
+      ],
+      "members": [
+        "bPlatformIsUp"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomRotatingPlatform.as": {
+      "known": [
+        "ea05f15c0fea16cd2a4a"
+      ],
+      "members": [
+        "bTrussIsUp"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomSpotlightLocationActor.as": {
+      "known": [
+        "7b60c9720225d454216c"
+      ],
+      "members": [
+        "IsProvidingLightToPlayer",
+        "bIsProvidingLight"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomSwingingTruss.as": {
+      "known": [
+        "7f847aa3d19ac9e9d193"
+      ],
+      "members": [
+        "MeshRoot"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechWallEqualizerSweeper.as": {
+      "known": [
+        "1b25361851d59010552b"
+      ],
+      "members": [
+        "BarComponentArray",
+        "SyncedLeftRotationValue",
+        "SyncedRightRotationValue",
+        "TotalWidth"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechWallLeaningTruss.as": {
+      "known": [
+        "69d02d951a025f0796c8"
+      ],
+      "members": [
+        "ChimePipeRoot01",
+        "ChimePipeRoot02",
+        "ChimePipeRoot03",
+        "ChimePipeRoot04",
+        "MeshRoot"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/MusicTechWall/MusicTechWallPowerCable.as": {
+      "known": [
+        "39d7d80fb2b89e082878"
+      ],
+      "members": [
+        "BoxCollision",
+        "PlayerInCable"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/PortableSpeakerRoom/PortableSpeakerRoomBreakableGlass.as": {
+      "known": [
+        "0fe32a311faa73d61edd"
+      ],
+      "members": [
+        "AmplifierImpactComponent"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/CharacterMicrophoneChaseComponent.as": {
+      "known": [
+        "4eb0f991c297aad1ddb6"
+      ],
+      "members": [
+        "Door",
+        "bLastGrind",
+        "bMicrophoneChaseDone",
+        "bQuicktimeEvent"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseBrokenTrussComponent.as": {
+      "known": [
+        "1ae7e541fc7665504b7f"
+      ],
+      "members": [
+        "PlayerUsedGrappleDuringBrokenTruss",
+        "SplineComp"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseElectricity.as": {
+      "known": [
+        "f12782ca9a0e6147d9bd"
+      ],
+      "members": [
+        "CurrentElectricityOffset",
+        "Electricity"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioACable.as": {
+      "known": [
+        "ea1b728ef9cf424924a6"
+      ],
+      "members": [
+        "CymbalImpactComp",
+        "ImpactCounter",
+        "bHasBeenSnapped"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAMicrophone.as": {
+      "known": [
+        "0546d982300ddbb4d8e7"
+      ],
+      "members": [
+        "ConnectedMonitor"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAMonitor.as": {
+      "known": [
+        "6fb664daffbe3b3b43c5"
+      ],
+      "members": [
+        "MonitorDirection"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Backstage/StudioAPuzzle/StudioAMovingPlatform.as": {
+      "known": [
+        "38e155b7b5cd52ae3c15"
+      ],
+      "members": [
+        "PlayersOnPlatformArray",
+        "StartWorldLoc",
+        "bPlatformDisintegrating"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/Classic/BridgePuzzle/BridgePiece.as": {
+      "known": [
+        "2a3df136d0011bbf11e8"
+      ],
+      "members": [
+        "bAllowReactivation",
+        "bPowerfulSongActive"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/MiniatureAmplifier.as": {
+      "known": [
+        "fbe906af85d4bec7f82e"
+      ],
+      "members": [
+        "ConeDetection",
+        "GatherImpacts",
+        "ImpactComp"
+      ]
+    },
+    "Cake/LevelSpecific/Music/LevelMechanics/MiniatureAmplifierImpactComponent.as": {
+      "known": [
+        "154dd5fa2f3c1a1a96b3"
+      ],
+      "members": [
+        "IsValidImpact"
+      ]
+    },
+    "Cake/LevelSpecific/Music/MusicImpactComponent.as": {
+      "known": [
+        "df475e4eefb3b62f7f85"
+      ],
+      "members": [
+        "bCanBeTargeted"
+      ]
+    },
+    "Cake/LevelSpecific/Music/MusicTargetingComponent.as": {
+      "known": [
+        "7a437c38a06dde375a7b"
+      ],
+      "members": [
+        "CurrentTarget"
+      ]
+    },
+    "Cake/LevelSpecific/Music/MusicalFlying/MusicalFlyingComponent.as": {
+      "known": [
+        "075a689b12747fd076e8"
+      ],
+      "members": [
+        "bFlyingValid"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/DJDanceRevolutionManager.as": {
+      "known": [
+        "a4c57e4f3ede1a018778"
+      ],
+      "members": [
+        "BassDropOMeter",
+        "CurrentRoundIndex",
+        "CurrentRoundInfo",
+        "DJStations",
+        "DanceStations",
+        "GetBassDropOMeterValue",
+        "bStartDJ"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/DJRoundInfo.as": {
+      "known": [
+        "552c7e1f8f1b135d550e"
+      ],
+      "members": [
+        "StationType",
+        "bIsDanceRound"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/DJStandPendelum.as": {
+      "known": [
+        "4826b38583f3215b3cda"
+      ],
+      "members": [
+        "PendulumComponent"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/DJStandType.as": {
+      "known": [
+        "6d9a5a8a082a8507da88"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Music/NightClub/DJVinylPlayer.as": {
+      "known": [
+        "a0bdb260033a205ffd56"
+      ],
+      "members": [
+        "AvailablePlayers",
+        "DJStandType",
+        "GetTargetLocation",
+        "IsStationActive",
+        "OnSuccess",
+        "Progress"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/RhythmActor.as": {
+      "known": [
+        "a293fc4edef21fdc42fd"
+      ],
+      "members": [
+        "CurrentDancer",
+        "DanceLocation",
+        "HitActor",
+        "OnRhythmHitFailed",
+        "OnTempoSuccess",
+        "RhythmComponents",
+        "SuccessValue"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/RhythmComponent.as": {
+      "known": [
+        "13033e22e7e78a203f9a"
+      ],
+      "members": [
+        "ActionName",
+        "ActiveTempoActors",
+        "RhythmActor"
+      ]
+    },
+    "Cake/LevelSpecific/Music/NightClub/RhythmTempoActor.as": {
+      "known": [
+        "2257312bca00fbfe84fe"
+      ],
+      "members": [
+        "Elapsed",
+        "HitMarginal",
+        "RhythmActor",
+        "Tempo",
+        "bReadyToDie",
+        "bStopped"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Singing/PowerfulSong/PowerfulSongInfo.as": {
+      "known": [
+        "c3b002adbed90b2fa643"
+      ],
+      "members": [
+        "Direction",
+        "ImpactLocation",
+        "Instigator"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Singing/PowerfulSong/PowerfulSongPlayerUserComponent.as": {
+      "known": [
+        "191768c1dacd19231c41"
+      ],
+      "members": [
+        "GetPowerfulSongStartLocation"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Singing/SingingComponent.as": {
+      "known": [
+        "eb384d2039c630b24703"
+      ],
+      "members": [
+        "AvailableProjectileInstance",
+        "PowerfulSongCooldown",
+        "SongOfLifeCurrent"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Singing/SingingSettings.as": {
+      "known": [
+        "4cfee3e6e1b408168719"
+      ],
+      "members": [
+        "SingingRange",
+        "SongOfLifeDurationMaximum",
+        "SongOfLifeRange"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Singing/SongOfLife/SongOfLifeComponent.as": {
+      "known": [
+        "947dfb02efbb6c2f27f6"
+      ],
+      "members": [
+        "IsAffectedBySongOfLife",
+        "SongOfLifeCollection",
+        "bSongOfLifeInRange"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Singing/SongReactionComponent.as": {
+      "known": [
+        "9884b6c4e23b024e6723"
+      ],
+      "members": [
+        "IsPowerfulSongEnabled",
+        "ListOfSongReactions",
+        "OnPowerfulSongImpact",
+        "PowerfulSongImpact"
+      ]
+    },
+    "Cake/LevelSpecific/Music/Smooch/Smooch.as": {
+      "known": [
+        "eaeb1f17f2c125bc5ea8"
+      ],
+      "members": [
+        "Progress",
+        "bHasFinished",
+        "bIsHolding"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Castle/Bookshelf/CutieFightCutieComponent.as": {
+      "known": [
+        "1e7025462c1591ee35ee"
+      ],
+      "members": [
+        "IsLeftArmGrabbed",
+        "IsLeftLegGrabbed",
+        "IsRightArmGrabbed",
+        "IsRightLegGrabbed",
+        "bIsLeftEarGrabbed",
+        "bIsRightEarGrabbed"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Castle/CastleEnemy/CastleFreezableComponent.as": {
+      "known": [
+        "a52b2f2268da56953dbc"
+      ],
+      "members": [
+        "HitFreezableActor"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardCraneActor.as": {
+      "known": [
+        "1bbfa4cc239ce2adc142"
+      ],
+      "members": [
+        "ConstraintSettings",
+        "MaximumRotation",
+        "PlayerControllingHeight",
+        "PlayerRotatingCrane",
+        "RotationSettings",
+        "SyncedTargetConstrainLength",
+        "SyncedTargetYaw"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Castle/Courtyard/Crane/CastleCourtyardCraneSettings.as": {
+      "known": [
+        "4c83457ea68fb91c40ed"
+      ],
+      "members": [
+        "LengthAdjustRate",
+        "MaximumLength",
+        "MinimumLength",
+        "RotationRate"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonToShootMarblePlayerComponent.as": {
+      "known": [
+        "9c6f1f71d31b282f2b43"
+      ],
+      "members": [
+        "CannonActor",
+        "bHitBaloon",
+        "bIsBeeingShot"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Circus/Marble/MarbleButton.as": {
+      "known": [
+        "4b2f40116ecb2780c6bb"
+      ],
+      "members": [
+        "ButtonGroundPounded",
+        "bShouldUpdateSpring"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Circus/Trapeze/TrapezeComponent.as": {
+      "known": [
+        "de102b812c877f95b7ac"
+      ],
+      "members": [
+        "DispenserIsWithinThrowRange",
+        "IsSwinging",
+        "OtherPlayerTrapezeComponent",
+        "PlayerCanThrowMarble",
+        "PlayerHasMarble",
+        "bJustCaughtMarble",
+        "bJustThrewMarble",
+        "bStartCatching"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/Circus/Trapeze/TrapezeMarbleActor.as": {
+      "known": [
+        "14580ea536e2bf798a12"
+      ],
+      "members": [
+        "CanBePickedUpFromTrapeze",
+        "IsAirborne",
+        "IsFlyingTowardsDispenser",
+        "IsMarbleWithinReach",
+        "IsReadyForPickUp",
+        "bEnteredReceptacle"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/GoldBerg/Dino/DinoCranePlatformInteraction.as": {
+      "known": [
+        "0fcb077a0c3bba4c5630"
+      ],
+      "members": [
+        "HeadInteractionDistance",
+        "HeadInteractionVerticalDistance",
+        "Interaction",
+        "PlatformGravity",
+        "PlatformMoveSpeed",
+        "ReleasePlatform",
+        "Spline"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/GoldBerg/Dino/DinoCraneRidingComponent.as": {
+      "known": [
+        "95ca7302095b68160ee0"
+      ],
+      "members": [
+        "DinoCrane"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/RailPumpCartUserComponent.as": {
+      "known": [
+        "99bc66a640013d7e7d63"
+      ],
+      "members": [
+        "CurrentCart"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingActor.as": {
+      "known": [
+        "6f93a63156587deb8a04"
+      ],
+      "members": [
+        "LeftPlayer",
+        "Player1Position",
+        "Player2Position",
+        "RightPlayer"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/ChangeSize/CharacterChangeSizeComponent.as": {
+      "known": [
+        "88e5f4ca3c30d692cd7f"
+      ],
+      "members": [
+        "CurrentSize",
+        "bChangingSize"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/ChangeSize/CharacterChangeSizeStatics.as": {
+      "known": [
+        "6e70d35d6282b211cc37"
+      ],
+      "members": [
+        "Large",
+        "Medium"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/GravityBoots/GravityBootsComponent.as": {
+      "known": [
+        "39a4f09401b61c29d2b9"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboon.as": {
+      "known": [
+        "c49e1868af4550b4abdf"
+      ],
+      "members": [
+        "bShieldActive"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonLaserSpinner.as": {
+      "known": [
+        "57295a27dcad14eff061"
+      ],
+      "members": [
+        "bFullySpawned"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/SpaceRocketImpactComponent.as": {
+      "known": [
+        "ef6f2714b8036f4ea4ac"
+      ],
+      "members": [
+        "HitByRocket"
+      ]
+    },
+    "Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceSpringBoard.as": {
+      "known": [
+        "a42325ccedff36181d39"
+      ],
+      "members": [
+        "BoardMesh",
+        "ValveReleased",
+        "bMayLaunchedThisReset",
+        "bResetting"
+      ]
+    },
+    "Cake/LevelSpecific/Shed/ToolBoxBoss/AntiRustSprayCan.as": {
+      "known": [
+        "f75ca0f069f1f7483e22"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/GoingThroughVacuumCapability.as": {
+      "known": [
+        "4e6ba2dc5d7580753ffd"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/LaunchedFromVacuumCapability.as": {
+      "known": [
+        "200f0d4d22b06458adf5"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/VacuumBoss/VacuumBossBomb.as": {
+      "known": [
+        "5190888b5593cf910420"
+      ],
+      "members": [
+        "VacuumableComp",
+        "bDestroyed",
+        "bGoingThroughHose",
+        "bLanded",
+        "bShot"
+      ]
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/VacuumShootingComponent.as": {
+      "known": [
+        "c3a5b840cb089e44e50d"
+      ],
+      "members": [
+        "DebrisLaunchForce",
+        "ShootingNozzle"
+      ]
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/VacuumWallSlideFan.as": {
+      "known": [
+        "c8309102ee464c2772df"
+      ],
+      "members": [
+        "StartRotating",
+        "bValveControlled"
+      ]
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/VacuumableActor.as": {
+      "known": [
+        "29ffa0808b8380116a1a"
+      ],
+      "members": [
+        "Collision",
+        "VacuumableComponent"
+      ]
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/VacuumableComponent.as": {
+      "known": [
+        "061dc4eb8cf3fd7b601f"
+      ],
+      "members": [
+        "bAffectedByVacuum",
+        "bCanEnterVacuum"
+      ]
+    },
+    "Cake/LevelSpecific/Shed/Vacuum/VacuumableWeight.as": {
+      "known": [
+        "a64b3cfa52ddf5edec33"
+      ],
+      "members": [
+        "VacuumableComponent",
+        "bLanded",
+        "bShotFromHose",
+        "bTargetHit"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/IceSkating/IceSkatingComponent.as": {
+      "known": [
+        "13fb25c05946c4efdb39"
+      ],
+      "members": [
+        "IsAbleToJump",
+        "IsInputPaused",
+        "bIsIceSkating"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/IceSkating/IceSkatingSettings.as": {
+      "known": [
+        "f92f7148735262d73b48"
+      ],
+      "members": [
+        "AirImpulse",
+        "GroundImpulse"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/Gyro/GyroBridge.as": {
+      "known": [
+        "8e9224ed76ad5756457a"
+      ],
+      "members": [
+        "BridgePivot",
+        "MagnetComponents"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/Magnets/BaseMagneticComponent.as": {
+      "known": [
+        "52ae810cdf59a2467530"
+      ],
+      "members": [
+        "DeactivationDistance",
+        "DisabledForObjects",
+        "GetInfluencerNum",
+        "GetInfluencingPlayers",
+        "HasEqualPolarity",
+        "HasOppositePolarity",
+        "InfluencerNum",
+        "IsInfluencedBy",
+        "Polarity",
+        "bIsDisabled"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/Magnets/MagnetGenericComponent.as": {
+      "known": [
+        "3d9fb00fdee34713067d"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/Magnets/MagneticPerchAndBoostComponent.as": {
+      "known": [
+        "2d00e12925b7c5f7dc7f"
+      ],
+      "members": [
+        "bPadIsActive"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/Magnets/MagneticPlayerComponent.as": {
+      "known": [
+        "b65432fdd705297834e0"
+      ],
+      "members": [
+        "GetActivatedMagnet"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerAttraction/MagneticPlayerAttractionBreakableObstacle.as": {
+      "known": [
+        "619b1811b7ddd204a4cb"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/SnowGlobe/Magnetic/PlayerAttraction/MagneticPlayerAttractionComponent.as": {
+      "known": [
+        "59721d261d128e9332be"
+      ],
+      "members": [
+        "AttractionLaunchType",
+        "AttractionState",
+        "BreakableObstacle",
+        "IsPerchingOnObstacle",
+        "NetSetBreakableObstacleParams",
+        "bIsPiggybacking",
+        "bIsReadyToSmashBreakable",
+        "bLaunchingIsDone"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/SkiLift/SkiLift.as": {
+      "known": [
+        "78d9df521a640925ac50"
+      ],
+      "members": [
+        "BothPlayersAreInteracting",
+        "StartInteracting",
+        "StopInteracting"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/SnowFolk/ConnectedHeightSplineComponent.as": {
+      "known": [
+        "364122b5890b6c6098fe"
+      ],
+      "members": [
+        "BaseWidth",
+        "GetNextSpline",
+        "bAutoJump",
+        "bIsGap"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/SnowFolk/ConnectedHeightSplineFollowerComponent.as": {
+      "known": [
+        "4b2e3ff854f6b3de8d4e"
+      ],
+      "members": [
+        "DistanceOnSpline",
+        "GetSplineTransform",
+        "Offset",
+        "SetDistanceAndOffset",
+        "Spline",
+        "Transform",
+        "bForwardDirection",
+        "bIsGrounded"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/Snowfolk/ConnectedHeightSplineComponent.as": {
+      "known": [
+        "364122b5890b6c6098fe"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/SnowGlobe/Village/TownBell.as": {
+      "known": [
+        "7e319634cbe34a416a09"
+      ],
+      "members": [
+        "bHasChimed"
+      ]
+    },
+    "Cake/LevelSpecific/SnowGlobe/WindWalk/DoublePull/WindWalkDoublePullActor.as": {
+      "known": [
+        "c74350cac95875fbcdbb"
+      ],
+      "members": [
+        "bIsInStartZone"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Beetle/ExplosiveGrate.as": {
+      "known": [
+        "6c1e6eadec416626d66a"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingComponent.as": {
+      "known": [
+        "cfe8a14afe74b55036ed"
+      ],
+      "members": [
+        "Beetle",
+        "bIsOnBeetle"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingEnemy.as": {
+      "known": [
+        "a7283e2cefe9c7297e93"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Tree/BeetleRiding/TreeBeetleRidingObstacle.as": {
+      "known": [
+        "f1f9a02e9d22ef07d7cb"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Tree/Boat/TreeBoatComponent.as": {
+      "known": [
+        "544f94b56bd5be0aab6c"
+      ],
+      "members": [
+        "ActiveTreeBoat",
+        "bIsKnockedDown"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Boat/TreeWaterLarva.as": {
+      "known": [
+        "56f0330a1fcf9d115030"
+      ],
+      "members": [
+        "Collision",
+        "Velocity",
+        "bCanMove",
+        "bHasExploded"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Escape/ShootableStraw.as": {
+      "known": [
+        "4e0d294c0bbbc98accb3"
+      ],
+      "members": [
+        "bIsLaunched"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Larvae/Behaviours/LarvaBehaviourComponent.as": {
+      "known": [
+        "2ab5f0ccb0557b608cc7"
+      ],
+      "members": [
+        "bIsDead"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Queen/QueenArmorComponent.as": {
+      "known": [
+        "a2fab4c8f9bb160b7515"
+      ],
+      "members": [
+        "HP"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Swarm/SwarmActor.as": {
+      "known": [
+        "cf0bc532d5e2dda52f39"
+      ],
+      "members": [
+        "bInvulnerable"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/TreePhysics/TreePhysicsComponent.as": {
+      "known": [
+        "e266fdadb61da224f8a8"
+      ],
+      "members": []
+    },
+    "Cake/LevelSpecific/Tree/Wasps/AIShieldWasp.as": {
+      "known": [
+        "d2ad583d64e30c054137"
+      ],
+      "members": [
+        "IsMatchable",
+        "IsSappable"
+      ]
+    },
+    "Cake/LevelSpecific/Tree/Wasps/WaspTypes.as": {
+      "known": [
+        "6d482e2d839ed75fcac3"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Hammer/HammerWeaponActor.as": {
+      "known": [
+        "f6a28c1c7de4d5a579e4"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Hammer/HammerWeaponSettings.as": {
+      "known": [
+        "26a98ca5ace78879baa3"
+      ],
+      "members": [
+        "AnimData",
+        "Default"
+      ]
+    },
+    "Cake/Weapons/Hammer/HammerWeaponStatics.as": {
+      "known": [
+        "97d80ba259c8879f5e1f"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Hammer/HammerableStatics.as": {
+      "known": [
+        "84c01d55ef2093a59e44"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Match/MatchHitResponseComponent.as": {
+      "known": [
+        "d09968bbe0c6db1289e2"
+      ],
+      "members": [
+        "OnConsumed",
+        "OnNonStickyHit",
+        "OnOverlap",
+        "OnStickyHit"
+      ]
+    },
+    "Cake/Weapons/Match/MatchProjectileActor.as": {
+      "known": [
+        "f507dba7ca4b5e2614de"
+      ],
+      "members": [
+        "Component",
+        "DeactivateMatch",
+        "GetTargetLocation",
+        "HideMatch",
+        "SetTargetLocation",
+        "TraceEnd",
+        "TraceStart",
+        "bAutoAim",
+        "bHoming"
+      ]
+    },
+    "Cake/Weapons/Match/MatchWeaponActor.as": {
+      "known": [
+        "8b9d2eb9ca24bf3f685b"
+      ],
+      "members": [
+        "GetLoadedMatch",
+        "LastShotFiredEvent",
+        "Mesh",
+        "SetLoadedMatch",
+        "ShootMatch",
+        "ShotFiredEvent"
+      ]
+    },
+    "Cake/Weapons/Match/MatchWeaponSocketDefinition.as": {
+      "known": [
+        "4de82a9ce394c2eec488"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Match/MatchWeaponStatics.as": {
+      "known": [
+        "9dec38c6a982e7e2ae83"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Match/MatchWielderComponent.as": {
+      "known": [
+        "dc13186434cfdf16299a"
+      ],
+      "members": [
+        "Charges",
+        "GetMatchByIndex",
+        "GetMatchWeapon",
+        "GetNextReloadMatchIndex",
+        "HasMatchWeapon",
+        "IsFinalShot",
+        "TargetData",
+        "bAiming",
+        "bOverheating"
+      ]
+    },
+    "Cake/Weapons/Nail/NailWeaponActor.as": {
+      "known": [
+        "d323b94f8c13ed9f0252"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Nail/NailWeaponMovementComponent.as": {
+      "known": [
+        "09a3f3f3f4de670dc803"
+      ],
+      "members": [
+        "Direction",
+        "SetTargetLocation",
+        "TraceEnd",
+        "bHoming",
+        "bWasHoming"
+      ]
+    },
+    "Cake/Weapons/Nail/NailWeaponStatics.as": {
+      "known": [
+        "27662128d6f1ac253b39"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Nail/NailWielderComponent.as": {
+      "known": [
+        "26f98361e2f93da6e0f6"
+      ],
+      "members": [
+        "HasNailEquippedToHand",
+        "HasNailsEquipped",
+        "IsNailBeingRecalled",
+        "NailEquippedToHand",
+        "NailsThrown",
+        "ThrowNail"
+      ]
+    },
+    "Cake/Weapons/Sap/SapAttachTarget.as": {
+      "known": [
+        "a283bb946922f8161c35"
+      ],
+      "members": [
+        "Actor",
+        "Component",
+        "IsValid"
+      ]
+    },
+    "Cake/Weapons/Sap/SapAutoAimTargetComponent.as": {
+      "known": [
+        "5616f548150f47464e3c"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Sap/SapBatch.as": {
+      "known": [
+        "2ba6c45a28d6a1091fba"
+      ],
+      "members": [
+        "AutoAimTarget",
+        "Mass",
+        "Target",
+        "bHasExploded",
+        "bIsEnabled",
+        "bIsIgnited",
+        "bWantsToExplode"
+      ]
+    },
+    "Cake/Weapons/Sap/SapCustomAttachComponent.as": {
+      "known": [
+        "595a349193342b2ff66f"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Sap/SapManager.as": {
+      "known": [
+        "3e09a829f879ffa813b5"
+      ],
+      "members": [
+        "BatchPool"
+      ]
+    },
+    "Cake/Weapons/Sap/SapResponseComponent.as": {
+      "known": [
+        "b8961de646332c282961"
+      ],
+      "members": [
+        "OnMassAdded",
+        "OnMassRemoved",
+        "OnSapConsumed",
+        "OnSapExploded",
+        "OnSapExplodedProximity"
+      ]
+    },
+    "Cake/Weapons/Sap/SapWeapon.as": {
+      "known": [
+        "11a3443e02e3cb394eb7"
+      ],
+      "members": [
+        "FireProjectile",
+        "MuzzleLocation"
+      ]
+    },
+    "Cake/Weapons/Sap/SapWeaponAimStatics.as": {
+      "known": [
+        "e981f59e35a4db668a47"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Sap/SapWeaponSettings.as": {
+      "known": [
+        "2675b27fb4c5f0ad468b"
+      ],
+      "members": []
+    },
+    "Cake/Weapons/Sap/SapWeaponWielderComponent.as": {
+      "known": [
+        "34b2e826592da3aefd54"
+      ],
+      "members": [
+        "AimTarget",
+        "Weapon"
+      ]
+    },
+    "Peanuts/Aiming/AutoAimStatics.as": {
+      "known": [
+        "8ff841a0237a2adb670a"
+      ],
+      "members": [
+        "AutoAimedAtComponent",
+        "bWasAimChanged"
+      ]
+    },
+    "Peanuts/Aiming/AutoAimTarget.as": {
+      "known": [
+        "83c2a294c30392d72a72"
+      ],
+      "members": [
+        "PlayerCanTarget",
+        "bIsAutoAimEnabled"
+      ]
+    },
+    "Peanuts/AutoMove/CharacterAutoMoveCapability.as": {
+      "known": [
+        "7121b29e274ab9ef2d34"
+      ],
+      "members": []
+    },
+    "Peanuts/AutoMove/CharacterAutoMoveComponent.as": {
+      "known": [
+        "9e53d73912458d764982"
+      ],
+      "members": [
+        "AutoMoveMode"
+      ]
+    },
+    "Peanuts/ButtonMash/ButtonMashHandleBase.as": {
+      "known": [
+        "55d5d61c742d59822c26"
+      ],
+      "members": [
+        "MashRateControlSide"
+      ]
+    },
+    "Peanuts/Fades/FadeManagerComponent.as": {
+      "known": [
+        "33fba18d237d71f9a15e"
+      ],
+      "members": [
+        "CurrentFadeAlpha"
+      ]
+    },
+    "Peanuts/Health/HealthBarWidget.as": {
+      "known": [
+        "e28747149f87ac8056fc"
+      ],
+      "members": [
+        "Health",
+        "MaxHealth",
+        "RecentHealth",
+        "WobbleDamageThreshold"
+      ]
+    },
+    "Peanuts/Movement/DefaultCharacterCollisionSolver.as": {
+      "known": [
+        "a626305dc65ba8929bcd"
+      ],
+      "members": []
+    },
+    "Peanuts/Movement/SplineLockStatics.as": {
+      "known": [
+        "94a326e08264a9c74095"
+      ],
+      "members": []
+    },
+    "Peanuts/Pendulum/PendulumComponent.as": {
+      "known": [
+        "b55f3afd093fdd29bc7a"
+      ],
+      "members": [
+        "PendulumPosition",
+        "SuccessFraction",
+        "bIsPendulumActive"
+      ]
+    },
+    "Peanuts/Triggers/HazeTriggerBase.as": {
+      "known": [
+        "a0aef1a094d928739880"
+      ],
+      "members": [
+        "NetTriggerEnter",
+        "bEnabled"
+      ]
+    },
+    "Rice/MainMenu/LobbyWidget.as": {
+      "known": [
+        "aac5a638d13daead8533",
+        "998a16024dc39c1cc5c7",
+        "2f8c1962cc84f94ba204"
+      ],
+      "members": [
+        "Identity"
+      ]
+    },
+    "Vino/BouncePad/BouncePad.as": {
+      "known": [
+        "21ac2a3049ab341e9c08"
+      ],
+      "members": []
+    },
+    "Vino/Buttons/OneShotButton.as": {
+      "known": [
+        "f6972a74ea49d23825c0"
+      ],
+      "members": [
+        "OnButtonPressed",
+        "bSingleUse"
+      ]
+    },
+    "Vino/Camera/Components/CameraUserComponent.as": {
+      "known": [
+        "382a0490d444d9c3570f"
+      ],
+      "members": []
+    },
+    "Vino/Camera/Components/WorldCameraShakeComponent.as": {
+      "known": [
+        "2d2184fbf30c7b146490"
+      ],
+      "members": [
+        "Play"
+      ]
+    },
+    "Vino/Checkpoints/Checkpoint.as": {
+      "known": [
+        "8795d0af786d2e4a6e31"
+      ],
+      "members": [
+        "GetPositionForPlayer",
+        "bCanCodyUse",
+        "bCanMayUse"
+      ]
+    },
+    "Vino/Checkpoints/Volumes/DeathVolume.as": {
+      "known": [
+        "6dbf65603f14047e15c5"
+      ],
+      "members": [
+        "DisableDeathVolume",
+        "bEnabled",
+        "bKillsCody",
+        "bKillsMay"
+      ]
+    },
+    "Vino/Collision/OverlapStatics.as": {
+      "known": [
+        "99293a839d944295da59"
+      ],
+      "members": []
+    },
+    "Vino/Interactions/InteractionComponent.as": {
+      "known": [
+        "200103b724c2191427dc"
+      ],
+      "members": [
+        "OnTriggerComponentActivated"
+      ]
+    },
+    "Vino/Interactions/OneShotInteraction.as": {
+      "known": [
+        "a83363dc4ffa38d86472"
+      ],
+      "members": [
+        "ActivePlayer",
+        "OnTriggerComponentActivated"
+      ]
+    },
+    "Vino/Interactions/ThreeShotInteraction.as": {
+      "known": [
+        "819b2ef08538b43b9040"
+      ],
+      "members": [
+        "ActivePlayer",
+        "CurrentAnimation"
+      ]
+    },
+    "Vino/LevelSpecific/Garden/ValveTurnInteractionActor.as": {
+      "known": [
+        "bda7bb86b29cf6d7182f"
+      ],
+      "members": [
+        "CurrentActivePlayer",
+        "EnterInteraction",
+        "ForceEnd",
+        "InputType",
+        "SyncComponent",
+        "bClockwiseIsCorrectInput"
+      ]
+    },
+    "Vino/LevelSpecific/Snowglobe/SnowGlobeForestCatapult.as": {
+      "known": [
+        "3af8338852b7e7bd7dd0"
+      ],
+      "members": [
+        "CrateCollision",
+        "LaunchedPlayer",
+        "PlayerInCrate",
+        "State"
+      ]
+    },
+    "Vino/LevelSpecific/Snowglobe/SnowGlobeMagnetSplineComponent.as": {
+      "known": [
+        "b4a8eeb2096f98acf579"
+      ],
+      "members": [
+        "Distance",
+        "ForceType",
+        "InfluenceMagnets",
+        "MagnetForce",
+        "SplineComp",
+        "SpringDistance",
+        "SpringForce",
+        "SpringType"
+      ]
+    },
+    "Vino/Movement/Capabilities/Sprint/CharacterSprintSettings.as": {
+      "known": [
+        "6b73cc3fe7458423f907"
+      ],
+      "members": [
+        "MoveSpeed"
+      ]
+    },
+    "Vino/Movement/Capabilities/Strafe/CharacterSlowStrafeCapability.as": {
+      "known": [
+        "42f00f96e38e6caf4e42"
+      ],
+      "members": []
+    },
+    "Vino/Movement/Capabilities/Swimming/SnowGlobeSwimmingComponent.as": {
+      "known": [
+        "523f23df2602feaf2a94"
+      ],
+      "members": [
+        "DesiredSpeed",
+        "IsSwimmingActive",
+        "SwimmingScore",
+        "SwimmingState",
+        "bIsInWater",
+        "bVortexActive"
+      ]
+    },
+    "Vino/Movement/Capabilities/Swimming/SwimmingSettings.as": {
+      "known": [
+        "f81640cd0e188c840576"
+      ],
+      "members": [
+        "DesiredCruise"
+      ]
+    },
+    "Vino/Movement/Capabilities/Swimming/Vortex/SwimmingVortex.as": {
+      "known": [
+        "9dff85df591bc5f8bc66"
+      ],
+      "members": [
+        "CapsuleComp"
+      ]
+    },
+    "Vino/Movement/Capabilities/Swimming/Vortex/SwimmingVortexSettings.as": {
+      "known": [
+        "16d41752608e4b2bc21a"
+      ],
+      "members": [
+        "DashAnticipationDistanceFromCenter",
+        "DashDirection",
+        "DashDragStrength",
+        "DashGravityLerpTimer",
+        "DashGravityStrength",
+        "DashImpulse"
+      ]
+    },
+    "Vino/Movement/Capabilities/WallSlide/CharacterWallSlideComponent.as": {
+      "known": [
+        "3cc2055644a4d5894f5b"
+      ],
+      "members": [
+        "ActiveWallHit",
+        "ActiveWallJumpVolumes",
+        "IsSliding",
+        "NormalPointingAwayFromWall",
+        "PrimitiveSlidingOn"
+      ]
+    },
+    "Vino/Movement/Capabilities/WallSlide/CharacterWallSlideSettings.as": {
+      "known": [
+        "da0808842a995a2296cd"
+      ],
+      "members": []
+    },
+    "Vino/Movement/Components/GroundPound/CharacterGroundPoundComponent.as": {
+      "known": [
+        "ac05ef9e32a316673178"
+      ],
+      "members": [
+        "ActiveState"
+      ]
+    },
+    "Vino/Movement/Components/LedgeGrab/LedgeGrabComponent.as": {
+      "known": [
+        "1d4e0e6c346120b8dee4"
+      ],
+      "members": [
+        "CurrentState",
+        "IsCurrentState"
+      ]
+    },
+    "Vino/Movement/Components/MovementComponent.as": {
+      "known": [
+        "137d45791de5e6e26e90"
+      ],
+      "members": []
+    },
+    "Vino/Movement/Components/WallSlideCallbackComponent.as": {
+      "known": [
+        "1a3b7de6561faa19f809"
+      ],
+      "members": [
+        "PlayerStartedSlidingOnActor",
+        "PlayerStoppedSlidingOnActor"
+      ]
+    },
+    "Vino/Movement/Dash/CharacterDashSettings.as": {
+      "known": [
+        "373ce55f1d0e98a00f85"
+      ],
+      "members": [
+        "EndSpeed",
+        "StartSpeed"
+      ]
+    },
+    "Vino/Movement/Grinding/GrindSpline.as": {
+      "known": [
+        "340fcd3175d366b70264"
+      ],
+      "members": [
+        "Spline",
+        "bGrindingAllowed"
+      ]
+    },
+    "Vino/Movement/Grinding/GrindStatics.as": {
+      "known": [
+        "d25d5b8a22918521e517"
+      ],
+      "members": []
+    },
+    "Vino/Movement/Grinding/UserGrindComponent.as": {
+      "known": [
+        "89bdb8ef83c8efb444ca"
+      ],
+      "members": [
+        "GetActiveGrindSpline",
+        "HasActiveGrindSpline",
+        "HasTargetGrindSpline",
+        "IsGrindingActive"
+      ]
+    },
+    "Vino/Movement/Jump/AirJumpsComponent.as": {
+      "known": [
+        "567f38950d54111401f4"
+      ],
+      "members": [
+        "CanJump",
+        "ResetJump"
+      ]
+    },
+    "Vino/Movement/Jump/CharacterAirJumpCapability.as": {
+      "known": [
+        "7e84905836a7bc2f811f"
+      ],
+      "members": []
+    },
+    "Vino/Movement/Jump/CharacterJumpBufferComponent.as": {
+      "known": [
+        "328aa663a87a2babc346"
+      ],
+      "members": [
+        "RegisterJump"
+      ]
+    },
+    "Vino/Movement/Jump/CharacterJumpSettings.as": {
+      "known": [
+        "0cf59514f28c396f227c"
+      ],
+      "members": [
+        "AirJumpImpulse",
+        "FloorJumpImpulse"
+      ]
+    },
+    "Vino/Movement/MovementSettings.as": {
+      "known": [
+        "9a814254ba138033406f"
+      ],
+      "members": [
+        "HorizontalAirSpeed",
+        "MoveSpeed"
+      ]
+    },
+    "Vino/Movement/MovementSystemTags.as": {
+      "known": [
+        "47a5c4c3ec87c7ec56f1"
+      ],
+      "members": []
+    },
+    "Vino/Movement/PlaneLock/PlaneConstraint.as": {
+      "known": [
+        "f4b4c97a26d6f2fae5e0"
+      ],
+      "members": [
+        "Normal",
+        "Origin",
+        "Plane"
+      ]
+    },
+    "Vino/Movement/PlaneLock/PlaneLockStatics.as": {
+      "known": [
+        "f50b8d3e0dd1a242f8ef"
+      ],
+      "members": []
+    },
+    "Vino/Movement/PlaneLock/PlaneLockUserComponent.as": {
+      "known": [
+        "da89168127717420b491"
+      ],
+      "members": [
+        "Constraint",
+        "IsActiveltyConstraining"
+      ]
+    },
+    "Vino/Movement/SplineLock/SplineLockComponent.as": {
+      "known": [
+        "fd02e02061e63750dddc"
+      ],
+      "members": [
+        "IsActiveltyConstraining"
+      ]
+    },
+    "Vino/Movement/Swinging/SwingAttachCapability.as": {
+      "known": [
+        "e2ab0aa6b8d0f525c668"
+      ],
+      "members": []
+    },
+    "Vino/Movement/Swinging/SwingPoint.as": {
+      "known": [
+        "9282257244e5b6de0d7e"
+      ],
+      "members": [
+        "SwingPointComponent"
+      ]
+    },
+    "Vino/Movement/Swinging/SwingPointComponent.as": {
+      "known": [
+        "7c05922cfbb6b3e6657e"
+      ],
+      "members": [
+        "AttachSettings",
+        "PlayerDetachTime",
+        "RopeLength",
+        "bEnabled"
+      ]
+    },
+    "Vino/Movement/Swinging/SwingSettings.as": {
+      "known": [
+        "83a927c39d058bef39e3"
+      ],
+      "members": [
+        "CooldownBehind"
+      ]
+    },
+    "Vino/Pickups/PickupActor.as": {
+      "known": [
+        "8d34b14a9069c4f94676"
+      ],
+      "members": [
+        "InteractionComponent",
+        "IsPickedUp"
+      ]
+    },
+    "Vino/Pickups/PlayerPickupComponent.as": {
+      "known": [
+        "6d29144f5759d1809d80"
+      ],
+      "members": [
+        "CurrentPickup",
+        "ForceDropInstant_Local_NoAnim",
+        "ForcePickUp",
+        "IsHoldingObject"
+      ]
+    },
+    "Vino/Pierceables/PierceBaseComponent.as": {
+      "known": [
+        "031f8fbd8bd04c6d6ad6"
+      ],
+      "members": [
+        "IsPierced",
+        "Pierced",
+        "Unpierced"
+      ]
+    },
+    "Vino/Pierceables/PierceStatics.as": {
+      "known": [
+        "425acddc3e93a788f3a1"
+      ],
+      "members": []
+    },
+    "Vino/Pierceables/PierceableComponent.as": {
+      "known": [
+        "c1b41a873dad77241b1d"
+      ],
+      "members": [
+        "ConsecutivelyPierced",
+        "IsPiercedBy",
+        "PushPiercingEvent",
+        "PushUnpiercingEvent"
+      ]
+    },
+    "Vino/PlayerHealth/PlayerHealthStatics.as": {
+      "known": [
+        "6c58485dae5bf2464970"
+      ],
+      "members": [
+        "IsPlayerDead",
+        "IsPlayerInIFrame",
+        "KillPlayer"
+      ]
+    },
+    "Vino/PlayerHealth/PlayerRespawnComponent.as": {
+      "known": [
+        "203c0caa5de9a04353fc"
+      ],
+      "members": [
+        "bIsGameOver",
+        "bIsRespawning",
+        "bManualGameOverTrigger",
+        "bRespawnBlocked"
+      ]
+    },
+    "Vino/Tilt/TiltComponent.as": {
+      "known": [
+        "23707bb358813b47df58"
+      ],
+      "members": [
+        "ClearRotationLockFromPlayer",
+        "CodyRotationLock",
+        "LeaveTiltActor",
+        "MayRotationLock",
+        "PlayerArray",
+        "bLocked"
+      ]
+    }
+  }
+}

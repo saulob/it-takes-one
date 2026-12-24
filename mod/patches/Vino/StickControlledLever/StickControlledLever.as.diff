@@ -1,0 +1,55 @@
+--- a/Vino/StickControlledLever/StickControlledLever.as
++++ b/Vino/StickControlledLever/StickControlledLever.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoAssist;
+ import Vino.Interactions.InteractionComponent;
+ import Peanuts.Audio.AudioStatics;
+ 
+@@ -105,6 +108,8 @@
+ 
+ 	default PrimaryActorTick.bStartWithTickEnabled = false;
+ 
++	AStickControlledLever ItoPartner;
++	bool bItoHoldForCrossing = false;
+ 	private AHazePlayerCharacter PlayerUser;
+ 	private float PlayerUserInput = 0.f;
+ 
+@@ -277,6 +282,13 @@
+ 		InteractionComp.Disable(n"IsInteractedWith");
+ 		PlayerUserInput = 0.f;
+ 		PlayerStartedInteracting.Broadcast(Player);
++		if (ItoPartner != nullptr && ItoSolo::IsHuman(Player) && ItoPartner.PlayerUsingLever == nullptr)
++		{
++			AHazePlayerCharacter Partner = Player.OtherPlayer;
++			if (ItoCoop::CanDoPart(Partner, this, "DungeonLevers") && Partner.GetAttachParentActor() == nullptr
++				&& !ItoAssist::IsBusy() && !ItoPartner.InteractionComp.IsDisabledForAnyReason(Partner.IsCody() ? EHazePlayerCondition::Cody : EHazePlayerCondition::May))
++				ItoPartner.InteractionComp.StartActivating(Partner);
++		}
+ 
+ 		SetActorTickEnabled(true);
+ 	}
+@@ -286,6 +298,8 @@
+ 	{
+ 		PlayerUser.SetCapabilityAttributeObject(n"StickControlledLever", nullptr);
+ 		PlayerLeft.Broadcast(PlayerUser);
++		if (ItoPartner != nullptr && ItoSolo::IsHuman(PlayerUser) && ItoPartner.PlayerUsingLever == PlayerUser.OtherPlayer && !bItoHoldForCrossing)
++			ItoPartner.NetForceStopLever();
+ 
+ 		if (AddedFeature != nullptr)
+ 			PlayerUser.RemoveLocomotionFeature(AddedFeature);
+@@ -308,5 +322,12 @@
+ 	void SetPlayerInput(float Input)
+ 	{
+ 		PlayerUserInput = Input;
++		if (ItoPartner == nullptr || !ItoSolo::IsCompanion(PlayerUser) || ItoPartner.PlayerUsingLever != PlayerUser.OtherPlayer)
++			return;
++		if (!ItoCoop::CanDoPart(PlayerUser, this, "DungeonLevers"))
++			return;
++		PlayerUserInput = ItoPartner.PlayerUserInput;
++		if (PlayerUserInput != 0.f && ItoAssist::PendingAssist() != 0)
++			ItoAssist::AcceptAssist("DungeonLevers", this, "both levers engaged");
+ 	}
+ }
+\ No newline at end of file

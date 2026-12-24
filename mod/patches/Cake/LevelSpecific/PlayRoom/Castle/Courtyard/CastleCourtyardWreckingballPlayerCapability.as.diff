@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardWreckingballPlayerCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CastleCourtyardWreckingballPlayerCapability.as
+@@ -5,6 +5,8 @@
+ import Vino.Movement.Jump.AirJumpsComponent;
+ import Cake.LevelSpecific.PlayRoom.Castle.Courtyard.CastleCourtyardCraneActor;
+ import Peanuts.SpeedEffect.SpeedEffectStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ class UCastleCourtyardWreckingballPlayerCapability : UHazeCapability
+ {
+@@ -142,6 +144,18 @@
+ 		SpeedEffect::RequestSpeedEffect(Player, Request);
+ 	}
+ 
++	// Solo: the companion has no stick input, so it swings with the push published for the human's own animation.
++	FVector ItoSwingInput(FVector OwnInput)
++	{
++		if (!ItoSolo::IsCompanion(Player))
++			return OwnInput;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(WreckingBall, "WreckingBall");
++		if (Human == nullptr || Human.GetAttachParentActor() != WreckingBall)
++			return FVector::ZeroVector;
++		const float Push = Human.IsMay() ? WreckingBall.MayBSSyncFloat.Value : WreckingBall.CodyBSSyncFloat.Value;
++		return WreckingBall.ActorForwardVector * Push;
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{
+@@ -153,6 +167,7 @@
+ 		}
+ 
+ 		FVector Input = GetAttributeVector(AttributeVectorNames::MovementDirection);
++		Input = ItoSwingInput(Input);
+ 
+ 		// Update blend space value
+ 		UHazeSmoothSyncFloatComponent BSSyncFloatComp = Player.IsMay() ? WreckingBall.MayBSSyncFloat : WreckingBall.CodyBSSyncFloat;

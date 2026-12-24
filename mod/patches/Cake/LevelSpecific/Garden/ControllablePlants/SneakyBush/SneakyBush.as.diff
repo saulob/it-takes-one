@@ -1,0 +1,26 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBush.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBush.as
+@@ -12,6 +12,8 @@
+ import Cake.LevelSpecific.Garden.ControllablePlants.Soil.SubmersibleSoilSneakyBush;
+ 
+ import void TriggerExitShapeBeginPlay() from "Cake.LevelSpecific.Garden.ControllablePlants.SneakyBush.SneakyBushExit";
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ bool CanGroundPoundIntoSneakyBush(AHazePlayerCharacter Player)
+ {
+@@ -167,6 +169,14 @@
+ 			auto ManagerComponent = UMoleStealthPlayerComponent::Get(Game::GetCody());
+ 			devEnsure(ManagerComponent != nullptr, "MoleStealthPlayerComponent, the MoleStealthManager must be created");
+ 			ManagerComponent.SetMayInsideBush(true);
++			const FVector Here = GetActorLocation();
++			if (ItoSolo::IsCompanion(Game::GetCody()) && ItoCoopTask::CanAct(ActivatingSoil)
++				&& UControllablePlantsComponent::Get(Game::GetCody()).bCanExitSoil && Here.X < -53000.f)
++			{
++				ItoCoopTask::Confirm(ActivatingSoil, "May reached the tunnel exit under cover");
++				ExitPlant();
++				return;
++			}
+ 			auto PlayerHazeAkComp = UHazeAkComponent::GetOrCreate(Player);
+ 			PlayerHazeAkComp.SetRTPCValue("Rtpc_Character_IsInBush", 1.f);
+ 		}

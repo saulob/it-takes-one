@@ -1,0 +1,32 @@
+--- a/Vino/LevelSpecific/Garden/ValveTurnInteractionCapability.as
++++ b/Vino/LevelSpecific/Garden/ValveTurnInteractionCapability.as
+@@ -5,6 +5,10 @@
+ import Vino.LevelSpecific.Garden.ValveTurnData;
+ import Vino.Tutorial.TutorialPrompt;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoControl;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoDrawingToy;
+ 
+ class UValveTurnInteractionCapability : UHazeCapability
+ {
+@@ -84,6 +88,8 @@
+ 		if(GetActionStatus(n"ForceEndValveTurn") == EActionStateStatus::Active)
+ 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 
++		if (ItoSolo::IsCompanion(PlayerOwner) && ItoAssist::ShouldLetGo(PlayerOwner))
++			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 		if(WasActionStarted(ActionNames::Cancel))
+ 			return EHazeNetworkDeactivation::DeactivateUsingCrumb;
+ 
+@@ -361,6 +367,9 @@
+ 	{
+ 		const FVector2D InputRawStick = GetAttributeVector2D(AttributeVectorNames::LeftStickRaw);
+ 		FVector InputDir(InputRawStick.X, InputRawStick.Y, 0.f);
++		if (ItoSolo::IsCompanion(PlayerOwner))
++			ItoControl::ValveInput(PlayerOwner, InteractionActor, InteractionActor.InputType == EValveTurnInputType::Rotating, DeltaTime, InputDir);
++		ItoDrawingToy::SteerValve(PlayerOwner, InteractionActor, InputDir);
+ 		const float InputSize = InputDir.Size();
+ 
+ 		// We give us some time to come back to a valid input

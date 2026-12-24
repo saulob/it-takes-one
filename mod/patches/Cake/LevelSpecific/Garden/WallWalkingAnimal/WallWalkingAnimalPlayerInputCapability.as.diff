@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalPlayerInputCapability.as
++++ b/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimalPlayerInputCapability.as
+@@ -6,6 +6,7 @@
+ import Cake.LevelSpecific.Garden.Vine.VineComponent;
+ import Cake.LevelSpecific.Garden.WaterHose.WaterHoseComponent;
+ import Cake.LevelSpecific.Garden.Sickle.SickleTags;
++import ItTakesOne.ItoSolo;
+ 
+ class UWallWalkingAnimalPlayerInputCapability : UHazeCapability
+ {
+@@ -76,6 +77,8 @@
+ 		const FRotator ControlRotation = Math::MakeRotFromYZ(Player.GetControlRotation().RightVector, AnimalComp.CurrentAnimal.GetMovementWorldUp());
+ 		const FVector RawStick = GetAttributeVector(AttributeVectorNames::MovementRaw);
+ 		FVector CurrentInput = ControlRotation.GetForwardVector() * RawStick.X + ControlRotation.GetRightVector() * RawStick.Y;
++		if (ItoSolo::IsCompanion(Player) && AnimalComp.CurrentAnimal.bItoSteers)
++			CurrentInput = AnimalComp.CurrentAnimal.ItoWay;
+ 		
+ 		// Update the input
+ 		Player.SetCapabilityAttributeVector(AttributeVectorNames::MovementDirection, CurrentInput);

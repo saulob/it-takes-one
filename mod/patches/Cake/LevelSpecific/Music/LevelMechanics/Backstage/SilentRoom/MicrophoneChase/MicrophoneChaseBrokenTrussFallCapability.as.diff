@@ -1,0 +1,37 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseBrokenTrussFallCapability.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseBrokenTrussFallCapability.as
+@@ -1,5 +1,6 @@
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.MicrophoneChase.MicrophoneChaseBrokenTrussComponent;
++import ItTakesOne.ItoSolo;
+ 
+ class UMicrophoneChaseBrokenTrussFall : UCharacterMovementCapability
+ {
+@@ -115,6 +116,11 @@
+ 					CrumbComp.LeaveAndTriggerDelegateCrumb(FHazeCrumbDelegate(this, n"Crumb_UseGrapple"), CrumbParams);
+ 					bPressOnce = true;
+ 				}
++				else if (!bPressOnce && ItoGrapplesAfterHuman())
++				{
++					bPressOnce = true;
++					BrokenTrussComp.PlayerUsedGrappleDuringBrokenTruss(Player);
++				}
+ 			}
+ 		}
+ 		else
+@@ -126,6 +132,15 @@
+ 
+ 		MoveCharacter(FreeFallMove, n"SkyDive");
+ 		CrumbComp.LeaveMovementCrumb();
++	}
++
++	// The grapple takes the spline away from whoever used it.
++	bool ItoGrapplesAfterHuman() const
++	{
++		if (!ItoSolo::IsCompanion(Player))
++			return false;
++		UMicrophoneChaseBrokenTrussComponent Human = UMicrophoneChaseBrokenTrussComponent::Get(Player.OtherPlayer);
++		return Human != nullptr && Human.SplineComp == nullptr;
+ 	}
+ 
+ 	UFUNCTION()

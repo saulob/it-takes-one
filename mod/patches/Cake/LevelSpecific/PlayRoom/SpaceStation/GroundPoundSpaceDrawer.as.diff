@@ -1,0 +1,45 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/GroundPoundSpaceDrawer.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/GroundPoundSpaceDrawer.as
+@@ -1,5 +1,6 @@
+ import Vino.Buttons.GroundPoundButton;
+ import Vino.Movement.Components.GroundPound.GroundPoundGuideComponent;
++import ItTakesOne.ItoCoop;
+ 
+ class AGroundPoundSpaceDrawer : AHazeActor
+ {
+@@ -38,6 +39,7 @@
+     UAkAudioEvent SpaceDrawerPushEvent;
+ 
+     bool bReturning = false;
++    const float ItoStepReach = 700.f;
+ 
+     UFUNCTION(BlueprintEvent)
+     void BP_SpaceDrawerPush()
+@@ -88,10 +90,27 @@
+     void BeginPlay()
+     {
+         if (Button != nullptr)
++        {
+             Button.OnButtonGroundPoundStarted.AddUFunction(this, n"ButtonPounded");
++            System::SetTimer(this, n"ItoPushForCody", 0.25f, true);
++        }
+ 
+         MoveDrawerTimeLike.BindUpdate(this, n"UpdateMoveDrawer");
+         MoveDrawerTimeLike.BindFinished(this, n"FinishMoveDrawer");
++    }
++
++    // Solo: May pounds the buttons on the drawers' backs from the gravity-boots wall so they step out for Cody's climb; for
++    // the human Cody the companion May pounds the drawers beside him through the button's own press.
++    UFUNCTION()
++    void ItoPushForCody()
++    {
++        AHazePlayerCharacter Cody = Game::GetCody();
++        const FVector Step = ActorLocation + ActorForwardVector * TargetLocation.X;
++        if (bReturning || Cody.ActorLocation.Distance(Step) > ItoStepReach || !Button.ItoCanBePressedForCompanion())
++            return;
++        AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Cody, "SpaceDrawerStep", "companion May pounds the drawer button");
++        if (Companion != nullptr)
++            Button.ItoPressForCompanion(Companion);
+     }
+ 
+     UFUNCTION()

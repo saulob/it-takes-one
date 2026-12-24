@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Tree/GliderSquirrel/GliderSquirrel.as
++++ b/Cake/LevelSpecific/Tree/GliderSquirrel/GliderSquirrel.as
+@@ -6,6 +6,7 @@
+ import Peanuts.Aiming.AutoAimTarget;
+ import Peanuts.Health.HealthBarWidget;
+ import Vino.AI.GUI.EnemyIndicatorWidget;
++import ItTakesOne.ItoDamage;
+ 
+ event void FOnSquirrelTakeDamage();
+ 
+@@ -114,7 +115,9 @@
+ 		if (IsDead())
+ 			return;
+ 
++		const int ItoExtraDamage = FMath::Max(0, FMath::RoundToInt(ItoDamage::Scale(1.f, this, Health, "glider squirrel")) - 1);
+ 		Health--;
++		Health -= ItoExtraDamage;
+ 		OnTakeDamage.Broadcast();
+ 
+ 		if (IsDead())

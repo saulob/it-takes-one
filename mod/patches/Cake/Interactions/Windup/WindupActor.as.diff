@@ -1,0 +1,50 @@
+--- a/Cake/Interactions/Windup/WindupActor.as
++++ b/Cake/Interactions/Windup/WindupActor.as
+@@ -1,6 +1,9 @@
+ import Vino.Interactions.TriggerInteraction;
+ import Vino.Interactions.InteractionComponent;
+ import Cake.Interactions.Windup.WindupCapability;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ event void FOnWindupFinishedEvent(AWindupActor WindupActor);
+ event void FAudioOnWindupFinishedEvent(AWindupActor WindupActor);
+@@ -378,6 +381,8 @@
+ 			else
+ 			{	
+ 				// Update the actor actording to the players input direction
++				if (ItoSolo::IsSessionActive())
++					ItoMirrorWindInput();
+ 				if(PlayerData[0].CurrentWindInput != EWindupInputActorDirection::None && PlayerData[0].CurrentWindInput == PlayerData[1].CurrentWindInput)
+ 				{
+ 					if(PlayerData[0].CurrentWindInput == EWindupInputActorDirection::Forward)
+@@ -532,6 +537,28 @@
+ 		}
+ 	}
+ 
++	// True while the companion is on its way to the free handle; the key waits for it like it waits for a second player.
++	bool ItoCompanionComing()
++	{
++		return false;
++	}
++
++	// Solo: the key turns only while both handles push the same way; a handle with no companion on it follows the human's direction.
++	private void ItoMirrorWindInput()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Human == nullptr || Companion == nullptr || Human == Companion)
++			return;
++		const FWindupPlayerData& HumanData = PlayerData[int(Human.Player)];
++		if (!HumanData.bIsInteracting || PlayerData[int(Companion.Player)].bIsInteracting)
++			return;
++		ItoAssist::ReportMechanism(this, "WindupKey", "WindupKey", "turns only while both players wind the same way; the companion takes the other handle and winds with the human");
++		if (!ItoSolo::ShouldAdapt(this, "WindupKey") || ItoCompanionComing())
++			return;
++		PlayerData[int(Companion.Player)].CurrentWindInput = HumanData.CurrentWindInput;
++	}
++
+ 	EWindupInputActorDirection GetInputType(AHazePlayerCharacter Player)const
+ 	{
+ 		return PlayerData[int(Player.Player)].CurrentWindInput;

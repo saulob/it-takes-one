@@ -1,0 +1,188 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/PlasmaBall.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/PlasmaBall.as
+@@ -5,6 +5,9 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Peanuts.Network.RelativeCrumbLocationCalculator;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.PlasmaBallEffectComponent;
++import Vino.Buttons.OneShotButton;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
+ 
+ UCLASS(Abstract)
+ class APlasmaBall : AHazeActor
+@@ -91,6 +94,24 @@
+ 
+ 	UPlasmaBallEffectComponent EffectComp;
+ 
++	AOneShotButton ItoDoorButton;
++	bool bItoDoorButtonPressed = false;
++	const float ItoButtonReach = 1000.f;
++	const float ItoButtonAbove = 400.f;
++	const float ItoButtonSearch = 6000.f;
++	float ItoNextButtonSearch = 0.f;
++	bool bItoMayOnBall = false;
++	float ItoMayOffSince = 0.f;
++	TArray<FVector> ItoRideTrail;
++	FVector ItoRideLast;
++	AOneShotButton ItoTrailButton;
++	const float ItoRideCentre = 80.f;
++	const float ItoRideLean = 250.f;
++	const float ItoTrailStep = 150.f;
++	const int ItoTrailMax = 400;
++	const float ItoReturnDelay = 2.f;
++	const float ItoReturnClearance = 650.f;
++
+     UFUNCTION(BlueprintOverride)
+     void BeginPlay()
+     {
+@@ -129,6 +150,8 @@
+ 	{
+ 		UHazeCrumbComponent CrumbComp = UHazeCrumbComponent::Get(Player);
+ 		CrumbComp.MakeCrumbsUseCustomWorldCalculator(URelativeCrumbLocationCalculator::StaticClass(), this, PlasmaBallMesh);
++		if (Player.IsMay())
++			bItoMayOnBall = true;
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)
+@@ -136,6 +159,11 @@
+ 	{
+ 		UHazeCrumbComponent CrumbComp = UHazeCrumbComponent::Get(Player);
+ 		CrumbComp.RemoveCustomWorldCalculator(this);
++		if (Player.IsMay())
++		{
++			bItoMayOnBall = false;
++			ItoMayOffSince = Time::GetGameTimeSeconds();
++		}
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -147,6 +175,119 @@
+ 	void UpdatePlayerInput(FVector2D Input)
+ 	{
+ 		CurrentPlayerInput = Input;
++	}
++
++	// Solo: May rides the ball to the wall and presses the single-use button on top of it, which opens the door below.
++	void ItoPressDoorButtonForMay()
++	{
++		if (bItoDoorButtonPressed || !bInteracting || !ItoCoop::HumanCountsForBoth(this, Game::GetCody(), "PlasmaBallDoorButton"))
++			return;
++		if (ItoDoorButton == nullptr && (Time::GetGameTimeSeconds() < ItoNextButtonSearch || !ItoFindDoorButton()))
++			return;
++		const FVector Offset = ItoDoorButton.ActorLocation - ActorLocation;
++		if (Offset.Z < ItoButtonAbove || Math::ConstrainVectorToPlane(Offset, FVector::UpVector).Size() > ItoButtonReach)
++			return;
++		bItoDoorButtonPressed = true;
++		ItoDoorButton.DisableInteraction(n"Used");
++		ItoDoorButton.OnButtonPressed.Broadcast();
++		ItoLog::Info("PlasmaBall", "the ball reached the wall; the button on top is pressed for May");
++	}
++
++	// Solo: with the human May riding and nobody pushing, the ball rolls at the pushing speed, with the sweep Cody's push
++	// uses, away from the side she steps toward: her steps turn it like a free ball, and its turning top carries her back
++	// over the centre, as she keeps running against Cody's roll in the original. Once she is down on the floor it retraces
++	// its own path toward where she boarded, never onto her.
++	void ItoRollForMay(float DeltaTime)
++	{
++		AHazePlayerCharacter May = Game::GetMay();
++		const FVector Ball = ActorLocation;
++		if (Ball.Distance(ItoRideLast) > ItoTrailStep)
++			ItoRideTrail.Empty();
++		ItoRideLast = Ball;
++		if (bInteracting || !Game::GetCody().HasControl() || !ItoCoop::HumanCountsForBoth(this, May, "PlasmaBallRide"))
++		{
++			ItoRideTrail.Empty();
++			return;
++		}
++		ItoWatchDoorButton();
++		FVector Desired = FVector::ZeroVector;
++		const FVector ToMay = Math::ConstrainVectorToPlane(May.ActorLocation - Ball, FVector::UpVector);
++		if (bItoMayOnBall)
++		{
++			Desired = ToMay.GetSafeNormal() * -FMath::Clamp((ToMay.Size() - ItoRideCentre) / ItoRideLean, 0.f, 1.f);
++			ItoRecordTrail();
++		}
++		else if (ItoRideTrail.Num() > 0 && May.ActorLocation.Z < Ball.Z && Time::GetGameTimeSeconds() - ItoMayOffSince > ItoReturnDelay)
++		{
++			const FVector Crumb = ItoRideTrail[ItoRideTrail.Num() - 1];
++			const FVector ToCrumb = Math::ConstrainVectorToPlane(Crumb - Ball, FVector::UpVector);
++			if (ToCrumb.Size() < ItoTrailStep * 0.5f)
++				ItoRideTrail.RemoveAt(ItoRideTrail.Num() - 1);
++			else if (ToMay.Size() > ItoReturnClearance || ToMay.DotProduct(ToCrumb) <= 0.f)
++				Desired = ToCrumb.GetSafeNormal();
++		}
++		MovementDirection = FMath::VInterpTo(MovementDirection, Desired, DeltaTime, 2.f);
++		if (MovementDirection.Size() < 0.01f)
++			return;
++		const FVector MovementDelta = MovementDirection * MaximumPushingPower * DeltaTime;
++		FHitResult HitResult;
++		AddActorWorldOffset(MovementDelta, true, HitResult, false);
++		ItoRideLast = ActorLocation;
++		if (HitResult.bBlockingHit)
++			return;
++		SmoothSyncVectorComp.SetValue(ActorLocation);
++		FRotator BallRotation = FRotator(-MovementDirection.X, 0.f, MovementDirection.Y) * MaximumRotationRate * DeltaTime;
++		CurRotationRate = FMath::RInterpTo(CurRotationRate, BallRotation, DeltaTime, 2.f);
++		PlasmaBallMesh.AddWorldRotation(CurRotationRate);
++	}
++
++	// Once the door button is pressed the ball belongs past the door, so the path back to the first boarding is dropped.
++	void ItoWatchDoorButton()
++	{
++		if (ItoTrailButton != nullptr || ItoRideTrail.Num() == 0)
++			return;
++		if (ItoDoorButton == nullptr && (Time::GetGameTimeSeconds() < ItoNextButtonSearch || !ItoFindDoorButton()))
++			return;
++		ItoTrailButton = ItoDoorButton;
++		ItoTrailButton.OnButtonPressed.AddUFunction(this, n"ItoDropTrail");
++	}
++
++	UFUNCTION()
++	void ItoDropTrail()
++	{
++		ItoRideTrail.Empty();
++	}
++
++	void ItoRecordTrail()
++	{
++		const FVector Ball = ActorLocation;
++		if (ItoRideTrail.Num() > 0 && Ball.Distance(ItoRideTrail[ItoRideTrail.Num() - 1]) < ItoTrailStep)
++			return;
++		if (ItoRideTrail.Num() >= ItoTrailMax)
++			ItoRideTrail.RemoveAt(0);
++		ItoRideTrail.Add(Ball);
++	}
++
++	bool ItoFindDoorButton()
++	{
++		ItoNextButtonSearch = Time::GetGameTimeSeconds() + 2.f;
++		TArray<AActor> Found;
++		Gameplay::GetAllActorsOfClass(AOneShotButton::StaticClass(), Found);
++		float Best = ItoButtonSearch;
++		const FVector Ball = ActorLocation;
++		for (AActor Actor : Found)
++		{
++			AOneShotButton Button = Cast<AOneShotButton>(Actor);
++			if (Button == nullptr || !Button.bSingleUse || Button.ActorLocation.Z - Ball.Z < ItoButtonAbove)
++				continue;
++			const float Distance = Button.ActorLocation.Distance(Ball);
++			if (Distance < Best)
++			{
++				Best = Distance;
++				ItoDoorButton = Button;
++			}
++		}
++		return ItoDoorButton != nullptr;
+ 	}
+ 
+ 	UFUNCTION()
+@@ -174,6 +315,9 @@
+ 		MayDir = MayDir.GetSafeNormal();
+ 
+ 		TheDot = MayDir.DotProduct(BallVelocity.GetSafeNormal());
++
++		ItoPressDoorButtonForMay();
++		ItoRollForMay(DeltaTime);
+ 
+ 		FVector CurVelocity = FVector::ZeroVector;
+ 		

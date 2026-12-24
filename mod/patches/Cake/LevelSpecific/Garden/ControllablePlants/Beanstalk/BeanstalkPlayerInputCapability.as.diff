@@ -1,0 +1,27 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/BeanstalkPlayerInputCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/Beanstalk/BeanstalkPlayerInputCapability.as
+@@ -1,6 +1,8 @@
+ import Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent;
+ import Cake.LevelSpecific.Garden.ControllablePlants.Beanstalk.BeanstalkTags;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoGardenPlant;
++import ItTakesOne.ItoSolo;
+ 
+ class UBeanstalkPlayerInputCapability : UHazeCapability
+ {
+@@ -145,6 +147,15 @@
+ 			MovementDirection = -1.0f;
+ 		}
+ 
++		FVector ItoInput;
++		float ItoGrowth = 0.f;
++		bool bItoLeaf = false;
++		bool bItoExit = false;
++		if (ItoSolo::IsCompanion(Player) && ItoGardenPlant::OperateStalk(Player, Beanstalk, ItoInput, ItoGrowth, bItoLeaf, bItoExit))
++		{
++			Beanstalk.UpdatePlayerInput(ItoInput, ItoGrowth, bItoLeaf, bItoExit, false);
++			return;
++		}
+ 		Beanstalk.UpdatePlayerInput(PlayerInput, MovementDirection, bShouldSpawnLeaf, bShouldExit, bWasReverseStopped);
+ 	}
+ 

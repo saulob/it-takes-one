@@ -1,0 +1,51 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Magnetic/TownDoorLock/TownDoorLock.as
++++ b/Cake/LevelSpecific/SnowGlobe/Magnetic/TownDoorLock/TownDoorLock.as
+@@ -1,3 +1,6 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
++
+ event void FTownDoorUnlockEventSignature();
+ event void FTownDoorPinStateChangedEventSignature(bool IsPinned);
+ 
+@@ -51,6 +54,9 @@
+ 
+ 	bool bBluePinWasAlignedLastFrame = false;
+ 	bool bRedPinWasAlignedLastFrame = false;
++
++	bool bItoRedLatched = false;
++	bool bItoBlueLatched = false;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -117,6 +123,23 @@
+ 		RedPin.SetRelativeLocation(RedPinDesiredLocation);
+ 	}
+ 
++	// Solo: one player turns the two wheels one after the other, so a pin stays in once its wheel was aligned.
++	void ItoLatchAlignedPins()
++	{
++		if (!ItoSolo::IsSessionActive())
++			return;
++		if ((bRedPinIsAligned && !bItoRedLatched) || (bBluePinIsAligned && !bItoBlueLatched))
++		{
++			if (ItoCoop::HumanCountsForBoth(this, ItoSolo::GetHuman(), "TownDoorLock"))
++			{
++				bItoRedLatched = bItoRedLatched || bRedPinIsAligned;
++				bItoBlueLatched = bItoBlueLatched || bBluePinIsAligned;
++			}
++		}
++		bRedPinIsAligned = bRedPinIsAligned || bItoRedLatched;
++		bBluePinIsAligned = bBluePinIsAligned || bItoBlueLatched;
++	}
++
+ 	void CheckIsAligned()
+ 	{
+ 		float BlueDotToAlignDirection01 = AlignDirection01.WorldRotation.ForwardVector.DotProduct(BlueWheelDirection.ActorForwardVector);
+@@ -137,6 +160,7 @@
+ 		{
+ 			bRedPinIsAligned = true;
+ 		}
++		ItoLatchAlignedPins();
+ 
+ 		if (bRedPinIsAligned && !bRedPinWasAlignedLastFrame)
+ 		{

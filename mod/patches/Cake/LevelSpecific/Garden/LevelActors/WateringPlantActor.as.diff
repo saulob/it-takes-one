@@ -1,0 +1,86 @@
+--- a/Cake/LevelSpecific/Garden/LevelActors/WateringPlantActor.as
++++ b/Cake/LevelSpecific/Garden/LevelActors/WateringPlantActor.as
+@@ -2,6 +2,9 @@
+ import Cake.LevelSpecific.Garden.Vine.VineImpactComponent;
+ import Peanuts.Aiming.AutoAimTarget;
+ import Vino.ActivationPoint.DummyActivationPoint;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoopTask;
+ 
+ event void FOnWateringPlantFinished();
+ event void FOnWateringStarted();
+@@ -229,6 +232,9 @@
+ 				bIsDecaying = false;
+ 		}
+ 
++		ItoKeepLogFlowerForHumanCody();
++		ItoLogPartner();
++
+ 		//Test to allow lookat of players via ABP.
+ /* 
+ 		if(bUseLookAtCodyPosition && bIsAttached)
+@@ -239,6 +245,15 @@
+ 		{
+ 			PlayerPosition = FVector::ZeroVector;
+ 		} */
++	}
++
++	// Log flowers accept water only while May stands in the level trigger; a human Cody stands in for her.
++	private void ItoKeepLogFlowerForHumanCody()
++	{
++		if (!bIsLogSectionVariant || !bIsAttached || bIsFinished || WaterHoseComp.PlayerCanValidate(Game::GetMay()))
++			return;
++		if (ItoCoop::HumanCountsForBoth(this, Game::GetCody(), "GardenLogFlower"))
++			WaterHoseComp.ChangeValidActivator(EHazeActivationPointActivatorType::May);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -275,6 +290,8 @@
+ 		HazeAkComp.HazePostEvent(StopIdleEvent);
+ 		
+ 		bIsFinished = true;
++		if (bIsLogSectionVariant && ItoCoopTask::IsActive(this))
++			ItoCoopTask::Confirm(this, "log escape flower fully watered");
+ 		OnWateringPlantFinished.Broadcast();
+ 	}
+ 
+@@ -312,4 +329,38 @@
+ 		DummyVineComp.ChangeValidActivator(EHazeActivationPointActivatorType::None);
+ 		DummyWaterComp.ChangeValidActivator(EHazeActivationPointActivatorType::None);
+ 	}
++
++	bool bItoHoldingLog = false;
++	float ItoLogAskedAt = -1.f;
++
++	// The companion uses its own vine or hose on the escape flower; only when that had no effect in time is the same impact applied.
++	void ItoLogPartner()
++	{
++		if (!bIsLogSectionVariant || bIsFinished)
++			return;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "GardenLog");
++		const bool bMay = Human != nullptr && Human.IsMay();
++		const bool bAsked = Human != nullptr && (bMay ? bIsMayInRangeOfLogVariant : bIsAttached);
++		const float Now = Time::GetGameTimeSeconds();
++		if (!bAsked)
++			ItoLogAskedAt = -1.f;
++		else if (ItoLogAskedAt < 0.f)
++			ItoLogAskedAt = Now;
++		if (bAsked && ItoCoop::CanDrive(Human.OtherPlayer, this, "GardenLog"))
++		{
++			if (Now - ItoLogAskedAt < 4.f)
++				return;
++			if (bMay && !bIsAttached && VineImpactComp.IsValidTarget())
++			{
++				VineImpactComp.VineConnected();
++				bItoHoldingLog = bIsAttached;
++			}
++			if (!bMay && WaterHoseComp.CurrentWaterLevel < 0.05f && WaterHoseComp.PlayerCanValidate(Game::GetMay()))
++				WaterHoseComp.BeginHitByWater(0.5f);
++			return;
++		}
++		if (bItoHoldingLog && bIsAttached && ItoSolo::IsCompanion(Game::GetCody()))
++			VineImpactComp.VineDisconnected();
++		bItoHoldingLog = false;
++	}
+ }

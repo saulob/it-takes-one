@@ -1,0 +1,22 @@
+--- a/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDismountCapability.as
++++ b/Cake/LevelSpecific/Garden/JumpingFrog/JumpingFrogDismountCapability.as
+@@ -2,6 +2,8 @@
+ import Vino.Tutorial.TutorialStatics;
+ import Cake.LevelSpecific.Garden.VOBanks.GardenFrogPondVOBank;
+ import Cake.LevelSpecific.Garden.JumpingFrog.JumpingFrogWaterJumpCapability;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ class UJumpingFrogDismountCapability : UHazeCapability
+ {
+@@ -84,6 +86,10 @@
+ 					PlayFoghornVOBankEvent(VOBank, n"FoghornDBGardenFrogPondMainFountainPuzzleTopFrogFrench", Actor = RideComponent.Frog);
+ 			}
+ 
++			if (ItoSolo::IsCompanion(Player) && ItoCoop::CanDrive(Player, RideComponent.Frog, "FrogRide")
++				&& !RideComponent.Frog.bItoCrossing && (Player.IsMay() || GetJumpingFrog(Player.OtherPlayer) == nullptr))
++				Player.SetCapabilityActionState(n"Dismount", EHazeActionState::ActiveForOneFrame);
++
+ 			if(WasActionStarted(ActionNames::Cancel))
+ 			{
+ 				Player.SetCapabilityActionState(n"Dismount", EHazeActionState::ActiveForOneFrame);

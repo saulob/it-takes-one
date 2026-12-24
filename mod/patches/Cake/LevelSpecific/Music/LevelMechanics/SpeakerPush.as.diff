@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/SpeakerPush.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/SpeakerPush.as
+@@ -2,6 +2,7 @@
+ import Cake.LevelSpecific.Music.Cymbal.CymbalComponent;
+ import Cake.LevelSpecific.Music.Cymbal.Cymbal;
+ import Cake.LevelSpecific.Music.LevelMechanics.SpeakerPushManager;
++import ItTakesOne.ItoCoop;
+ 
+ class ASpeakerPush : AHazeActor
+ {
+@@ -96,6 +97,8 @@
+ 			{
+ 				if (bHitCymbal)
+ 					continue;
++				if (ItoCoop::HumanCountsForBoth(this, Game::GetMay(), "CymbalShieldCover"))
++					continue;
+ 
+ 				SpeakerPushManager.PushPlayerMay(Game::GetMay());
+ 				bHitAnyPlayer = true;

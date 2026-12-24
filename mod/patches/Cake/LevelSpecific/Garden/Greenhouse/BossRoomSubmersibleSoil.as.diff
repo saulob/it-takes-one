@@ -1,0 +1,32 @@
+--- a/Cake/LevelSpecific/Garden/Greenhouse/BossRoomSubmersibleSoil.as
++++ b/Cake/LevelSpecific/Garden/Greenhouse/BossRoomSubmersibleSoil.as
+@@ -6,6 +6,9 @@
+ import Peanuts.Triggers.PlayerTrigger;
+ import Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlantsComponent;
+ import Peanuts.Aiming.AutoAimTarget;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoopTask;
+ 
+ event void FOnPlayerSubmergedInBossSoil(AHazePlayerCharacter Player);
+ event void FOnPlayerLeftBossSoil();
+@@ -179,6 +182,11 @@
+ 
+ 		MakeBossSoilNotUsable();
+ 		OnPlayerSubmergedInBossSoil.Broadcast(PlayerInSoil);
++		if (ItoSolo::IsCompanion(Player))
++		{
++			ItoCoopTask::Confirm(this, "Cody is inside the soil under Joy");
++			ItoCoop::EnterSeat(Player, this, "boss soil");
++		}
+ 		
+ 	}
+ 
+@@ -210,6 +218,7 @@
+ 		JumpData.AdditionalHeight = 800;
+ 		JumpData.Transform = ActorToJumpTo.GetActorTransform();
+ 		JumpTo::ActivateJumpTo(PlayerInSoil, JumpData);
++		ItoCoop::LeaveSeat(PlayerInSoil, this);
+ 
+ 		OnPlayerLeftBossSoil.Broadcast();
+ 	}

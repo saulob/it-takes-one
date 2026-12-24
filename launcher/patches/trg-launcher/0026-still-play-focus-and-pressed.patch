@@ -1,0 +1,137 @@
+diff --git a/include/trg/launcher.h b/include/trg/launcher.h
+index 785752e..84c6790 100644
+--- a/include/trg/launcher.h
++++ b/include/trg/launcher.h
+@@ -65,6 +65,8 @@ struct Theme {
+   ImVec4 warn;          // "Game files needed" card
+   ImVec4 good_dot;
+   ImVec4 warn_dot;      // also the sidebar's attention dot
++  std::optional<ImVec4> accent_active;  // a pressed accent button; default: accent_hot
++  std::optional<ImVec4> focus;          // the keyboard focus frame; default: accent
+ 
+   // Deep space blue with a green accent (Outpost Kaloki X).
+   static Theme Midnight();
+@@ -236,6 +238,7 @@ struct LauncherConfig {
+   bool save_on_play = true;
+   bool save_button = true;           // the Save button and Ctrl+S
+   std::function<bool()> show_play;   // default: always
++  bool play_pulse = true;            // false: PLAY is still, for a host that draws only on events
+ };
+ 
+ // --------------------------------------------------------------------- ui ---
+diff --git a/include/trg/platform.h b/include/trg/platform.h
+index 0918b0a..e704c65 100644
+--- a/include/trg/platform.h
++++ b/include/trg/platform.h
+@@ -44,6 +44,8 @@ std::string BrowseForFolder(const std::string& title);
+ // Finder or the Linux file manager.
+ void OpenInFileManager(const std::string& utf8_path);
+ void OpenUrl(const std::string& url);
++// Takes the place of the browser, for tests; empty restores it.
++void SetUrlOpener(std::function<void(const std::string&)> opener);
+ 
+ // True while Shift is held: the "bring the launcher back" override.
+ bool ShiftHeld();
+diff --git a/src/launcher.cpp b/src/launcher.cpp
+index 7867d90..027c857 100644
+--- a/src/launcher.cpp
++++ b/src/launcher.cpp
+@@ -74,7 +74,7 @@ void ApplyTheme(const Theme& t, float s, float font_size) {
+   c[ImGuiCol_TableBorderStrong] = t.border_panel;
+   c[ImGuiCol_TableRowBg] = ImVec4(0, 0, 0, 0);
+   c[ImGuiCol_TableRowBgAlt] = ImVec4(0, 0, 0, 0);
+-  c[ImGuiCol_NavCursor] = t.accent;
++  c[ImGuiCol_NavCursor] = t.focus.value_or(t.accent);
+   c[ImGuiCol_ModalWindowDimBg] = ImVec4(0, 0, 0, 0.6f);
+ }
+ 
+@@ -100,7 +100,7 @@ ImFont* LoadFirstFont(std::initializer_list<std::string> paths, float size) {
+ void PushAccent(const Theme& t) {
+   ImGui::PushStyleColor(ImGuiCol_Button, t.accent);
+   ImGui::PushStyleColor(ImGuiCol_ButtonHovered, t.accent_hot);
+-  ImGui::PushStyleColor(ImGuiCol_ButtonActive, t.accent_hot);
++  ImGui::PushStyleColor(ImGuiCol_ButtonActive, t.accent_active.value_or(t.accent_hot));
+   ImGui::PushStyleColor(ImGuiCol_Text, t.on_accent);
+ }
+ 
+@@ -1027,7 +1027,7 @@ void Ui::SponsorCard(const char* message, const char* note) {
+   const float link_w = link_font->CalcTextSizeA(link_size, FLT_MAX, 0.0f, shown.c_str()).x;
+   ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
+   LinkText(dl, "##sponsor_url", ImVec2(button_x + (button.x - link_w) * 0.5f, button_y + button.y + link_gap),
+-           link_font, link_size, Col(kSponsorLinkColor), shown.c_str(), sponsor.url);
++           link_font, link_size, Col(t.panel.y > 0.5f ? kSponsorPinkActive : kSponsorLinkColor), shown.c_str(), sponsor.url);
+   ImGui::PopItemFlag();
+ 
+   ImGui::SetCursorScreenPos(ImVec2(p.x, p.y + h + layout::kItemGap * s));
+@@ -1506,7 +1506,7 @@ void Launcher::DrawSidebar(ImVec2 size) {
+     ImGui::SetNextWindowScroll(ImVec2(-1.0f, scroll * s_));
+   }
+   ImGui::SetNextWindowContentSize(ImVec2(0.0f, layout::SidebarHeight(pages, row) * s_));
+-  ImGui::BeginChild("##sidebar", size, ImGuiChildFlags_None);
++  ImGui::BeginChild("##sidebar", size, ImGuiChildFlags_NavFlattened);
+   const float pad = layout::kSidebarPadding * s_;
+   const float item_h = row * s_;
+   const float framebuffer = std::max(ImGui::GetIO().DisplayFramebufferScale.x, 1.0f);
+@@ -1525,11 +1525,11 @@ void Launcher::DrawSidebar(ImVec2 size) {
+     const ImVec2 pos = ImGui::GetCursorScreenPos();
+     const ImVec2 item(item_w, item_h);
+     if (ImGui::InvisibleButton("##page", item, ImGuiButtonFlags_EnableNav)) GoToPage(i);
+-    const bool hot = ImGui::IsItemHovered();
++    const bool hot = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
+     const float center_y = std::floor(pos.y + item_h * 0.5f);
+     ImDrawList* dl = ImGui::GetWindowDrawList();
+     if (selected || hot)
+-      dl->AddRectFilled(pos, ImVec2(pos.x + item.x, pos.y + item.y), Col(selected ? t.accent : t.frame), 8 * s_);
++      dl->AddRectFilled(pos, ImVec2(pos.x + item.x, pos.y + item.y), Col(selected ? t.accent : held ? t.frame_active : t.frame), 8 * s_);
+     const ImTextureID icon = page.icon ? page.icon(icon_pixels) : ImTextureID{};
+     if (icon != ImTextureID{}) {
+       // On the pixel grid, so the image stays one texel per pixel.
+@@ -1619,7 +1619,7 @@ void Launcher::DrawContent(ImVec2 size) {
+   ImGui::PushID(current_page);
+   const float body_w = size.x - pad * 2;
+   ImGui::SetNextWindowContentSize(ImVec2(layout::StableContentWidth(body_w, ImGui::GetStyle().ScrollbarSize), 0.0f));
+-  ImGui::BeginChild("##page_body", ImVec2(body_w, size.y - body_y - layout::kContentBottom * s_), ImGuiChildFlags_None);
++  ImGui::BeginChild("##page_body", ImVec2(body_w, size.y - body_y - layout::kContentBottom * s_), ImGuiChildFlags_NavFlattened);
+   ui_.BeginPage();
+   if (page.draw) page.draw(ui_);
+   ui_.EndPage();
+@@ -1721,11 +1721,11 @@ void Launcher::DrawPlayButton(ImVec2 size, bool can_play) {
+   const ImVec2 p = ImGui::GetCursorScreenPos();
+   // Still clickable when the game cannot start: that explains why.
+   const bool clicked = ImGui::InvisibleButton("##play", size);
+-  const bool hot = ImGui::IsItemHovered();
++  const bool hot = ImGui::IsItemHovered(), held = ImGui::IsItemActive();
+   ImDrawList* dl = ImGui::GetWindowDrawList();
+   const float r = size.y * 0.5f;
+   if (can_play) {
+-    const float pulse = 0.5f + 0.5f * std::sin(float(ImGui::GetTime()) * 3.0f);
++    const float pulse = config_.play_pulse ? 0.5f + 0.5f * std::sin(float(ImGui::GetTime()) * 3.0f) : 1.0f;
+     dl->AddRectFilled(ImVec2(p.x - 3 * s_, p.y - 3 * s_), ImVec2(p.x + size.x + 3 * s_, p.y + size.y + 3 * s_),
+                       Col(t.accent, hot ? 0.35f : 0.18f), r + 3 * s_);
+     const float grow = (3 + 4 * pulse) * s_;
+@@ -1733,7 +1733,7 @@ void Launcher::DrawPlayButton(ImVec2 size, bool can_play) {
+                 Col(t.accent, 0.45f * (1.0f - pulse)), r + grow, 0, 2 * s_);
+   }
+   dl->AddRectFilled(p, ImVec2(p.x + size.x, p.y + size.y),
+-                    can_play ? Col(hot ? t.accent_hot : t.accent) : Col(hot ? t.frame_hot : t.frame), r);
++                    can_play ? Col(held ? t.accent_active.value_or(t.accent_hot) : hot ? t.accent_hot : t.accent) : Col(hot ? t.frame_hot : t.frame), r);
+   const float fs = 20 * s_;
+   const char* play = T("PLAY");
+   const ImVec2 ts = config_.fonts.bold->CalcTextSizeA(fs, FLT_MAX, 0, play);
+diff --git a/src/platform.cpp b/src/platform.cpp
+index e694cf7..dc523a9 100644
+--- a/src/platform.cpp
++++ b/src/platform.cpp
+@@ -227,7 +227,12 @@ void OpenInFileManager(const std::string& utf8_path) {
+ #endif
+ }
+ 
++static std::function<void(const std::string&)> g_url_opener;
++
++void SetUrlOpener(std::function<void(const std::string&)> opener) { g_url_opener = std::move(opener); }
++
+ void OpenUrl(const std::string& url) {
++  if (g_url_opener) return g_url_opener(url);
+ #if defined(_WIN32)
+   ShellExecuteW(nullptr, L"open", Widen(url).c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+ #else

@@ -1,0 +1,18 @@
+--- a/Cake/LevelSpecific/Tree/Beetle/Health/BeetleHealthComponent.as
++++ b/Cake/LevelSpecific/Tree/Beetle/Health/BeetleHealthComponent.as
+@@ -3,6 +3,7 @@
+ import Cake.Weapons.Sap.SapResponseComponent;
+ import Cake.Weapons.Sap.SapManager;
+ import Peanuts.Health.BossHealthBarWidget;
++import ItTakesOne.ItoDamage;
+ 
+ event void FBeetleTakeDamage(float RemainingHealth, AHazePlayerCharacter Attacker, float BatchDamage, const FVector& DamageDir);
+ 
+@@ -201,6 +202,7 @@
+ 			BatchDamage = Damage;
+ 		}
+ 
++		FinalDamage = ItoDamage::Scale(FinalDamage, Owner, RemainingHealth, "beetle");
+ 		FHazeDelegateCrumbParams CrumbParams;
+ 		CrumbParams.AddObject(n"Attacker", Attacker);
+ 		CrumbParams.AddValue(n"Damage", FinalDamage);

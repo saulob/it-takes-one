@@ -1,0 +1,18 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseRespawnCapability.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/SilentRoom/MicrophoneChase/MicrophoneChaseRespawnCapability.as
+@@ -1,4 +1,6 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.SilentRoom.MicrophoneChase.MicrophoneChaseManager;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoMicrophoneChase;
+ 
+ /*
+ 	// Updates the location of the other player on the respawn spline.
+@@ -49,6 +51,8 @@
+ 		RespawnSpline.SplineRegionContainer.UpdateRegionActivity(Player, DistanceAlongSpline_OtherPlayer, LastDistanceAlongSpline, bTravelingForward);
+ 
+ 		LastDistanceAlongSpline = DistanceAlongSpline_OtherPlayer;
++		if (ItoSolo::IsHuman(Player))
++			ItoMicrophoneChase::StepChase(Player, ChaseMgr.MicrophoneChaseMgr, DeltaTime);
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

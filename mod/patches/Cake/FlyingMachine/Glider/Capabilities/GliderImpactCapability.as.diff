@@ -1,0 +1,51 @@
+--- a/Cake/FlyingMachine/Glider/Capabilities/GliderImpactCapability.as
++++ b/Cake/FlyingMachine/Glider/Capabilities/GliderImpactCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoVehicleHealth;
+ import Cake.FlyingMachine.Glider.FlyingMachineGlider;
+ import Cake.FlyingMachine.FlyingMachineOrientation;
+ import Cake.FlyingMachine.FlyingMachineSettings;
+@@ -67,8 +68,11 @@
+ 				{
+ 					if (!IsForwardClear())
+ 					{
+-						NetTriggerFatalImpact(Result);
+-						return;
++						if (!ItoVehicleHealth::PreventsCrash(Glider, "glider", "fatal impact"))
++						{
++							NetTriggerFatalImpact(Result);
++							return;
++						}
+ 					}
+ 				}
+ 
+@@ -77,16 +81,22 @@
+ 				{
+ 					if (HitDot < -0.7f)
+ 					{
++						if (!ItoVehicleHealth::PreventsCrash(Glider, "glider", "fatal impact"))
++						{
++							NetTriggerFatalImpact(Result);
++							return;
++						}
++					}
++				}
++
++				// Center on, just die
++				else
++				{
++					if (!ItoVehicleHealth::PreventsCrash(Glider, "glider", "fatal impact"))
++					{
+ 						NetTriggerFatalImpact(Result);
+ 						return;
+ 					}
+-				}
+-
+-				// Center on, just die
+-				else
+-				{
+-					NetTriggerFatalImpact(Result);
+-					return;
+ 				}
+ 			}
+ 

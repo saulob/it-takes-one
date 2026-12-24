@@ -1,0 +1,68 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonArcadeScreen.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/MoonBaboonFight/MoonBaboonArcadeScreen.as
+@@ -2,6 +2,11 @@
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.MoonBaboonFight.ControllableUFO;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.SpacestationVOBank;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.MoonBaboonFight.MoonDestructible;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoop;
+ 
+ event void FOnMoonBaboonDefeated();
+ 
+@@ -177,6 +182,7 @@
+ 
+ 	bool bActive = false;
+ 	bool bMoonBaboonInRange = false;
++	float ItoNextShotTime = 0.f;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -289,6 +295,8 @@
+ 					MoonBaboon.HitByLaser();
+ 					LaserHitLocation = MoonBaboon.ActorLocation + (MoonBaboon.ActorUpVector * 220.f);
+ 					HeartsLost++;
++					if (ItoSolo::IsCompanion(Game::GetCody()))
++						ItoCoopTask::Confirm(this, "laser removed a heart");
+ 					PixelMoonBaboonBlinkTimelike.PlayFromStart();
+ 
+ 					if (HeartsLost == 1)
+@@ -448,6 +456,28 @@
+ 
+ 	}
+ 
++	// May flies the UFO while Cody aims and fires; with a human May, companion Cody steers the crosshair onto the
++	// Moon Baboon at the normal crosshair speed and fires through FireLaser when the shield is down.
++	void ItoCompanionGunner()
++	{
++		if (ItoCoop::HumanOf(this, "MoonBaboonArcade") != Game::GetMay() || !(ItoConfig::IsOn(ItoConfig::AutoCompanion) || ItoAssist::IsAssistWindowOpen()))
++			return;
++		if (!bActive || !ItoCoopTask::Drive(this, "MoonBaboonArcade", "flies the UFO", "aims and fires", "a laser hit through the shield opening", 45))
++			return;
++		const float AimY = PixelMoonBaboon.RelativeLocation.Y - CrosshairLocation.X;
++		const float AimZ = PixelMoonBaboon.RelativeLocation.Z - CrosshairLocation.Y;
++		CurrentPlayerInput = FVector2D(FMath::Clamp(-AimY / 4.f, -1.f, 1.f), FMath::Clamp(AimZ / 4.f, -1.f, 1.f));
++		AMoonBaboon Baboon = Cast<AMoonBaboon>(RealMoonBaboon);
++		if (!bMoonBaboonInRange || Baboon == nullptr || Baboon.bShieldActive || FMath::Abs(AimY) + FMath::Abs(AimZ) > 3.f)
++			return;
++		if (Time::GameTimeSeconds < ItoNextShotTime)
++			return;
++		if (ItoCoop::CompanionFor(this, Game::GetMay(), "MoonBaboonArcade", "companion Cody aims and fires the UFO laser") == nullptr)
++			return;
++		ItoNextShotTime = Time::GameTimeSeconds + 1.5f;
++		FireLaser();
++	}
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
+@@ -458,6 +488,7 @@
+ 		float MappedZ = FMath::GetMappedRangeValueClamped(RealWorldDistanceRange, ScreenDistanceRange, MoonBaboonRelativeLocation.X);
+ 
+ 		PixelMoonBaboon.SetRelativeLocation(FVector(0.f, MappedY, MappedZ));
++		ItoCompanionGunner();
+ 
+ 		FVector2D DesiredCrosshairLocation = FVector2D(CrosshairLocation.X + (-CurrentPlayerInput.X * CrosshairMovementSpeed * DeltaTime), CrosshairLocation.Y + (CurrentPlayerInput.Y * CrosshairMovementSpeed * DeltaTime));
+ 		if (DesiredCrosshairLocation.Size() < 39.f && Game::GetCody().HasControl())

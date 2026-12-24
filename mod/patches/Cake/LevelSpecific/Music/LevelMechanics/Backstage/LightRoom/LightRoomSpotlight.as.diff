@@ -1,0 +1,77 @@
+--- a/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomSpotlight.as
++++ b/Cake/LevelSpecific/Music/LevelMechanics/Backstage/LightRoom/LightRoomSpotlight.as
+@@ -2,6 +2,14 @@
+ import Cake.LevelSpecific.Music.LevelMechanics.Backstage.LightRoom.LightRoomSpotlightLocationActor;
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Peanuts.Audio.AudioStatics;
++import Cake.LevelSpecific.Music.LevelMechanics.Backstage.LightRoom.LightRoomActivationPoints;
++import Cake.LevelSpecific.Music.LevelMechanics.Backstage.LightRoom.LightRoomStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoLog;
+ 
+ class ALightRoomSpotlight : AHazeActor
+ {
+@@ -215,6 +223,8 @@
+ 			
+ 			FVector NewLoc = FVector(PlayerToFollow.ActorLocation.X, PlayerToFollow.ActorLocation.Y, MovementRoot.WorldLocation.Z);
+ 			MovementRoot.SetWorldLocation(NewLoc);
++			if (ItoSolo::IsSessionActive())
++				ItoLightPanelsNearWalker();
+ 
+ 			SyncedRootLocation.Value = MovementRoot.WorldLocation;
+ 			SyncedRightLocation.Value = RightSpotlightLocationActor.ActorLocation;
+@@ -299,6 +309,50 @@
+ 		LeftSpotlightLocationActor.SetControlSide(NewControlSide);
+ 		RightSpotlightLocationActor.SetControlSide(NewControlSide);
+ 		bHasActivated = true;
++	}
++
++	const float ItoPanelRadius = 3000.f;
++	TArray<ALightRoomActivationPoints> ItoPanels;
++	TArray<ALightRoomActivationPoints> ItoLitPanels;
++	bool bItoLighting = false;
++
++	// Solo: while the human walks and the companion holds the controller, the companion's light reaches the solar panels
++	// near the human through the panels' own overlap path, and leaves them when he moves on.
++	void ItoLightPanelsNearWalker()
++	{
++		bool bWanted = ItoSolo::IsHuman(PlayerToFollow) && (ItoConfig::IsOn(ItoConfig::AutoCompanion) || ItoAssist::IsAssistWindowOpen()) && ItoCoop::IsAvailable(PlayerToFollow) && ItoCoop::IsAvailable(PlayerToFollow.OtherPlayer);
++		if (bWanted)
++			bWanted = ItoCoopTask::Drive(this, "LightRoomPanels", "walks across the panels", "holds the light on nearby panels", "the walker to leave a charged panel", 30);
++		if (bWanted && !bItoLighting)
++			bWanted = ItoCoop::CompanionFor(this, PlayerToFollow, "LightRoomPanels", "May aims the lights at the panels; the companion lights the panels near the human", true) != nullptr;
++		bItoLighting = bWanted;
++		if (bWanted && ItoPanels.Num() == 0)
++		{
++			TArray<AActor> Found;
++			Gameplay::GetAllActorsOfClass(ALightRoomActivationPoints::StaticClass(), Found);
++			for (AActor Actor : Found)
++				ItoPanels.Add(Cast<ALightRoomActivationPoints>(Actor));
++		}
++		for (ALightRoomActivationPoints Panel : ItoPanels)
++		{
++			if (Panel == nullptr)
++				continue;
++			const bool bNear = bWanted && Panel.ActorLocation.Distance(PlayerToFollow.ActorLocation) < ItoPanelRadius;
++			const bool bLit = ItoLitPanels.Contains(Panel);
++			if (bNear && !bLit)
++			{
++				ItoLitPanels.Add(Panel);
++				ItoLog::Info("LightRoomPanels", "companion lights " + ItoLog::Describe(Panel));
++				Panel.OverlappedByLight(ELightRoomSpotlight::Left, this);
++			}
++			else if (!bNear && bLit)
++			{
++				if (bWanted && Panel.bFullyCharged)
++					ItoCoopTask::Observe(this, "walker left a fully charged panel");
++				ItoLitPanels.Remove(Panel);
++				Panel.EndOverlapByLight(ELightRoomSpotlight::Left, this);
++			}
++		}
+ 	}
+ 
+ 	UFUNCTION()

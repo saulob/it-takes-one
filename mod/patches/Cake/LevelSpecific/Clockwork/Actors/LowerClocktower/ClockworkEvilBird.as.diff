@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkEvilBird.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LowerClocktower/ClockworkEvilBird.as
+@@ -1,5 +1,7 @@
+ import Vino.Movement.Swinging.SwingComponent;
+ import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlActorComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ class AClockworkEvilBird : AHazeActor
+ {
+@@ -35,6 +37,9 @@
+ 	void OnCodyPickedUp(ALevelSequenceActor FromLevelSequeunce)
+ 	{
+ 		IsCarryingCodyLevelSequeunce = FromLevelSequeunce;
++		if (ItoSolo::IsHuman(Game::GetCody()))
++			ItoAssist::ReportMechanism(this, "ClockworkEvilBirdBeak", "none",
++				"only May can swing on the beak; a companion May needs a swing driver, and firing the beak event directly would skip the swing");
+ 	}
+ 
+ 	UFUNCTION()

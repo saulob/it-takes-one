@@ -1,0 +1,51 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonToShootMarbleActor.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonToShootMarbleActor.as
+@@ -4,6 +4,10 @@
+ import void SetPlayerCannonActor(AHazePlayerCharacter, ACannonToShootMarbleActor) from "Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonToShootMarblePlayerComponent";
+ import void SetPlayerBeeingShotByCannon(AHazePlayerCharacter, ACannonToShootMarbleActor) from "Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonToShootMarblePlayerComponent";
+ import Vino.Trajectory.TrajectoryDrawer;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCircus;
++import ItTakesOne.ItoHopscotch;
+ 
+ event void FOnPlayerStartedEnterCannon(AHazePlayerCharacter Player);
+ event void FOnPlayerReleaseCannon(AHazePlayerCharacter Player);
+@@ -243,6 +247,37 @@
+ 		}
+ 	}
+ 
++	// Only the partner outside can fire; the solo human inside fires through the same handler as the companion would.
++	void ItoShootForCompanion(AHazePlayerCharacter Occupant)
++	{
++		if (InteractingPlayer != Occupant || !bPlayerReadyToBeShot)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Occupant, "CircusCannon", "the human in the cannon fires it as the companion outside would");
++		if (Companion == nullptr)
++			return;
++		const float Gap = Companion.ActorLocation.Distance(ShootCannonInteraction.WorldLocation);
++		if (Gap > ItoCircus::FuseReach * 2.f && ItoCircus::Attempt("cannon fuse", "the companion is " + int(Gap) + " uu from the fuse"))
++			ItoHopscotch::PlaceCompanion(Companion, ShootCannonInteraction.WorldLocation, "fire the cannon for the human");
++		ItoLog::Info("Circus", "companion " + ItoLog::PlayerName(Companion) + " fires " + Name.ToString() + " through its original ShootCannon, "
++			+ int(Companion.ActorLocation.Distance(ShootCannonInteraction.WorldLocation)) + " uu from the fuse");
++		ShootCannon(ShootCannonInteraction, Companion);
++	}
++
++	// While the human sits in the cannon the companion stands at the fuse outside, where the partner fires from.
++	void ItoHoldFuse(AHazePlayerCharacter Occupant)
++	{
++		if (InteractingPlayer != Occupant || !ItoCoop::Simplifies(this, "CircusCannon") || ItoCircus::IsDone(EItoCircusStep::Cannon))
++			return;
++		ItoCircus::Assign(EItoCircusStep::Cannon, this, "aims from inside " + Name.ToString() + " and steers the flight to a balloon",
++			"stands at the fuse and fires when the human presses");
++		AHazePlayerCharacter Companion = Occupant.OtherPlayer;
++		const bool bAtFuse = Companion != nullptr && Companion.ActorLocation.Distance(ShootCannonInteraction.WorldLocation) <= ItoCircus::FuseReach;
++		ItoCircus::Task(bAtFuse ? "at the fuse" : "to the fuse", "Cannon: the companion " + (bAtFuse ? "waits at" : "walks to") + " the fuse; the human aims and presses fire.",
++			"a balloon popped", "a balloon target pops");
++		if (!bAtFuse)
++			ItoHopscotch::WalkCompanion("cannon fuse", "walk to the fuse of " + Name.ToString(), ShootCannonInteraction.WorldLocation, ItoCircus::FuseReach);
++	}
++
+ 	UFUNCTION()
+ 	void EnableShootCannon(AHazePlayerCharacter Player)
+ 	{

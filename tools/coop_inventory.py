@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Read-only static inventory of cooperative mechanisms in the game's AngelScript sources.
+
+Each script is scanned once: class declarations build the hierarchy, and regular expressions mark the cooperative
+signals of every file. The report counts files and classes per family and chapter and lists the shared base classes,
+with the solo adapter that handles each family, if any. It describes what the scripts contain, not what plays alone.
+"""
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from collections import Counter, defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from install_profile import SCRIPT_DIR  # noqa: E402
+
+CLASS_RE = re.compile(r"^\s*(?:UCLASS\([^)]*\)\s*)?class\s+(\w+)\s*:\s*(\w+)", re.M)
+
+
+@dataclass(frozen=True)
+class Family:
+    name: str
+    bases: tuple[str, ...]
+    pattern: str
+    adapter: str
+    tier: str
+
+
+FAMILIES = (
+    Family("Simultaneous interaction", ("ADoubleInteractionActor",), r"\b[AU]?DoubleInteract", "DoubleInteraction", "generic"),
+    Family("Both players in a volume", ("ABothPlayerTrigger",), r"\bA?BothPlayerTrigger\b|\bOnBothPlayersInside\b", "BothPlayerTrigger", "generic"),
+    Family("Ground pound button pairs", ("AGroundPoundButton",), r"\bA?GroundPoundButton\b|\bIsButtonGroundPounded\b", "GroundPoundButton", "family"),
+    Family("Held interaction (three shot)", ("AThreeShotInteraction",), r"\bA?ThreeShotInteraction\b", "", ""),
+    Family("One shot interaction", ("AOneShotInteraction",), r"\bA?OneShotInteraction\b", "", ""),
+    Family("Airflow hose", ("AVacuumHoseActor",), r"\bA?VacuumHoseActor\b", "HoseAssist", "family"),
+    Family("Electric circuit", ("AVacuumGeneratorFrayedCables",), r"\b\w*FrayedCable|\bCircuit\w*|\bElectri(?:c|fied)\w*", "FrayedCableBridge", "family"),
+    Family("Hammer and nail targets", (), r"\bUHammerableComponent\b|\bUPierceableComponent\b", "WeaponAssist", "family"),
+    Family("Nail pull-out", ("AHammerNailPullOutInteraction",), r"\bA?HammerNailPullOutInteraction\b", "NailPullOut", "puzzle"),
+    Family("Double ground pound", (), r"\bBothPlayersHasGroundPounded\b", "DoubleGroundPound", "puzzle"),
+    Family("Windup key", ("AWindupActor",), r"\bA?WindupActor\b", "WindupKey", "puzzle"),
+    Family("Wheel boat", ("AWheelBoatActor",), r"\bA?WheelBoatActor\b", "WheelBoatSingleInput", "puzzle"),
+    Family("Per-player state", (), r"\bTPerPlayer<", "", ""),
+    Family("Player count condition", (), r"\b(?:PlayersInside|PlayersOn\w*|OverlappingPlayers|NumPlayers\w*)\b[^;\n]*(?:==|>=)\s*2\b|\bbBothPlayers\w*", "", ""),
+    Family("Timed window", (), r"\b\w*(?:TimeWindow|ResetTime|AutoReset\w*|TimeToReset|TimeLimit)\b", "", ""),
+    Family("Partner-dependent logic", (), r"\.OtherPlayer\b", "", ""),
+    Family("Character-exclusive ability", (), r"\bIsCody\(\)|\bIsMay\(\)", "", ""),
+)
+
+
+@dataclass
+class Inventory:
+    files: int = 0
+    classes: dict[str, str] = field(default_factory=dict)
+    class_file: dict[str, str] = field(default_factory=dict)
+    family_files: dict[str, set[str]] = field(default_factory=lambda: defaultdict(set))
+
+
+def chapter_of(rel: str) -> str:
+    parts = rel.split("/")
+    if len(parts) > 3 and parts[0] == "Cake" and parts[1] == "LevelSpecific":
+        return parts[2]
+    return "shared:" + parts[0]
+
+
+def strip_comments(text: str) -> str:
+    text = re.sub(r"/\*.*?\*/", " ", text, flags=re.S)
+    return re.sub(r"//[^\n]*", " ", text)
+
+
+def scan(script_root: Path) -> Inventory:
+    inventory = Inventory()
+    patterns = {family.name: re.compile(family.pattern) for family in FAMILIES}
+    for path in sorted(script_root.rglob("*.as")):
+        rel = path.relative_to(script_root).as_posix()
+        if rel.startswith("ItTakesOne/"):
+            continue
+        inventory.files += 1
+        code = strip_comments(path.read_text(encoding="utf-8", errors="replace"))
+        for name, base in CLASS_RE.findall(code):
+            inventory.classes[name] = base
+            inventory.class_file[name] = rel
+        for name, pattern in patterns.items():
+            if pattern.search(code):
+                inventory.family_files[name].add(rel)
+    return inventory
+
+
+def descendants(inventory: Inventory, base: str) -> list[str]:
+    found = []
+    for name in inventory.classes:
+        current, seen = name, set()
+        while current in inventory.classes and current not in seen:
+            seen.add(current)
+            current = inventory.classes[current]
+            if current == base:
+                found.append(name)
+                break
+    return sorted(found)
+
+
+def report(inventory: Inventory) -> str:
+    chapters = sorted({chapter_of(rel) for files in inventory.family_files.values() for rel in files})
+    lines = [
+        "# Cooperative mechanism inventory",
+        "",
+        f"Generated by `tools/coop_inventory.py` from {inventory.files} game scripts ({len(inventory.classes)} script classes).",
+        "A file counts once per family when it matches the family's signal; signals are textual, so counts are upper bounds",
+        "for the broad families (per-player state, partner-dependent logic, character abilities). Blueprint-only logic is",
+        "not visible here; `tools/mechanism_catalog.py` reads it for hoses and ground-pound pairs.",
+        "",
+        "## Families",
+        "",
+        "| Family | Files | Shared base | Script subclasses | Solo adapter | Tier |",
+        "|---|---|---|---|---|---|",
+    ]
+    for family in FAMILIES:
+        subclasses = sorted({sub for base in family.bases for sub in descendants(inventory, base)})
+        lines.append(f"| {family.name} | {len(inventory.family_files[family.name])} | {', '.join(family.bases) or '-'} | "
+                     f"{len(subclasses)} | {family.adapter or 'none'} | {family.tier or '-'} |")
+    lines += ["", "## Files per chapter", "", "| Chapter | " + " | ".join(f.name for f in FAMILIES) + " |",
+              "|---|" + "---|" * len(FAMILIES)]
+    for chapter in chapters:
+        counts = [sum(1 for rel in inventory.family_files[f.name] if chapter_of(rel) == chapter) for f in FAMILIES]
+        lines.append(f"| {chapter} | " + " | ".join(str(count) for count in counts) + " |")
+    lines += ["", "## Subclasses of the shared bases", ""]
+    for family in FAMILIES:
+        for base in family.bases:
+            subclasses = descendants(inventory, base)
+            if not subclasses:
+                continue
+            by_chapter = Counter(chapter_of(inventory.class_file[name]) for name in subclasses)
+            summary = ", ".join(f"{chapter} {count}" for chapter, count in sorted(by_chapter.items()))
+            lines.append(f"- `{base}` ({family.name}): {len(subclasses)}: {summary}")
+            lines.append(f"  - {', '.join(f'`{name}`' for name in subclasses)}")
+    return "\n".join(lines) + "\n"
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--game", type=Path, required=True)
+    parser.add_argument("--out", type=Path, help="write the Markdown report here instead of stdout")
+    args = parser.parse_args(argv)
+    script_root = args.game / SCRIPT_DIR
+    if not script_root.is_dir():
+        print(f"error: no {SCRIPT_DIR} in {args.game}")
+        return 2
+    text = report(scan(script_root))
+    if args.out:
+        args.out.write_text(text, encoding="utf-8", newline="\n")
+    else:
+        sys.stdout.write(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

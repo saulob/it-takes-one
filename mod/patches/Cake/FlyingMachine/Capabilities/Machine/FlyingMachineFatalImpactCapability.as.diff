@@ -1,0 +1,17 @@
+--- a/Cake/FlyingMachine/Capabilities/Machine/FlyingMachineFatalImpactCapability.as
++++ b/Cake/FlyingMachine/Capabilities/Machine/FlyingMachineFatalImpactCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoVehicleHealth;
+ import Cake.FlyingMachine.FlyingMachine;
+ import Cake.FlyingMachine.FlyingMachineNames;
+ import Cake.FlyingMachine.FlyingMachineSettings;
+@@ -89,7 +90,8 @@
+ 		if (LastHit.bBlockingHit)
+ 		{
+ 			FVector Forward = Machine.Orientation.Forward;
+-			if (Forward.DotProduct(-LastHit.ImpactNormal) >= Settings.CollisionFatalDotAngle)
++			if (Forward.DotProduct(-LastHit.ImpactNormal) >= Settings.CollisionFatalDotAngle
++				&& !ItoVehicleHealth::PreventsCrash(Machine, "flying machine", "head-on collision"))
+ 			{
+ 				FatalHit = LastHit;
+ 			}

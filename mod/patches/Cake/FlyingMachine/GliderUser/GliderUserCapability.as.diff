@@ -1,0 +1,61 @@
+--- a/Cake/FlyingMachine/GliderUser/GliderUserCapability.as
++++ b/Cake/FlyingMachine/GliderUser/GliderUserCapability.as
+@@ -1,3 +1,5 @@
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ import Cake.FlyingMachine.Glider.FlyingMachineGliderComponent;
+ import Cake.FlyingMachine.FlyingMachineNames;
+ 
+@@ -21,6 +23,7 @@
+ 	UPROPERTY(Category = "Animation")
+ 	UBlendSpaceBase HangBlendSpaceMay;
+ 
++	bool bItoWasCompanion = false;
+ 	float CurrentInputX = 0.f;
+ 	float InputTimer = 0.f;
+ 
+@@ -81,6 +84,13 @@
+ 		Player.UnblockMovementSyncronization(this);
+ 		Player.UnblockCameraSyncronization(this);
+ 
++		if (ItoSolo::IsSessionActive() || bItoWasCompanion)
++		{
++			ItoCoop::EndGlider(Player);
++			InputTimer = 0.f;
++			CurrentInputX = 0.f;
++			bItoWasCompanion = false;
++		}
+ 		Glider = nullptr;
+ 		Spline = nullptr;
+ 
+@@ -99,6 +109,10 @@
+ 	{
+ 		if(HasControl())
+ 		{
++			const bool bItoCompanion = ItoSolo::IsCompanion(Player);
++			if (bItoCompanion != bItoWasCompanion)
++				InputTimer = 0.f;
++			bItoWasCompanion = bItoCompanion;
+ 			InputTimer -= DeltaTime;
+ 			if(InputTimer <= 0)
+ 			{
+@@ -106,6 +120,11 @@
+ 				NetSendInput(GetAttributeVector(AttributeVectorNames::LeftStickRaw).X);
+ 			}
+ 		}
++
++		const float ItoLocalInput = CurrentInputX;
++		if (HasControl() && ItoSolo::IsSessionActive() && Glider.HasBothUsers()
++			&& (Glider.LeftUser == GliderUser || Glider.RightUser == GliderUser))
++			CurrentInputX = ItoCoop::GliderAxis(Player, Glider.Owner, ItoLocalInput);
+ 
+ 		float Position = GliderUser.Position;
+ 
+@@ -120,6 +139,7 @@
+ 
+ 		Position = FMath::Clamp(Position, 0.f, 1.f);
+ 
++		CurrentInputX = ItoLocalInput;
+ 		GliderUser.Position = Position;
+ 
+ 		Player.RootComponent.SetRelativeLocation(Spline.GetLocationAtTime(Position, ESplineCoordinateSpace::Local));

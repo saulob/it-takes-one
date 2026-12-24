@@ -1,0 +1,73 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedGroundPoundPlatform.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/TwoSidedGroundPoundPlatform.as
+@@ -2,6 +2,7 @@
+ import Peanuts.Audio.AudioStatics;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoCoop;
+ 
+ event void FTwoSidedGroundPoundPlatformEvent();
+ 
+@@ -73,6 +74,9 @@
+ 
+ 	float PhysTargetValue;
+ 
++	AHazePlayerCharacter ItoPounder;
++	const float ItoCageReach = 500.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void ConstructionScript()
+ 	{
+@@ -168,6 +172,9 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void GroundPounded(AHazePlayerCharacter Player)
+ 	{
++		ItoPounder = Player;
++		if (ItoPoundForPartner(Player))
++			return;
+ 		if (Player == Game::GetMay())
+ 		{
+ 			if (bAtTop)
+@@ -207,6 +214,42 @@
+ 		HazeAkComp.HazePostEvent(StopAudioEvent);
+ 		PhysValue.SnapTo(PlatformRoot.RelativeLocation.Z, true);
+ 		PhysTargetValue = PhysValue.Value;
++		ItoPoundCageForMay();
++	}
++
++	// Solo: a platform only the other character can move moves for the human's own pound, Cody's lifting a lowered one as
++	// May's push from below and May's lowering a raised one as Cody's pound from above.
++	bool ItoPoundForPartner(AHazePlayerCharacter Player)
++	{
++		const bool bPartnerSide = Player.IsMay() ? bAtTop : !bAtTop;
++		if (!bPartnerSide || MovePlatformTimeLike.IsPlaying() || !ItoCoop::HumanCountsForBoth(this, Player, "TwoSidedGroundPound"))
++			return false;
++		ItoMove();
++		return true;
++	}
++
++	// Solo: Cody, carried up by May's push, pounds the cage platform beside it, which May cannot reach from below.
++	void ItoPoundCageForMay()
++	{
++		if (!bAtTop || ItoPounder == nullptr || !ItoPounder.IsMay() || !ItoCoop::HumanCountsForBoth(this, ItoPounder, "TwoSidedGroundPound"))
++			return;
++		ItoPounder = nullptr;
++		TArray<AActor> Platforms;
++		Gameplay::GetAllActorsOfClass(ATwoSidedGroundPoundPlatform::StaticClass(), Platforms);
++		for (AActor Actor : Platforms)
++		{
++			ATwoSidedGroundPoundPlatform Cage = Cast<ATwoSidedGroundPoundPlatform>(Actor);
++			if (Cage != nullptr && Cage != this && Cage.bExtraPlatform && Cage.bAtTop && !Cage.MovePlatformTimeLike.IsPlaying()
++				&& Cage.ActorLocation.Distance(ActorLocation) <= ItoCageReach)
++				Cage.ItoMove();
++		}
++	}
++
++	void ItoMove()
++	{
++		HazeAkComp.HazePostEvent(StartAudioEvent);
++		MovePlatformTimeLike.PlayFromStart();
++		OnGroundPounded.Broadcast();
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)

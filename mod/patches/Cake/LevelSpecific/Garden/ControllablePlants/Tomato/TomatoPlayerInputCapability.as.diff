@@ -1,0 +1,23 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/Tomato/TomatoPlayerInputCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/Tomato/TomatoPlayerInputCapability.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.Garden.ControllablePlants.Tomato.TomatoTags;
+ import Peanuts.Fades.FadeStatics;
+ import Cake.LevelSpecific.Garden.ControllablePlants.Tomato.Tomato;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenForms;
+ 
+ class UTomatoPlayerInputCapability : UHazeCapability
+ {
+@@ -66,5 +68,11 @@
+ 		FVector PlayerInput = GetAttributeVector(AttributeVectorNames::MovementDirection);
+ 		const bool bWantsToDash = WasActionStarted(ActionNames::TomatoDash);
+ 		CurrentTomato.UpdatePlayerInput(PlayerInput, WasActionStarted(ActionNames::MovementJump), IsActioning(ActionNames::MovementJump), bWantsToDash);
++		FVector ItoInput;
++		bool bItoJump = false;
++		bool bItoDash = false;
++		AHazePlayerCharacter ItoCody = Game::GetCody();
++		if (ItoSolo::IsCompanion(ItoCody) && ItoGardenForms::DriveTomato(ItoCody, CurrentTomato, ItoInput, bItoJump, bItoDash))
++			CurrentTomato.UpdatePlayerInput(ItoInput, bItoJump, bItoJump, bItoDash);
+ 	}
+ }

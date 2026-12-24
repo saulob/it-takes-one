@@ -1,0 +1,37 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VacuumWallSlideFanValve.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VacuumWallSlideFanValve.as
+@@ -2,6 +2,8 @@
+ import Cake.LevelSpecific.Shed.Vacuum.VacuumWallSlideFan;
+ import Vino.Movement.Capabilities.KnockDown.KnockdownStatics;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ class AVacuumWallSlideFanValve : AValveTurnInteractionActor
+ {
+@@ -33,6 +35,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoAutomateFan();
+ 		if (TargetFan != nullptr)
+ 		{
+ 			// Is the current replicated input type the same as increase or decrease value
+@@ -52,6 +55,17 @@
+ 			TargetFan.UpdateRotation(SyncComponent.Value);
+ 			UHazeAkComponent::HazeSetGlobalRTPCValue("Rtpc_Platform_Shed_Vacuum_WallSlideFan_Valve_TurnDirection", TargetFan.ValveTurnDirection);
+ 		}
++	}
++
++	// StartRotating is the fan's built-in automated mode, so nobody has to hold the valve.
++	private void ItoAutomateFan()
++	{
++		if (TargetFan == nullptr || !TargetFan.bValveControlled || CurrentActivePlayer != nullptr)
++			return;
++		if (!ItoSolo::ShouldAdapt(this, "WallSlideFanValve"))
++			return;
++		ItoLog::Info("Adaptation", "fan " + ItoLog::Describe(TargetFan) + " rotates on its own for the human");
++		TargetFan.StartRotating();
+ 	}
+ 
+ 	UFUNCTION(NotBlueprintCallable)

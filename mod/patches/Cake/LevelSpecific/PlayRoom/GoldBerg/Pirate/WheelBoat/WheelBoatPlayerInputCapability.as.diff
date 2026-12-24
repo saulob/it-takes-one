@@ -1,0 +1,90 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatPlayerInputCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/Pirate/WheelBoat/WheelBoatPlayerInputCapability.as
+@@ -1,5 +1,8 @@
++import ItTakesOne.ItoCoop;
+ import Vino.Camera.Capabilities.CameraTags;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.Pirate.WheelBoat.WheelBoatActor;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ struct FCannonInputData
+ {
+@@ -37,6 +40,8 @@
+ 	const float CannonCoolDownDuration = 0.5f;
+ 
+ 	FCannonInputData InputData;
++	FCannonInputData ItoCompanionInput;
++	bool bItoDriving = false;
+ #if TEST
+ 	FCannonInputData OtherInputData;
+ #endif
+@@ -70,6 +75,16 @@
+             return EHazeNetworkDeactivation::DeactivateLocal;
+ 
+ 		return EHazeNetworkDeactivation::DontDeactivate;
++	}
++
++	// Solo: the developers' single-input mode (WheelBoatSingleInputUsed, test builds only) for the human: the stick turns
++	// both wheels and the aim button fires the companion's cannon; the companion sends no input of its own.
++	bool ItoSingleInput() const
++	{
++		if (!ItoSolo::IsSessionActive() || BoatComp.WheelBoat == nullptr || !ItoCoop::CanDrive(ItoSolo::GetCompanion(), BoatComp.WheelBoat, "WheelBoatSingleInput"))
++			return false;
++		ItoAssist::ReportMechanism(BoatComp.WheelBoat, "WheelBoat", "WheelBoatSingleInput", "each player turns one wheel and fires one cannon; the human's stick turns both and aim fires the companion's cannon");
++		return true;
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -97,12 +112,33 @@
+ 				}
+ 			#endif
+ 				ClearInputData(InputData, Player);
++			if (bItoDriving)
++			{
++				BoatComp.WheelBoat.SetBothPlayerDirection(Player, FVector::ZeroVector);
++				ClearInputData(ItoCompanionInput, Player.GetOtherPlayer());
++			}
++			bItoDriving = false;
++			SendInputTimer = 0.f;
+ 		}
+ 	}
+ 
+     UFUNCTION(BlueprintOverride)
+     void TickActive(float DeltaTime)
+     {
++		const bool bItoShared = ItoSingleInput();
++		const bool bItoHuman = bItoShared && ItoSolo::IsHuman(Player);
++		if (bItoDriving && !bItoHuman)
++		{
++			ClearInputData(ItoCompanionInput, Player.GetOtherPlayer());
++			ClearInputData(InputData, Player);
++			if (!bItoShared)
++				BoatComp.WheelBoat.SetBothPlayerDirection(Player, FVector::ZeroVector);
++		}
++		if (bItoDriving != bItoHuman)
++			SendInputTimer = SendInputDuration;
++		bItoDriving = bItoHuman;
++		if (ItoSolo::IsCompanion(Player) && bItoShared)
++			return;
+ 		SendInputTimer += DeltaTime;
+ 
+ 		if(SendInputTimer >= SendInputDuration)
+@@ -115,6 +151,9 @@
+ 			}
+ 			else
+ 		#endif
++			if (bItoDriving)
++				BoatComp.WheelBoat.SetBothPlayerDirection(Player, GetAttributeVector(AttributeVectorNames::LeftStickRaw));
++			else
+ 			{
+ 				BoatComp.WheelBoat.SetPlayerDirectionInput(Player, GetAttributeVector(AttributeVectorNames::LeftStickRaw));
+ 				//TutorialMovementCheck();
+@@ -130,6 +169,8 @@
+ 		}
+ 	#endif
+ 		UpdateInputData(InputData, Player, ActionNames::WeaponFire);
++		if (bItoDriving)
++			UpdateInputData(ItoCompanionInput, Player.GetOtherPlayer(), ActionNames::WeaponAim);
+ 
+ 	}
+ 	

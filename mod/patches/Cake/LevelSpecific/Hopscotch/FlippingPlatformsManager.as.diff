@@ -1,0 +1,123 @@
+--- a/Cake/LevelSpecific/Hopscotch/FlippingPlatformsManager.as
++++ b/Cake/LevelSpecific/Hopscotch/FlippingPlatformsManager.as
+@@ -1,4 +1,10 @@
+ import Vino.Buttons.GroundPoundButton;
++import Cake.LevelSpecific.Hopscotch.FlippingBoardgamePlatform;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAuthority;
++import ItTakesOne.ItoMechanisms;
++import ItTakesOne.ItoHopscotch;
+ class AFlippingPlatformsManager : AHazeActor
+ {
+ 	UPROPERTY(DefaultComponent, RootComponent)
+@@ -13,11 +19,14 @@
+ 		GroundPoundButtonArray[0].OnButtonGroundPoundStarted.AddUFunction(this, n"Button00GroundPounded");
+ 		GroundPoundButtonArray[1].OnButtonGroundPoundStarted.AddUFunction(this, n"Button01GroundPounded");
+ 		GroundPoundButtonArray[2].OnButtonGroundPoundStarted.AddUFunction(this, n"Button02GroundPounded");
++		System::SetTimer(this, n"ItoRestoreLaid", 0.5f, false);
+ 	}
+ 
+ 	UFUNCTION()
+ 	void Button00GroundPounded(AHazePlayerCharacter Player)
+ 	{
++		if (ItoLayAll(Player))
++			return;
+ 		GroundPoundButtonArray[1].ResetButton();
+ 		GroundPoundButtonArray[2].ResetButton();
+ 	}
+@@ -25,6 +34,8 @@
+ 	UFUNCTION()
+ 	void Button01GroundPounded(AHazePlayerCharacter Player)
+ 	{
++		if (ItoLayAll(Player))
++			return;
+ 		GroundPoundButtonArray[0].ResetButton();
+ 		GroundPoundButtonArray[2].ResetButton();
+ 	}
+@@ -32,7 +43,84 @@
+ 	UFUNCTION()
+ 	void Button02GroundPounded(AHazePlayerCharacter Player)
+ 	{
++		if (ItoLayAll(Player))
++			return;
+ 		GroundPoundButtonArray[0].ResetButton();
+ 		GroundPoundButtonArray[1].ResetButton();
+ 	}
++
++	bool bItoLaying = false;
++	bool bItoLaid = false;
++	float ItoLaidAt = 0.f;
++	FTimerHandle ItoConfirmTimer;
++
++	// Solo: one player pounded while the other crossed, and each pound resets the other buttons, whose level bindings turn
++	// their boards back up. The first pound lays every board of the set through each button's own pound and resets none, so a
++	// pressed button stays down and cannot flip its board again.
++	bool ItoLayAll(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::ShouldAdapt(this, "FlippingPlatforms") || Game::IsInLoadingScreen())
++			return false;
++		if (bItoLaying || bItoLaid)
++			return true;
++		ItoLay(Player, ItoLog::PlayerName(Player) + " pounded a colored button");
++		return true;
++	}
++
++	void ItoLay(AHazePlayerCharacter Player, FString Cause)
++	{
++		bItoLaying = true;
++		FString Pressed = "";
++		for (AGroundPoundButton Button : GroundPoundButtonArray)
++		{
++			if (Button == nullptr || !Button.ItoCanBePressedForCompanion())
++				continue;
++			Button.ItoPressForCompanion(Player);
++			Pressed += " " + Button.Name.ToString();
++		}
++		bItoLaying = false;
++		bItoLaid = true;
++		ItoLaidAt = Time::GetGameTimeSeconds();
++		ItoHopscotch::RememberHeld(this);
++		ItoLog::Info("Hopscotch", Cause + " of " + Name.ToString() + ": every board of the set is laid flat (pressed through their own pound:" + Pressed
++			+ "); no button is reset");
++		ItoConfirmTimer = System::SetTimer(this, n"ItoConfirmLaid", 0.25f, true);
++	}
++
++	// A restart from a checkpoint reloads the level: a set laid in this visit is laid again through the same presses.
++	UFUNCTION()
++	void ItoRestoreLaid()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (bItoLaid || Human == nullptr || !HasControl() || !ItoHopscotch::WasHeld(this) || !ItoSolo::ShouldAdapt(this, "FlippingPlatforms"))
++			return;
++		ItoLay(Human, "the reload of a set laid earlier in this visit");
++	}
++
++	UFUNCTION()
++	void ItoConfirmLaid()
++	{
++		int Expected = 0;
++		int Flat = 0;
++		FString Boards = "";
++		for (AGroundPoundButton Button : GroundPoundButtonArray)
++		{
++			AFlippingBoardgamePlatform Board = Cast<AFlippingBoardgamePlatform>(ItoMechanisms::TargetCalledBy(Button, "FlipPlatform"));
++			if (Board == nullptr)
++				continue;
++			Expected += 1;
++			const float Pitch = Board.MeshRoot.RelativeRotation.Pitch;
++			if (ItoHopscotch::BoardTraversable(Pitch) && Board.Mesh.IsCollisionEnabled())
++				Flat += 1;
++			Boards += " " + Board.Name.ToString() + " (" + int(Pitch) + " deg)";
++		}
++		const bool bTimedOut = Time::GetGameTimeSeconds() - ItoLaidAt > ItoHopscotch::ConfirmLimit;
++		if (Flat < Expected && !bTimedOut)
++			return;
++		System::ClearAndInvalidateTimerHandle(ItoConfirmTimer);
++		const FString Result = "flipping platforms of " + Name.ToString() + ": " + Flat + " of " + Expected + " held flat and traversable, collision on:" + Boards;
++		ItoLog::Info("Hopscotch", Result);
++		if (Expected > 0 && Flat == Expected)
++			ItoAuthority::Confirm(Result);
++	}
+ }
+\ No newline at end of file

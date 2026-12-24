@@ -1,0 +1,45 @@
+--- a/Cake/FlyingMachine/FlyingMachineFlakProjectile.as
++++ b/Cake/FlyingMachine/FlyingMachineFlakProjectile.as
+@@ -1,4 +1,6 @@
+ import Cake.FlyingMachine.FlyingMachineSettings;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoDamage;
+ 
+ event void OnFlakHit(AActor HitActor, FVector RelativeLocation);
+ event void OnFlakHittableHit(AFlyingMachineFlakProjectile Projectile, UPrimitiveComponent HitComponent);
+@@ -25,6 +27,9 @@
+ 	AActor IgnoredOwner;
+ 
+ 	FFlyingMachineGunnerSettings Settings;
++
++	// BP_SquirrelTurret's default health is 10, so more extra hit events would only repeat effects.
++	const int ItoTurretMaxExtraHits = 9;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -126,6 +131,7 @@
+ 			if (Hittable != nullptr)
+ 			{
+ 				Hittable.OnHit.Broadcast(this, HitComponent);
++				ItoScaleTurretHit(HitActor, Hittable, HitComponent);
+ 			}
+ 		}
+ 
+@@ -136,6 +142,17 @@
+ 		SetActorLocation(WorldHitLocation);
+ 		BP_PlayHitEffect(HitComponent, WorldHitLocation, Normal);
+ 		bHasHit = true;
++	}
++
++	// BP_SquirrelTurret lowers its integer Blueprint health by 1 per flak hit event and its destruction runs once.
++	void ItoScaleTurretHit(AActor HitActor, UFlyingMachineFlakHittableComponent Hittable, UPrimitiveComponent HitComponent)
++	{
++		if (!ItoSolo::IsSessionActive() || !System::GetPathName(HitActor.Class).Contains("BP_SquirrelTurret"))
++			return;
++		const float Scaled = ItoDamage::Scale(1.f, HitActor, -1.f, "squirrel turret");
++		const int Extra = FMath::Min(ItoTurretMaxExtraHits, FMath::Max(0, FMath::RoundToInt(Scaled) - 1));
++		for (int Index = 0; Index < Extra; ++Index)
++			Hittable.OnHit.Broadcast(this, HitComponent);
+ 	}
+ 
+ 	UFUNCTION(BlueprintEvent)

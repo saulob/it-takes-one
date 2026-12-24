@@ -1,0 +1,152 @@
+--- a/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimal.as
++++ b/Cake/LevelSpecific/Garden/WallWalkingAnimal/WallWalkingAnimal.as
+@@ -12,6 +12,12 @@
+ 
+ import void AddWallWalkingAnimal(AWallWalkingAnimal, AHazePlayerCharacter) from "Cake.LevelSpecific.Garden.WallWalkingAnimal.WallWalkingAnimalComponent";
+ import void AddWallWalkingAnimalToSolver(AWallWalkingAnimal, UHazeCollisionSolver) from "Cake.LevelSpecific.Garden.WallWalkingAnimal.WallWalkingAnimalCollisionSolver";
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoMountTrail;
++import ItTakesOne.ItoSapWall;
++import ItTakesOne.ItoGardenAim;
+ 
+ /* 
+  * MOVEMENT COMPONENT
+@@ -307,6 +313,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		ItoSpiderRide();
+ 		// DEBUG
+ 	#if EDITOR
+ 
+@@ -492,6 +499,11 @@
+ /* 		RidingPlayer.MeshOffsetComponent.SetWorldLocationAndRotation(MeshTransform.GetLocation(), MeshTransform.GetRotation());
+ 		RidingPlayer.MeshOffsetComponent.FreezeAndResetWithTime(0.2f); */
+ 		
++		if (ItoSolo::IsCompanion(RidingPlayer))
++		{
++			ItoCoopTask::Confirm(this, "the companion spider dismounted with the human");
++			ItoCoop::LeaveSeat(RidingPlayer);
++		}
+ 		RidingPlayer.DetachRootComponentFromParent(true);
+ 		RidingPlayer.EnableMovementComponent(this);
+ 		RidingPlayer.ChangeActorWorldUp(FVector::UpVector);
+@@ -678,6 +690,116 @@
+ 		Out = CeilingHitResult;
+ 		return bCeilingHitResultIsValid;
+ 	}
++	AWallWalkingAnimal ItoLeader;
++	float ItoSearchAt = 0.f;
++
++	void ItoSpiderRide()
++	{
++		if (!bMounted || !ItoCoop::CanDrive(RidingPlayer, this, "SpiderRide"))
++			return;
++		AActor Seat;
++		if (ItoCoop::SeatOf(RidingPlayer, Seat).IsEmpty())
++			ItoCoop::EnterSeat(RidingPlayer, this, "spider rider", true);
++		if (!System::IsValid(ItoLeader) || ItoLeader.GetPlayer() != RidingPlayer.OtherPlayer)
++		{
++			if (Time::GetGameTimeSeconds() < ItoSearchAt)
++				return;
++			ItoSearchAt = Time::GetGameTimeSeconds() + 1.f;
++			ItoLeader = nullptr;
++			TArray<AActor> Spiders;
++			Gameplay::GetAllActorsOfClass(AWallWalkingAnimal::StaticClass(), Spiders);
++			for (AActor Found : Spiders)
++			{
++				AWallWalkingAnimal Spider = Cast<AWallWalkingAnimal>(Found);
++				if (Spider != this && Spider.bMounted && Spider.GetPlayer() == RidingPlayer.OtherPlayer)
++					ItoLeader = Spider;
++			}
++		}
++		bItoSteers = false;
++		if (ItoLeader == nullptr || !ItoLeader.bMounted
++			|| !ItoCoopTask::Drive(this, "SpiderRide", "rides a spider along the walls", ItoSapWall::Describe().IsEmpty() ? "rides the other spider" : ItoSapWall::Describe(), "both riders to dismount"))
++		{
++			if (RidingPlayer.IsMay())
++				ItoSapWall::StopWash(RidingPlayer);
++			return;
++		}
++		const FVector Here = GetActorLocation();
++		const FVector LeaderAt = ItoLeader.GetActorLocation();
++		const FVector Up = GetMovementWorldUp();
++		ItoMountTrail::Record(ItoLeader, LeaderAt, ItoLeader.MoveComp.DownHit.Component, ItoLeader.GetGroundUp(), ItoLeader.MoveComp.IsGrounded() && !ItoLeader.IsTransitioning(),
++			ItoLeader.bFallingOffWall, Here);
++		FVector Place;
++		FVector PlaceUp = FVector::UpVector;
++		FVector Way;
++		bool bPlace = false;
++		if (RidingPlayer.IsCody() && ItoSapWall::CrossSap(Here, Up, LeaderAt, Way, bPlace, Place))
++		{
++			if (bPlace)
++				ItoPlace(Place, FVector::UpVector);
++			else
++				ItoWalk(Way);
++			return;
++		}
++		if (RidingPlayer.IsMay())
++			ItoSapWall::Wash(RidingPlayer, Here, LeaderAt);
++		if (IsTransitioning())
++			return;
++		// The vine and the hose work from where the spider stands.
++		const bool bWorks = ItoGardenAim::UsesVine(RidingPlayer) || (ItoGardenAim::Uses(RidingPlayer, EItoGardenTool::Hose) && !ItoSapWall::IsWashing());
++		if (bWorks)
++		{
++			ItoWalk(FVector::ZeroVector);
++			return;
++		}
++		bool bLeap = false;
++		if (ItoMountTrail::FollowTrail(Here, Up, MoveComp.Velocity, MoveComp.IsGrounded(), false, LeaderAt, Way, bLeap, Place, PlaceUp))
++		{
++			ItoPlace(Place, PlaceUp);
++			return;
++		}
++		if (bLeap && ItoLaunch())
++			return;
++		ItoWalk(ItoSapWall::IsSap(Here, Way) ? FVector::ZeroVector : Way);
++	}
++
++	bool bItoSteers = false;
++	FVector ItoWay;
++
++	void ItoWalk(FVector Way)
++	{
++		bItoSteers = true;
++		ItoWay = Way;
++	}
++
++	// The web jump the human's spider made: the same ceiling, through the original launch. A plain drop needs none.
++	bool ItoLaunch()
++	{
++		UItoMountTrailState Trail = UItoMountTrailState::Get();
++		if (Trail.Steps.Num() == 0 || Time::GetGameTimeSeconds() < LaunchCooldown)
++			return false;
++		const FItoTrailStep Next = Trail.Steps[0];
++		const FVector Landing = ItoMountTrail::StepPlace(Next);
++		if (Next.Up.DotProduct(GetMovementWorldUp()) > 0.f)
++			return false;
++		TArray<AActor> Ignore;
++		Ignore.Add(this);
++		Ignore.Add(ItoLeader);
++		Ignore.Add(RidingPlayer);
++		Ignore.Add(RidingPlayer.OtherPlayer);
++		FHitResult Ceiling;
++		const FVector From = GetActorLocation() + GetMovementWorldUp() * 150.f;
++		if (!System::LineTraceSingle(From, Landing - Next.Up * 200.f, ETraceTypeQuery::Visibility, false, Ignore, EDrawDebugTrace::None, Ceiling, true)
++			|| !IsAnimalHitSurfaceStandable(Ceiling))
++			return false;
++		LaunchToCeiling(Ceiling);
++		return true;
++	}
++
++	void ItoPlace(FVector Place, FVector Up)
++	{
++		TeleportActor(Place + Up * 30.f, GetActorRotation());
++		ChangeActorWorldUp(Up);
++	}
+ }
+ 
+ enum EWallWalkingAnimalTransitionType

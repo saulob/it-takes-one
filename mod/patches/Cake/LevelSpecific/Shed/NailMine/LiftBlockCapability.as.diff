@@ -1,0 +1,20 @@
+--- a/Cake/LevelSpecific/Shed/NailMine/LiftBlockCapability.as
++++ b/Cake/LevelSpecific/Shed/NailMine/LiftBlockCapability.as
+@@ -4,6 +4,8 @@
+ import Peanuts.ButtonMash.Default.ButtonMashDefault;
+ import Peanuts.ButtonMash.Progress.ButtonMashProgress;
+ import Vino.Interactions.InteractionComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ class ULiftBlockCapability : UHazeCapability
+ {
+@@ -47,6 +49,8 @@
+ 		if (GetAttributeObject(n"LiftBlockActor") == nullptr)
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 		
++		if (ItoSolo::IsCompanion(Player) && ItoAssist::ShouldLetGo(Player))
++			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 		if (WasActionStarted(ActionNames::Cancel))
+ 			return EHazeNetworkDeactivation::DeactivateFromControl;
+ 		

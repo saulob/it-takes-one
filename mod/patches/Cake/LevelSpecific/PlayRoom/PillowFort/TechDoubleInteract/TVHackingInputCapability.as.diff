@@ -1,0 +1,29 @@
+--- a/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingInputCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/PillowFort/TechDoubleInteract/TVHackingInputCapability.as
+@@ -1,6 +1,7 @@
+ import Cake.LevelSpecific.PlayRoom.PillowFort.TechDoubleInteract.TVHackingActor;
+ import Cake.LevelSpecific.PlayRoom.PillowFort.TechDoubleInteract.TVHackingRemote;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoCoop;
+ 
+ class UTVHackingInputCapability : UHazeCapability
+ {
+@@ -159,6 +160,18 @@
+ 		{
+ 			TVActor.Player2Position = CalculateTranslation(TVActor.Player2Position, PlayerInput, DeltaTime);
+ 		}
++		ItoMirrorCursor();
++	}
++
++	// Each cursor must hold the centre; the companion's cursor follows the human's, so one alignment counts for both.
++	void ItoMirrorCursor()
++	{
++		if (ItoCoop::HumanOf(TVActor, "TVHacking") != Player)
++			return;
++		if (bIsLeftPlayer && TVActor.RightPlayer == Player.OtherPlayer)
++			TVActor.Player2Position = TVActor.Player1Position;
++		else if (!bIsLeftPlayer && TVActor.LeftPlayer == Player.OtherPlayer)
++			TVActor.Player1Position = TVActor.Player2Position;
+ 	}
+ 
+ 	FVector2D CalculateTranslation(FVector2D Position, FVector2D Input, float DeltaTime)

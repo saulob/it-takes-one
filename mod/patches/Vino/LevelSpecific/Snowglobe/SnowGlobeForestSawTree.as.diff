@@ -1,0 +1,65 @@
+--- a/Vino/LevelSpecific/Snowglobe/SnowGlobeForestSawTree.as
++++ b/Vino/LevelSpecific/Snowglobe/SnowGlobeForestSawTree.as
+@@ -2,6 +2,7 @@
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Magnets.MagneticPlayerComponent;
+ import Vino.Trajectory.TrajectoryComponent;
+ import Vino.Movement.Helpers.BurstForceStatics;
++import ItTakesOne.ItoCoop;
+ 
+ class ASnowGlobeForestSawTree : AHazeActor
+ {
+@@ -58,6 +59,7 @@
+ 	float SawTotalDisplacement = 0.f;
+ 
+ 	bool bTreeIsCut = false;
++	float ItoReturnStroke = 0.f;
+ 
+ 	const float SawAcceleration = 9000.f;
+ 	const float SawAngularAcceleration = 600.f;
+@@ -100,6 +102,7 @@
+ 
+ 		ApplyMagnetForces(RedMagnet, PositionForce, RotationForce);
+ 		ApplyMagnetForces(BlueMagnet, PositionForce, RotationForce);
++		ItoAddReturnStroke(PositionForce);
+ 
+ 		SawPosition.AddAcceleration(PositionForce * SawAcceleration);
+ 		SawRotation.AddAcceleration(RotationForce * SawAngularAcceleration);
+@@ -171,6 +174,38 @@
+ 		RotationForce += Force;
+ 	}
+ 
++	// Solo: one player can only move the saw one way, so the human's release draws it back as the companion's stroke would.
++	void ItoAddReturnStroke(float& PositionForce)
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "TimberSaw");
++		if (Human == nullptr || bTreeIsCut)
++		{
++			ItoReturnStroke = 0.f;
++			return;
++		}
++		TArray<AHazePlayerCharacter> RedPullers;
++		TArray<AHazePlayerCharacter> BluePullers;
++		RedMagnet.GetInfluencingPlayers(RedPullers);
++		BlueMagnet.GetInfluencingPlayers(BluePullers);
++		if (RedPullers.Num() + BluePullers.Num() > 0)
++		{
++			const bool bHumanAlone = RedPullers.Num() + BluePullers.Num() == 1 && (RedPullers.Contains(Human) || BluePullers.Contains(Human));
++			if (!bHumanAlone)
++				ItoReturnStroke = 0.f;
++			else if (FMath::Abs(PositionForce) > 0.1f)
++				ItoReturnStroke = -FMath::Sign(PositionForce);
++			return;
++		}
++		if (ItoReturnStroke == 0.f || !ItoCoop::HumanCountsForBoth(this, Human, "TimberSaw"))
++			return;
++		if ((ItoReturnStroke < 0.f && SawPosition.HasHitLowerBound()) || (ItoReturnStroke > 0.f && SawPosition.HasHitUpperBound()))
++		{
++			ItoReturnStroke = 0.f;
++			return;
++		}
++		PositionForce += ItoReturnStroke;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetSendSidePosition(bool bControlSide, float Position)
+ 	{

@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGenerator.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SpaceGenerator.as
+@@ -3,6 +3,7 @@
+ import Peanuts.Audio.AudioStatics;
+ import Vino.Interactions.AnimNotify_Interaction;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.ChangeSize.CharacterChangeSizeComponent;
++import ItTakesOne.ItoCoop;
+ 
+ event void FOnGeneratorSuccessfullyActivated();
+ 
+@@ -256,6 +257,8 @@
+ 
+     void SetBatteryDisconnected()
+     {
++		if (ItoKeepBatteryConnected())
++			return;
+ 		if (!bGeneratorSuccessfullyActivated)
+ 		{
+         	BatteryInteractionPoint.Enable(n"BatteryConnected");
+@@ -265,6 +268,15 @@
+ 			BP_DisconnectBattery();
+ 		}
+     }
++
++	// Small Cody must hold the battery while the lever is pulled; in solo a connected battery stays in place until the
++	// lever succeeds, so one player can connect it, leave and pull the lever.
++	bool ItoKeepBatteryConnected()
++	{
++		if (!bBatteryConnected || bGeneratorSuccessfullyActivated)
++			return false;
++		return ItoCoop::HumanCountsForBoth(this, ItoCoop::HumanOf(this, "SpaceGenerator"), "SpaceGenerator");
++	}
+ 
+     UFUNCTION()
+     void StartRotatingLever()

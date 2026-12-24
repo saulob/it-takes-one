@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/SnowGlobe/Swimming/AI/AnglerFish/Behaviours/FishBehaviourComponent.as
++++ b/Cake/LevelSpecific/SnowGlobe/Swimming/AI/AnglerFish/Behaviours/FishBehaviourComponent.as
+@@ -6,6 +6,7 @@
+ import Vino.AI.Scenepoints.ScenepointComponent;
+ import Vino.AI.Scenepoints.ScenepointActor;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoSolo;
+ 
+ // Fishs have several behaviour states each in which one or more behaviour capabilities are possible
+ enum EFishState
+@@ -358,6 +359,8 @@
+ 			return false;
+ 		AHazePlayerCharacter PlayerTarget = Cast<AHazePlayerCharacter>(CheckTarget);
+ 		if ((PlayerTarget != nullptr) && IsPlayerDead(PlayerTarget))
++			return false;
++		if (ItoSolo::IsCompanion(PlayerTarget) && ItoSolo::ShouldAdapt(Owner, "AnglerFishCompanion"))
+ 			return false;
+ 		return true;
+ 	}

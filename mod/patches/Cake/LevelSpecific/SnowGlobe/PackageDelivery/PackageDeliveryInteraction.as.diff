@@ -1,0 +1,65 @@
+--- a/Cake/LevelSpecific/SnowGlobe/PackageDelivery/PackageDeliveryInteraction.as
++++ b/Cake/LevelSpecific/SnowGlobe/PackageDelivery/PackageDeliveryInteraction.as
+@@ -3,6 +3,9 @@
+ import Vino.Pickups.PlayerPickupComponent;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.CounterWeight.CounterWeightActor;
+ import Cake.LevelSpecific.SnowGlobe.Magnetic.Gifts.GiftDispenserWingedPacakgeActor;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCoop;
+ 
+ 
+ class APackageDeliveryInteraction : AOneShotInteraction
+@@ -19,6 +22,8 @@
+ 	AHazePlayerCharacter PlayerDropping;
+ 
+ 	TArray<AActor> EntryPoints;
++
++	bool bItoWeightLatched = false;
+ 
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -52,6 +57,7 @@
+ 		if (State == ECounterWeightState::IsAtEnd)
+ 		{
+ 			EnableInteraction(n"CounterWeight");
++			ItoLatchWeight();
+ 		}
+ 
+ 		else
+@@ -79,6 +85,27 @@
+ 		DestinationSettings.ActivateOnActor(Player, Desiredlocation, DestinationEvents);
+ 
+ 		Super::OnTriggerComponentActivated(Trigger, Player);
++	}
++
++	// Solo: one player cannot hold the weight up and deliver, so it stays at the end, with the original block, until a delivery ends.
++	void ItoLatchWeight()
++	{
++		if (bItoWeightLatched || CounterWeightActor == nullptr || !ItoSolo::IsSessionActive())
++			return;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "CounterWeightHold");
++		if (Human == nullptr || !ItoCoop::HumanCountsForBoth(this, Human, "CounterWeightHold"))
++			return;
++		bItoWeightLatched = true;
++		CounterWeightActor.BlockCapabilities(n"CounterWeight", RootComponent);
++		ItoLog::Info("Adaptation", "counterweight kept at the end for the delivery: " + ItoLog::Describe(this));
++	}
++
++	void ItoReleaseWeight()
++	{
++		if (!bItoWeightLatched)
++			return;
++		bItoWeightLatched = false;
++		CounterWeightActor.UnblockCapabilities(n"CounterWeight", RootComponent);
+ 	}
+ 
+ 	AActor GetClosestActor(AHazePlayerCharacter Player)
+@@ -109,6 +136,7 @@
+ 		if (CounterWeightActor != nullptr)
+ 		{
+ 			CounterWeightActor.UnblockCapabilities(n"CounterWeight", this);
++			ItoReleaseWeight();
+ 		}
+ 	}
+ 

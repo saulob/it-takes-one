@@ -1,0 +1,44 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPenCapability.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkPenCapability.as
+@@ -1,6 +1,7 @@
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkPen;
+ import Vino.Interactions.InteractionComponent;
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkPenAnimationDataComponent;
++import ItTakesOne.ItoCoop;
+ 
+ class UHomeworkPenCapability : UHazeCapability
+ {
+@@ -34,6 +35,25 @@
+ 
+ 	float InterpedXDelta;
+ 	float InterpedYDelta;
++
++	// Solo: the human's stick is the only stick. The human's capability shares it; the capability of the character holding the
++	// other handle applies it to its own axis with the original mapping, so each axis moves once.
++	void ItoDriveFromHumanStick()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(Pen, "HomeworkPen");
++		if (Human == nullptr)
++			return;
++		if (Human == Player)
++		{
++			Pen.ItoShareStick(GetAttributeVector(AttributeVectorNames::LeftStickRaw));
++			return;
++		}
++		const FVector Stick = Pen.ItoSharedStick();
++		if (Direction == 0)
++			Pen.MovePenHorizontal(-Stick.X, Player);
++		else
++			Pen.MovePenVertical(-Stick.Y, Player);
++	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void Setup(FCapabilitySetupParams SetupParams)
+@@ -160,6 +180,7 @@
+ 				PenRelativeRot.Pitch = (VerticalStick.Y * 2.f) * InterpedDelta.Y;
+ 			}
+ 
++			ItoDriveFromHumanStick();
+ 			PenRelativeRot = FMath::RInterpTo(PenRelativeRotLastTick, PenRelativeRot, DeltaTime, 15.f);
+ 			PrintToScreen("PenRelativeRot: " + PenRelativeRot);
+ 			Pen.PenRoot.SetRelativeRotation(PenRelativeRot);

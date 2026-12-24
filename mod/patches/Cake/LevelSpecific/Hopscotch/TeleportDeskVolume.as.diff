@@ -1,0 +1,35 @@
+--- a/Cake/LevelSpecific/Hopscotch/TeleportDeskVolume.as
++++ b/Cake/LevelSpecific/Hopscotch/TeleportDeskVolume.as
+@@ -1,5 +1,6 @@
+ import Vino.Trajectory.TrajectoryComponent;
+ import Vino.Movement.Helpers.BurstForceStatics;
++import ItTakesOne.ItoCoop;
+ 
+ event void FTeleportTableSignature();
+ 
+@@ -89,6 +90,7 @@
+ 		if (Cast<AHazePlayerCharacter>(OtherActor) != nullptr)
+ 		{
+ 			PlayerArray.AddUnique(Cast<AHazePlayerCharacter>(OtherActor));
++			ItoAddCompanion(Cast<AHazePlayerCharacter>(OtherActor));
+ 			AreBothPlayerInVolume();
+ 		}
+     }
+@@ -102,6 +104,17 @@
+ 			PlayerArray.Remove(Cast<AHazePlayerCharacter>(OtherActor));
+ 		}
+     }
++
++	// The desk moves only both players inside; in solo the companion is counted in with the human and is moved by
++	// MovePlayers like a second player.
++	void ItoAddCompanion(AHazePlayerCharacter Player)
++	{
++		if (BothInVolume)
++			return;
++		AHazePlayerCharacter Companion = ItoCoop::CompanionPartFor(this, Player, "TeleportDesk", "the companion is teleported with the human");
++		if (Companion != nullptr)
++			PlayerArray.AddUnique(Companion);
++	}
+ 
+ 	UFUNCTION()
+ 	void AreBothPlayerInVolume()

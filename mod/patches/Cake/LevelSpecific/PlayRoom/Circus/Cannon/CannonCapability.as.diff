@@ -1,0 +1,22 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Cannon/CannonCapability.as
+@@ -2,6 +2,7 @@
+ import Vino.Tutorial.TutorialStatics;
+ import Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonToShootMarblePlayerComponent;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoSolo;
+ 
+ class UCannonCapability : UHazeCapability
+ {
+@@ -198,6 +199,11 @@
+ 
+ 		
+ 		CheckIfShouldDeactive();
++		if (ItoSolo::IsHuman(Player) && !bHasQuit)
++			CannonComponent.CannonActor.ItoHoldFuse(Player);
++		if (ItoSolo::IsHuman(Player) && !bHasQuit && !CannonComponent.bIsBeeingShot
++			&& (WasActionStarted(ActionNames::InteractionTrigger) || WasActionStarted(ActionNames::WeaponFire)))
++			CannonComponent.CannonActor.ItoShootForCompanion(Player);
+ 
+ 		if (Cannon.bShowTrajectory)
+ 			DrawCannonTrajectory();

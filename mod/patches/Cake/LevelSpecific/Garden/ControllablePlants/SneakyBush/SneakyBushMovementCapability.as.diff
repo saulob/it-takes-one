@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBushMovementCapability.as
++++ b/Cake/LevelSpecific/Garden/ControllablePlants/SneakyBush/SneakyBushMovementCapability.as
+@@ -1,6 +1,9 @@
++import Cake.LevelSpecific.Garden.ControllablePlants.ControllablePlant;
+ import Vino.Movement.MovementSystemTags;
+ import Cake.LevelSpecific.Garden.ControllablePlants.SneakyBush.SneakyBush;
+ import Vino.Tutorial.TutorialStatics;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoSolo;
+ 
+ class USneakyBushMovementCapability : UHazeCapability
+ {
+@@ -87,6 +90,11 @@
+ 			FinalMovement.ApplyGravityAcceleration();
+ 
+ 			FVector Input = GetAttributeVector(AttributeVectorNames::MovementDirection);
++			if (ItoSolo::IsCompanion(Game::GetCody()) && ItoCoopTask::CanAct(ItoSoil()))
++			{
++				const FVector Offset = Game::GetMay().ActorLocation - PlantOwner.ActorLocation;
++				Input = Offset.Size2D() > 110.f ? Offset.GetSafeNormal2D() : FVector::ZeroVector;
++			}
+ 			FinalMovement.ApplyVelocity(Input * MoveComp.GetMoveSpeed());
+ 
+ 			if(!Input.IsNearlyZero())
+@@ -210,4 +218,10 @@
+ 		// TODO, if we change it to be a skelmesh component, add this
+         //PlantOwner.Mesh.RequestLocomotion(AnimationRequest);
+     }
++
++	AActor ItoSoil() const
++	{
++		AControllablePlant Plant = PlantOwner;
++		return Plant == nullptr ? nullptr : Plant.ActivatingSoil;
++	}
+ }
+\ No newline at end of file

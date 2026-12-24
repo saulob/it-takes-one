@@ -1,0 +1,60 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneDoorwardsMovementCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/Courtyard/CourtyardCraneDoorwardsMovementCapability.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.Courtyard.CastleCourtyardCraneActor;
+ import Cake.LevelSpecific.PlayRoom.Castle.Courtyard.CourtyardCraneWreckingBall;
++import ItTakesOne.ItoCoop;
+ 
+ class UCourtyardCraneDoorwardsMovementCapability : UHazeCapability
+ {
+@@ -77,6 +78,34 @@
+ 	void OnDeactivated(FCapabilityDeactivationParams DeactivationParams)
+ 	{
+ 		Owner.UnblockCapabilities(n"SwingHorizontal", this);
++	}
++
++	// The swing averages both riders' pushes and scales drag by riders; the solo human leads it for both, alone or with the
++	// companion (which has no stick input) on the other handle.
++	AHazePlayerCharacter ItoHumanRidingAlone()
++	{
++		if (WreckingBall == nullptr)
++			return nullptr;
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(WreckingBall, "WreckingBall");
++		if (Human == nullptr)
++			return nullptr;
++		if (WreckingBall.LeftPlayer == Human || WreckingBall.RightPlayer == Human)
++			return Human;
++		return nullptr;
++	}
++
++	float ItoRidersForBoth(float Riders)
++	{
++		return ItoHumanRidingAlone() != nullptr ? 2.f : Riders;
++	}
++
++	float ItoInputForBoth(float InputSum)
++	{
++		AHazePlayerCharacter Human = ItoHumanRidingAlone();
++		if (Human == nullptr)
++			return InputSum;
++		UHazeSmoothSyncFloatComponent Strength = Human.IsMay() ? WreckingBall.MayAccelerationStrengthSyncFloat : WreckingBall.CodyAccelerationStrengthSyncFloat;
++		return Strength.Value * 2.f;
+ 	}
+ 
+ 	UFUNCTION(BlueprintOverride)
+@@ -106,6 +135,7 @@
+ 				if (WreckingBall.RightPlayer != nullptr)
+ 					InteractingPlayers += 1.f;
+ 			}
++			InteractingPlayers = ItoRidersForBoth(InteractingPlayers);
+ 			const float InteractingPlayerScale = InteractingPlayers / 2.f;
+ 
+ 			// Player acceleration
+@@ -114,6 +144,7 @@
+ 				// Get average input and pow it to make a single player very weak solo
+ 				// Allow negatives so you can get the swing started
+ 				float InputScale = (WreckingBall.MayAccelerationStrengthSyncFloat.Value + WreckingBall.CodyAccelerationStrengthSyncFloat.Value);
++				InputScale = ItoInputForBoth(InputScale);
+ 				if (WreckingBall.bCutsceneStarted)
+ 					InputScale = 0.f;
+ 				else

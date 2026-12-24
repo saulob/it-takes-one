@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheelCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineMonoWheelCapability.as
+@@ -1,4 +1,7 @@
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.SlackLineMonoWheel;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
+ 
+ class SlackLineMonoWheelCapability : UHazeCapability
+ {
+@@ -68,8 +71,27 @@
+ 	{	
+ 		FVector MoveDirection = GetAttributeVector(AttributeVectorNames::MovementDirection);
+ 		SlackLineMonoWheel.DesiredMovementInput(GetAttributeVector(AttributeVectorNames::MovementDirection).Y * -1);
++		ItoAutoRide();
+ 		
+ 		SetLocomotionData();
++	}
++
++	// The companion rider has no stick: it drives through the rider's own input while the human balances on top, and
++	// waits without input whenever the human is not on the board.
++	void ItoAutoRide()
++	{
++		if (!ItoSolo::IsCompanion(Player) || SlackLineMonoWheel == nullptr || SlackLineMonoWheel.PlayerOnLine != Player)
++			return;
++		AHazePlayerCharacter Human = Player.OtherPlayer;
++		if (SlackLineMonoWheel.PlayerOnTop != Human
++			|| ItoCoop::CompanionPartFor(SlackLineMonoWheel, Human, "SlacklineBalance", "the companion rides the monowheel to the end of the slackline") != Player)
++		{
++			SlackLineMonoWheel.DesiredMovementInput(0.f);
++			return;
++		}
++		ItoCircus::Assign(EItoCircusStep::Monowheel, SlackLineMonoWheel, "balances the marble on the board",
++			"rides " + SlackLineMonoWheel.Name.ToString() + " to the end of the slackline");
++		SlackLineMonoWheel.DesiredMovementInput(ItoCircus::RideInput(SlackLineMonoWheel.BalanceLevel));
+ 	}
+ 
+ 	void SetLocomotionData()

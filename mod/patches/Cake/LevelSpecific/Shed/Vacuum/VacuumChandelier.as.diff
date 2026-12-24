@@ -1,0 +1,61 @@
+--- a/Cake/LevelSpecific/Shed/Vacuum/VacuumChandelier.as
++++ b/Cake/LevelSpecific/Shed/Vacuum/VacuumChandelier.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.Shed.Vacuum.VacuumableComponent;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ class AVacuumChandelier : AHazeActor
+ {
+@@ -47,7 +49,16 @@
+         {
+             CurrentRotationRate = FMath::FInterpTo(CurrentRotationRate, DesiredRotationRate, Delta, 2.f);
+ 			if (CurrentRotationRate > 0.f)
++			{
+ 				AddActorLocalRotation(FRotator(0.f, CurrentRotationRate, 0.f));
++				// Solo: takes back part of the original step, so the net turn per tick is the scaled rate, recomputed every tick.
++				const float ItoStepScale = ItoRotationScale();
++				if (ItoStepScale < 1.f)
++				{
++					FHitResult ItoHit;
++					AddActorLocalRotation(FRotator(0.f, CurrentRotationRate * (ItoStepScale - 1.f), 0.f), false, ItoHit, false);
++				}
++			}
+ 			SyncRotation.Value = ActorRotation;
+         }
+         else
+@@ -61,4 +72,32 @@
+         }
+ 		HazeAkComp.SetRTPCValue("Rtpc_Platform_Shed_Vacuum_WeatherVane_Rotation", CurrentRotationRate);
+     }
++
++	// The rates and their interpolation stay the original ones; only the turn applied per tick is scaled in solo.
++	const float ItoSoloRotationScale = 0.6f;
++	float ItoScale = 1.f;
++	float ItoScaleChecked = -100.f;
++	float ItoLoggedRate = 0.f;
++
++	float ItoRotationScale()
++	{
++		const float Now = Time::GetRealTimeSeconds();
++		if (Now - ItoScaleChecked >= 1.f)
++		{
++			ItoScaleChecked = Now;
++			const float Scale = ItoSolo::ShouldAdapt(this, "ChandelierSpeed") ? ItoSoloRotationScale : 1.f;
++			if (Scale != ItoScale)
++			{
++				ItoScale = Scale;
++				ItoLoggedRate = -1.f;
++			}
++		}
++		if (DesiredRotationRate != ItoLoggedRate)
++		{
++			ItoLoggedRate = DesiredRotationRate;
++			ItoLog::Limited("chandelier:" + Name.ToString(), 5.f, "WeatherVane", "Weather Vane / Rotating Chandelier " + Name.ToString() + ": original rotation rate " + DesiredRotationRate + " deg per tick, applied "
++				+ (DesiredRotationRate * ItoScale) + " (x" + ItoScale + (ItoScale < 1.f ? ", solo" : ", original") + ")");
++		}
++		return ItoScale;
++	}
+ }
+\ No newline at end of file

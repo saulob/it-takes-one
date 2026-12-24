@@ -1,0 +1,51 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossSecondExplosionActor.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/LastBoss/Events/ExplosionEvent/ClockworkLastBossSecondExplosionActor.as
+@@ -3,6 +3,12 @@
+ import Cake.LevelSpecific.Clockwork.Actors.LastBoss.Events.ExplosionEvent.ClockworkLastBossExplosionActorBase;
+ import Cake.LevelSpecific.Clockwork.VOBanks.ClockworkClockTowerUpperVOBank;
+ import Cake.LevelSpecific.Clockwork.Actors.LastBoss.Events.ExplosionEvent.ClockworkLastBossCodyExplosionComponent;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoInteractiveSequence;
+ class AClockworkLastBossSecondExplosionActor : AClockworkLastBossExplosionActorBase
+ {
+ 	UPROPERTY(DefaultComponent, RootComponent)
+@@ -32,6 +38,26 @@
+ 	{
+ 		if (bScrubEnabled)
+ 			SetExplosionSeq();
++		if (bScrubEnabled)
++			ItoProgressForCompanion();
++		if (bScrubEnabled && ItoSolo::IsSessionActive() && Game::GetCody().GetActiveLevelSequenceActor() == ExplosionSeq)
++			ItoInteractiveSequence::PostPlayable(ExplosionSeq, "Cody pushes the final explosion to its end");
++	}
++
++	// Solo: the scrub ends only when Cody pushes time to 1; a companion Cody has no stick, so the forced action pushes it.
++	private void ItoProgressForCompanion()
++	{
++		AHazePlayerCharacter Cody = Game::GetCody();
++		if (!ItoSolo::IsCompanion(Cody) || !ItoSolo::ShouldAdapt(this, "ClockworkFinalScrub") || !ItoConfig::IsOn(ItoConfig::AutoCompanion))
++			return;
++		if (!ItoCoopTask::Drive(this, "ClockworkFinalScrub", "survives the explosion", "progresses the timeline", "the end of the sequence", 65))
++			return;
++		if (TimeComp.GetPointInTime() >= 1.f || TimeComp.ForcedPlayerAction == ETimeControlPlayerAction::ProgressTime)
++			return;
++		TimeComp.ForcedPlayerAction = ETimeControlPlayerAction::ProgressTime;
++		ItoAssist::ReportMechanism(this, "ClockworkFinalScrub", "ClockworkFinalScrub", "the companion Cody progresses the final explosion to its end");
++		ItoLog::Limited("finalscrub:" + System::GetPathName(this), 5.f, "Adaptation", "companion Cody progresses " + ItoLog::Describe(this)
++			+ " from " + TimeComp.GetPointInTime());
+ 	}
+ 
+ 	UFUNCTION()
+@@ -58,6 +84,8 @@
+ 		{
+ 			bScrubEnabled = false;
+ 			ExplosionSeq.SequencePlayer.Stop();
++			if (ItoSolo::IsCompanion(Game::GetCody()))
++				ItoCoopTask::Confirm(this, "explosion timeline completed");
+ 		}
+ 	}
+ 

@@ -1,0 +1,36 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleComponent.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/CastleComponent.as
+@@ -8,6 +8,7 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.Abilities.CastlePlayerAnimationData;
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.UI.CastlePlayerHealthBarWidget;
+ import Vino.PlayerHealth.PlayerHealthComponent;
++import ItTakesOne.ItoCastleCheats;
+ 
+ event void FOnPlayerDamagedCastleEnemy(ACastleEnemy Enemy, FCastleEnemyDamageEvent DamageEvent);
+ event void FOnPlayerCastleDamageTaken(AHazePlayerCharacter Player, FCastlePlayerDamageEvent DamageEvent);
+@@ -228,6 +229,7 @@
+     void Tick(float DeltaTime)
+     {
+         DecayUltimateCharge(DeltaTime);
++		ItoFastUltimateRecharge(DeltaTime);
+ 
+ 		if (HealthBar != nullptr)
+ 		{
+@@ -243,6 +245,17 @@
+ 	{
+ 		if (!HasControl())
+ 			UltimateCharge = SyncUltimateCharge.Value;
++	}
++
++	void ItoFastUltimateRecharge(float DeltaTime)
++	{
++		if (!HasControl() || !ItoCastleCheats::FastUltimate(OwningPlayer))
++			return;
++		const int Refill = ItoCastleCheats::UltimateRefill(UltimateCharge, UltimateChargeMax, UltimateDecayRate, DeltaTime, bUsingUltimate);
++		if (Refill <= 0)
++			return;
++		AddUltimateCharge(Refill);
++		ItoCastleCheats::NoteRefill(OwningPlayer);
+ 	}
+ 
+ 	void DecayUltimateCharge(float DeltaTime)

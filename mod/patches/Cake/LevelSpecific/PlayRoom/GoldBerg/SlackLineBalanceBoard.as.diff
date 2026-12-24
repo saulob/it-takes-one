@@ -1,0 +1,23 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoard.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoard.as
+@@ -4,6 +4,8 @@
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.MarbleTags;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.SlacklineMonowheelAnimationDataComponent;
+ import Peanuts.Audio.AudioStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
+ 
+ event void FBallFelloutOfBoard(bool FellForward, bool BallFellOut);
+ event void FBallIsOnBoard();
+@@ -302,6 +304,11 @@
+ 	{
+ 		ReleasedBall = true;
+ 		Marble.SetCapabilityAttributeObject(FMarbleTags::LockedOnBalanceboardComponent, nullptr);
++		if (ItoSolo::IsSessionActive())
++		{
++			ItoCircus::Transfer("marble", "trapeze clown tube", "released from " + Name.ToString() + " at the end of the slackline");
++			ItoCircus::FinishStep(EItoCircusStep::Monowheel, "the balance board released the marble at the end of the slackline");
++		}
+ 		ClearCameraSettings();
+ 	}
+ 

@@ -1,0 +1,52 @@
+diff --git a/include/trg/launcher.h b/include/trg/launcher.h
+index 7367225..785752e 100644
+--- a/include/trg/launcher.h
++++ b/include/trg/launcher.h
+@@ -116,6 +116,7 @@ struct Branding {
+   HeaderPainter background;                              // see headers.h; default: a theme gradient
+   bool shade_title_side = true;                          // darken behind the title for contrast
+   bool fade_into_page = true;                            // fade the header's bottom into the page
++  std::optional<ImVec4> title_color;                     // default: white
+   std::optional<ImVec4> subtitle_color;                  // default: the accent
+   ImU32 title_shadow = IM_COL32(0, 0, 0, 150);
+ };
+@@ -123,7 +124,7 @@ struct Branding {
+ // ------------------------------------------------------------------ pages ---
+ 
+ struct Page {
+-  std::string name;   // sidebar entry and page title
++  std::string name;   // sidebar entry and page title; empty draws no title
+   std::string blurb;  // one line under the title
+   std::function<void(Ui&)> draw;
+   std::function<bool()> needs_attention;  // shows a dot in the sidebar (e.g. game not installed)
+diff --git a/src/launcher.cpp b/src/launcher.cpp
+index f10c796..7867d90 100644
+--- a/src/launcher.cpp
++++ b/src/launcher.cpp
+@@ -884,7 +884,7 @@ void Ui::StatusCard(Status status, const char* title, const char* detail, float
+   ImGui::TextUnformatted(T(title));
+   ImGui::PopTextWrapPos();
+   ImGui::PopFont();
+-  ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.88f, 0.92f, 0.96f, 1));
++  ImGui::PushStyleColor(ImGuiCol_Text, Mix(fill, t.text, 0.86f));
+   if (progress >= 0.0f) {
+     ImGui::ProgressBar(progress, ImVec2(w - 64 * scale_, 6 * scale_), "");
+   } else if (detail && *detail) {
+@@ -1428,7 +1428,7 @@ void Launcher::DrawHeader(ImVec2 origin, float w, float h) {
+   }
+   const float title_y = origin.y + h * 0.5f - title_size * 0.85f;
+   dl->AddText(config_.fonts.bold, title_size, ImVec2(x + 2 * s_, title_y + 3 * s_), b.title_shadow, title);
+-  dl->AddText(config_.fonts.bold, title_size, ImVec2(x, title_y), IM_COL32_WHITE, title);
++  dl->AddText(config_.fonts.bold, title_size, ImVec2(x, title_y), b.title_color ? Col(*b.title_color) : IM_COL32_WHITE, title);
+   float subtitle_size = 15 * s_;
+   const ImU32 subtitle_color = Col(b.subtitle_color.value_or(t.accent));
+   const float subtitle_x = x + 2 * s_;
+@@ -1587,7 +1587,7 @@ void Launcher::DrawContent(ImVec2 size) {
+   ImGui::TextUnformatted(T(page.name.c_str()));
+   const float title_w = ImGui::GetItemRectSize().x;
+   ImGui::PopFont();
+-  float body_y = title_y + (title_size + layout::kItemGap) * s_;
++  float body_y = title_y + (page.name.empty() ? 0.0f : (title_size + layout::kItemGap) * s_);
+   if (!page.blurb.empty()) {
+     ImGui::PushStyleColor(ImGuiCol_Text, config_.theme.dim);
+     ImGui::PushFont(nullptr, layout::kTextHelp);

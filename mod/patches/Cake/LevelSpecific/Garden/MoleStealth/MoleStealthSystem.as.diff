@@ -1,0 +1,129 @@
+--- a/Cake/LevelSpecific/Garden/MoleStealth/MoleStealthSystem.as
++++ b/Cake/LevelSpecific/Garden/MoleStealth/MoleStealthSystem.as
+@@ -9,6 +9,8 @@
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Vino.Movement.Capabilities.Sprint.CharacterSprintComponent;
+ import Cake.LevelSpecific.Garden.Vine.VineComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoConfig;
+ 
+ // EVENTS
+ delegate void FMoleStealthShapeActivationEvent(AMoleStealthShape Shape, AHazePlayerCharacter ByPlayer);
+@@ -33,10 +35,35 @@
+ 
+ 	float ActiveTime = 0;
+ 
++	// Solo has one full screen, so the original centre bar sits on the character: it moves to the left edge, and is hidden
++	// while Disable Mole Detection leaves nothing to read.
++	const float ItoSoloBarX = 0.065f;
++	const float ItoSoloBarRise = -0.09f;
++	FVector2D ItoPlaced = FVector2D(-1.f, -1.f);
++	float ItoOpacity = 1.f;
++
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(FGeometry MyGeometry, float InDeltaTime)
+ 	{
+ 		ActiveTime += InDeltaTime;
++		ItoPlace(MyGeometry.GetLocalSize());
++	}
++
++	private void ItoPlace(FVector2D Size)
++	{
++		const bool bSolo = ItoSolo::ShouldAdapt(this, "GardenMoleStealth");
++		const FVector2D Shift = bSolo ? FVector2D(Size.X * (ItoSoloBarX - 0.5f), Size.Y * ItoSoloBarRise) : FVector2D(0.f, 0.f);
++		if (FMath::Abs(Shift.X - ItoPlaced.X) > 0.5f || FMath::Abs(Shift.Y - ItoPlaced.Y) > 0.5f)
++		{
++			ItoPlaced = Shift;
++			SetRenderTranslation(Shift);
++		}
++		const float Opacity = bSolo && ItoConfig::IsOn(ItoConfig::DisableMoleDetection) ? 0.f : 1.f;
++		if (Opacity != ItoOpacity)
++		{
++			ItoOpacity = Opacity;
++			SetRenderOpacity(Opacity);
++		}
+ 	}
+ 
+ 	UFUNCTION(BlueprintPure)
+@@ -509,6 +536,9 @@
+ 	void OnWaterProjectileImpact(AWaterHoseProjectile Projectile, FHitResult Impact)
+ 	{
+ 		if(!Impact.bBlockingHit)
++			return;
++
++		if (ItoSilentCompanion(Game::GetMay()) || ItoDetectionOff(Game::GetMay()))
+ 			return;
+ 
+ 		auto ManagerComponent = UMoleStealthPlayerComponent::Get(Game::GetCody());
+@@ -534,6 +564,9 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void OnVineImpact(FVineHitResult Impact)
+ 	{
++		if (ItoSilentCompanion(Game::GetCody()) || ItoDetectionOff(Game::GetCody()))
++			return;
++
+ 		auto ManagerComponent = UMoleStealthPlayerComponent::Get(Game::GetCody());
+ 		if(ManagerComponent.CurrentManager.CodyActiveShapeCounter <= 0)
+ 			return;
+@@ -616,6 +649,9 @@
+ 
+ 		if(bHasBeenDetected)
+ 			return;
++
++		if (ItoDetectionDisabled() && (CurrentVolume > 0.f || CurrentSecondLifeVolume > 0.f))
++			ResetVolume();
+ 
+ 		// Increase codys sound
+ 		const EMoleStealthDetectionSoundVolume CodySoundType = GetCodyDetectionSoundType();
+@@ -745,6 +781,9 @@
+ 
+ 	void KilledByMole(AHazePlayerCharacter Player, bool bRolledOver, float Delay)
+ 	{
++		if (ItoSilentCompanion(Player) || ItoDetectionOff(Player))
++			return;
++
+ 		if(bKilledByMole[Player.Player])
+ 			return;
+ 
+@@ -969,6 +1008,8 @@
+ 		auto Player = Game::GetCody();
+ 		if(!Player.HasControl())
+ 			return;
++		if (ItoSilentCompanion(Player) || ItoDetectionOff(Player))
++			return;
+ 
+ 		auto ManagerComponent = UMoleStealthPlayerComponent::Get(Player);
+ 		if(ManagerComponent == nullptr)
+@@ -1008,6 +1049,8 @@
+ 	{
+ 		auto Player = Game::GetMay();
+ 		if(!Player.HasControl())
++			return;
++		if (ItoSilentCompanion(Player) || ItoDetectionOff(Player))
+ 			return;
+ 
+ 		auto ManagerComponent = UMoleStealthPlayerComponent::Get(Game::GetCody());
+@@ -1045,6 +1088,23 @@
+ 		NetIncreaseVolume(NetworkIndex[EHazePlayer::May], EHazePlayer::May, SoundType, CurrentVolume, CurrentSecondLifeVolume);
+ 	}
+ 
++	// The meter is shared: only the companion's own contribution is dropped, whoever holds that role now.
++	private bool ItoSilentCompanion(AHazePlayerCharacter Player)
++	{
++		return ItoSolo::IsCompanion(Player) && ItoSolo::ShouldAdapt(this, "GardenMoleStealth");
++	}
++
++	// Disable Mole Detection silences the human's own contribution at its source; the meter, the moles and the chase stay original.
++	private bool ItoDetectionDisabled()
++	{
++		return ItoConfig::IsOn(ItoConfig::DisableMoleDetection) && ItoSolo::ShouldAdapt(this, "GardenMoleStealth");
++	}
++
++	private bool ItoDetectionOff(AHazePlayerCharacter Player)
++	{
++		return ItoSolo::IsHuman(Player) && ItoDetectionDisabled();
++	}
++
+ 	UFUNCTION(NetFunction, Unreliable)
+ 	void NetIncreaseVolume(int NetTag, EHazePlayer Player, EMoleStealthDetectionSoundVolume SoundType, float TargetVolume, float TargetSecondLifeVolume)
+ 	{

@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Brute/CastleBruteDashAbility.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Brute/CastleBruteDashAbility.as
+@@ -4,6 +4,7 @@
+ import Vino.PlayerHealth.PlayerHealthStatics;
+ import Peanuts.Audio.AudioStatics;
+ import Cake.Environment.BreakableStatics;
++import ItTakesOne.ItoCastleCheats;
+ 
+ class UCastleBruteDashAbility : UCastleAbilityCapability
+ {    
+@@ -80,6 +81,8 @@
+     {
+         if (CooldownCurrent > 0)
+             CooldownCurrent -= DeltaTime;
++		if (CooldownCurrent > 0.f && ItoCastleCheats::NoCooldown(OwningPlayer, "Dash"))
++			CooldownCurrent = 0.f;
+ 			
+ 		if (SlotWidget != nullptr)
+ 		{

@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/Capabilities/Pump/RailPumpCartPumpCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/RailCart/Capabilities/Pump/RailPumpCartPumpCapability.as
+@@ -1,5 +1,6 @@
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.Names;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.RailCart.RailPumpCart;
++import ItTakesOne.ItoCoop;
+ 
+ class URailPumpCartPumpCapability : UHazeCapability
+ {
+@@ -62,6 +63,7 @@
+ 		if (HasControl())
+ 		{
+ 			PumpCart.CombinedPumpRate = PumpCart.FrontPumpRate * PumpCart.BackPumpRate;
++			ItoPumpForBoth();
+ 
+ 			if (SyncTime < Time::GetGameTimeSeconds())
+ 			{
+@@ -76,6 +78,20 @@
+ 		PumpCart.Speed += PumpCart.CombinedPumpRate * (AccelFactor * RailCart::Speed::Acceleration) * DeltaTime;
+ 	}
+ 
++	// Speed is the product of both seats' pump rates; the human's rate counts for both seats, as two players pumping alike.
++	void ItoPumpForBoth()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(PumpCart, "RailPumpCart");
++		if (Human == nullptr)
++			return;
++		float HumanRate = 0.f;
++		if (PumpCart.FrontPlayer == Human)
++			HumanRate = PumpCart.FrontPumpRate;
++		else if (PumpCart.BackPlayer == Human)
++			HumanRate = PumpCart.BackPumpRate;
++		PumpCart.CombinedPumpRate = HumanRate * HumanRate;
++	}
++
+ 	UFUNCTION(NetFunction)
+ 	void NetSetCombinedPumpRateRate(float CombinedRate)
+ 	{

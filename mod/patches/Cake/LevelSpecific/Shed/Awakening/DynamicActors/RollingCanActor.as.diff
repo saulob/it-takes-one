@@ -1,0 +1,24 @@
+--- a/Cake/LevelSpecific/Shed/Awakening/DynamicActors/RollingCanActor.as
++++ b/Cake/LevelSpecific/Shed/Awakening/DynamicActors/RollingCanActor.as
+@@ -1,6 +1,8 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
+ import Peanuts.Spline.SplineComponent;
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ class ARollingCanActor : AHazeActor
+ {
+@@ -229,6 +231,12 @@
+ 
+ 		if (OverlappingPlayers.Num() == 0)
+ 		{
++			// The idle sway would roll the can away from where the human left it.
++			if (ItoSolo::ShouldAdapt(this, "RollingCanIdle"))
++			{
++				ItoLog::Limited("rollingcan:" + System::GetPathName(this), 30.f, "Adaptation", "idle drift suppressed on " + ItoLog::Describe(this));
++				return;
++			}
+ 			TimeIdle += DeltaTime;
+ 			Velocity += FMath::Sin(TimeIdle) * RollingIdleMultiplier;
+ 		}

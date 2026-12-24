@@ -1,0 +1,38 @@
+--- a/Cake/LevelSpecific/Clockwork/Actors/Forest/PocketWatchEater.as
++++ b/Cake/LevelSpecific/Clockwork/Actors/Forest/PocketWatchEater.as
+@@ -4,6 +4,9 @@
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Trajectory.TrajectoryStatics;
+ import Vino.Camera.Components.CameraUserComponent;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
+ 
+ struct FPocketWatchEaterState
+ {
+@@ -106,7 +109,7 @@
+         bool bFromSweep, FHitResult& Hit)
+     {
+ 		AHazePlayerCharacter Player = Cast<AHazePlayerCharacter>(OtherActor);
+-		if (Player != nullptr && Player.HasControl() && PlayersInEater == 0)
++		if (Player != nullptr && Player.HasControl() && PlayersInEater == 0 && !ItoIgnoresCompanion(Player))
+ 		{
+ 			NetModPlayersInEater(+1);
+ 
+@@ -124,6 +127,16 @@
+ 			bCanCameraLook = true;
+ 		}
+     }
++
++	// Solo: the companion has no input to mash out, and an eaten companion would block the eater for the human.
++	private bool ItoIgnoresCompanion(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsCompanion(Player) || !ItoSolo::ShouldAdapt(this, "ClockworkCompanionHazard"))
++			return false;
++		ItoAssist::ReportMechanism(this, "ClockworkCompanionHazard", "ClockworkCompanionHazard", "the companion is not eaten; it follows the human");
++		ItoLog::Limited("watcheater:" + System::GetPathName(this), 10.f, "Adaptation", "companion not eaten by " + ItoLog::Describe(this));
++		return true;
++	}
+ 
+ 	UFUNCTION()
+ 	void Crumb_StartEating(const FHazeDelegateCrumbData& CrumbData)

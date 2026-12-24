@@ -1,0 +1,45 @@
+--- a/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoardCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/GoldBerg/SlackLineBalanceBoardCapability.as
+@@ -1,5 +1,8 @@
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.SlackLineBalanceBoard;
+ import Cake.LevelSpecific.PlayRoom.GoldBerg.SlackLineMonoWheel;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoCircus;
+ 
+ class SlacklineBalanceBoardCapability : UHazeCapability
+ {
+@@ -111,5 +114,32 @@
+ 		FVector MoveDirection = GetAttributeVector(AttributeVectorNames::MovementDirection);
+ 		float MoveInput = MoveDirection.DotProduct(Player.ActorRightVector);
+ 		BalanceBoard.SetBalanceInput(MoveInput);
++		ItoAutoBalance();
++	}
++
++	// The companion on top has no stick; it balances through the board's own input.
++	void ItoAutoBalance()
++	{
++		if (!ItoSolo::IsCompanion(Player) || MonoWheel == nullptr || BalanceBoard == nullptr)
++			return;
++		if (ItoCoop::CompanionPartFor(MonoWheel, Player.OtherPlayer, "SlacklineBalance", "the companion balances the marble on the rider's shoulders") != Player)
++			return;
++		ItoCircus::Assign(EItoCircusStep::Monowheel, MonoWheel, "rides " + MonoWheel.Name.ToString() + " to the end of the slackline",
++			"balances the marble on the board");
++		BalanceBoard.SetBalanceInput(ItoAutoBalanceInput());
++	}
++
++	// The board has no random drift: hold the marble near the middle, and once the bike reached the end tip it to the
++	// board's right, the only side the success check accepts.
++	float ItoAutoBalanceInput()
++	{
++		if (BalanceBoard.Marble == nullptr || BalanceBoard.ReleasedBall || BalanceBoard.BallTarget.AttachParent == nullptr)
++			return 0.f;
++		const FVector BallAxis = BalanceBoard.BallTarget.AttachParent.RightVector;
++		if (BalanceBoard.ReachedEnd)
++			return BallAxis.DotProduct(BalanceBoard.ActorRightVector) >= 0.f ? 1.f : -1.f;
++		const float Offset = BalanceBoard.BallTarget.RelativeLocation.Y - BalanceBoard.BalanceBoardMiddleposition.RelativeLocation.Y;
++		const float TargetRoll = FMath::Clamp(Offset * 0.005f + BalanceBoard.BallVelocity * 0.1f, -0.6f, 0.6f);
++		return FMath::Clamp((BalanceBoard.RollAlpha - TargetRoll) * 5.f, -1.f, 1.f);
+ 	}
+ }
+\ No newline at end of file

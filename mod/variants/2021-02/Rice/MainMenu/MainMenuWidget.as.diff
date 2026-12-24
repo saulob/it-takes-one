@@ -1,0 +1,17 @@
+--- a/Rice/MainMenu/MainMenuWidget.as
++++ b/Rice/MainMenu/MainMenuWidget.as
+@@ -1,5 +1,6 @@
+ import Rice.MainMenu.MainMenu;
+ import Rice.MainMenu.MainOptionsMenu;
++import ItTakesOne.ItoMainMenu;
+ 
+ event void FOnMainMenuButtonPressed();
+ 
+@@ -129,6 +130,7 @@
+ 	UFUNCTION(BlueprintCallable)
+ 	void ResetForSound()
+ 	{
++		ItoMainMenu::HideOnlinePlay(this);
+ 		System::SetTimer(this, n"ResetCanPlaySound", 0.25f, false);
+ 	}
+ 

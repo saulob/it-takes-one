@@ -1,0 +1,19 @@
+--- a/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageFrozenOrbAbility.as
++++ b/Cake/LevelSpecific/PlayRoom/Castle/CastlePlayer/Abilities/Mage/CastleMageFrozenOrbAbility.as
+@@ -1,6 +1,7 @@
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.Abilities.CastleAbilityCapability;
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.Abilities.Mage.CastleMageFrozenOrb;
+ import Cake.LevelSpecific.PlayRoom.Castle.CastlePlayer.Abilities.Mage.CastleMageFrozenOrbUltimate;
++import ItTakesOne.ItoCastleCheats;
+ 
+ UCLASS(Abstract)
+ class UCastleMageFrozenOrbAbility : UCastleAbilityCapability
+@@ -30,6 +31,8 @@
+     {
+         if (CooldownCurrent > 0)
+             CooldownCurrent -= DeltaTime;
++		if (CooldownCurrent > 0.f && ItoCastleCheats::NoCooldown(OwningPlayer, "Frozen Orb"))
++			CooldownCurrent = 0.f;
+ 
+ 		if (SlotWidget != nullptr)
+ 		{

@@ -1,0 +1,515 @@
+--- a/Cake/LevelSpecific/Hopscotch/HopscotchGrindCheckActor.as
++++ b/Cake/LevelSpecific/Hopscotch/HopscotchGrindCheckActor.as
+@@ -1,4 +1,14 @@
+ import Vino.Movement.Grinding.UserGrindComponent;
++import Vino.Movement.Grinding.GrindSpline;
++import Cake.LevelSpecific.Hopscotch.CrushingNumberCubes;
++import Cake.LevelSpecific.Hopscotch.NumberPlatform;
++import Peanuts.Triggers.PlayerTrigger;
++import Vino.Checkpoints.Volumes.DeathVolume;
++import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAuthority;
++import ItTakesOne.ItoHopscotch;
+ 
+ event void FHopscotchGrindCheckActorSignature();
+ 
+@@ -26,6 +36,8 @@
+ 		UUserGrindComponent GrindingCompCody = UUserGrindComponent::Get(Game::GetCody());
+ 		GrindingCompCody.OnGrindSplineAttached.AddUFunction(this, n"OnGrindStarted");
+ 		GrindingCompCody.OnGrindSplineDetached.AddUFunction(this, n"OnGrindEnded");
++		ItoResetStage();
++		System::SetTimer(this, n"ItoOpenRailObstacles", 0.1f, true);
+ 	}
+ 
+ 	UFUNCTION()
+@@ -45,4 +57,488 @@
+ 			GrindEnded.Broadcast();
+ 		}
+ 	}
++
++	AGrindspline ItoRail;
++	bool bItoAttempt = false;
++	TArray<ACrushingNumberCubes> ItoCubes;
++	TArray<ACrushingNumberCubes> ItoRelifted;
++	int ItoOpenTicks = 0;
++	bool bItoOpenReported = false;
++	bool bItoSequenceFound = false;
++	APlayerTrigger ItoArrival;
++	APlayerTrigger ItoCowRide;
++	APlayerTrigger ItoSectionDone;
++	AGrindspline ItoExit;
++	AActor ItoBlocker;
++	bool bItoStation = false;
++	bool bItoRideSent = false;
++	bool bItoRideConfirmed = false;
++	int ItoRideTicks = 0;
++	int ItoRideAttempts = 0;
++	FString ItoRideBlocked = "";
++	FString ItoRideWait = "";
++	bool bItoFinal = false;
++	bool bItoConfirmed = false;
++	int ItoProgressTicks = 0;
++	ADeathVolume ItoFailSafe;
++	bool bItoFailSafeOpen = false;
++	int ItoRoute = 0;
++	bool bItoDead = false;
++	FVector ItoAlive;
++	bool bItoHumanAtCow = false;
++	bool bItoExitSent = false;
++	bool bItoVirtualExit = false;
++
++	void ItoResetStage()
++	{
++		UItoHopscotchState State = UItoHopscotchState::Get();
++		if (State != nullptr)
++			State.GrindStage = EItoGrindStage::NotStarted;
++	}
++
++	// Solo: the second player stood on the animal tiles and rode the other route. Every crushing cube of the sequence rises at
++	// the attempt start and stays up; the companion's ride is run through the level's own trigger when the human reaches the
++	// second station.
++	UFUNCTION()
++	void ItoOpenRailObstacles()
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || !ItoSolo::ShouldAdapt(this, "GrindSection") || Game::IsInLoadingScreen())
++			return;
++		ItoFindSequence();
++		AGrindspline Rail = ItoHopscotch::HopscotchRail(Human);
++		if (!bItoAttempt)
++		{
++			const FString Start = ItoAttemptStart(Human, Rail);
++			if (!Start.IsEmpty())
++				ItoPrepareRoute(Human, Start);
++		}
++		if (bItoAttempt)
++		{
++			ItoKeepOpen();
++			ItoOpenFailSafe();
++		}
++		ItoConfirmOpened();
++		if (Rail != ItoRail)
++			ItoChangeRail(Human, Rail);
++		ItoWatchHealth(Human, Rail);
++		if (!bItoStation && bItoAttempt && ItoOnStation(Human))
++			ItoReachStation(Human, "stands on " + ItoHopscotch::NameOf(ItoHopscotch::GroundOf(Human)));
++		ItoWatchRide();
++		ItoWatchSecondRoute();
++		ItoWatchProgress();
++		ItoUpdateStage(Human, Rail);
++	}
++
++	FString ItoAttemptStart(AHazePlayerCharacter Human, AGrindspline Rail)
++	{
++		if (Rail != nullptr)
++			return "on rail " + Rail.Name.ToString();
++		ANumberPlatform Tile = Cast<ANumberPlatform>(ItoHopscotch::GroundOf(Human));
++		if (Tile == nullptr || Tile.GetLevel() != GetLevel() || Tile.CrushingCubesToActivate.Num() == 0)
++			return "";
++		return "on animal tile " + Tile.Name.ToString() + " (" + ItoHopscotch::AnimalName(int(Tile.HopscotchNumber)) + ")";
++	}
++
++	// No tile choice, lane or distance decides: the whole sequence opens, X stoppers and cubes no tile lists included.
++	void ItoPrepareRoute(AHazePlayerCharacter Human, FString Start)
++	{
++		bItoAttempt = true;
++		ItoCubes.Empty();
++		TArray<AActor> Found;
++		Gameplay::GetAllActorsOfClass(ACrushingNumberCubes::StaticClass(), Found);
++		FString Listed = "";
++		for (AActor Actor : Found)
++		{
++			ACrushingNumberCubes Cube = Cast<ACrushingNumberCubes>(Actor);
++			if (Cube == nullptr || Cube.GetLevel() != GetLevel())
++				continue;
++			ItoCubes.Add(Cube);
++			Cube.ItoHoldOpen();
++			Listed += " " + ItoCubeName(Cube) + ";";
++		}
++		ItoOpenTicks = 0;
++		bItoOpenReported = false;
++		ItoLog::Info("Hopscotch", "grind attempt started by " + ItoLog::PlayerName(Human) + " " + Start + ": all " + ItoCubes.Num()
++			+ " crushing cube(s) of the sequence lifted through LiftCube and held open until the section ends:" + Listed);
++	}
++
++	FString ItoCubeName(ACrushingNumberCubes Cube)
++	{
++		FString Stoppers = "";
++		if (Cube.bLeftSideStopper)
++			Stoppers += ", X stopper left";
++		if (Cube.bRightSideStopper)
++			Stoppers += ", X stopper right";
++		FString Tile = ", no tile lists it";
++		TArray<AActor> Platforms;
++		Gameplay::GetAllActorsOfClass(ANumberPlatform::StaticClass(), Platforms);
++		for (AActor Actor : Platforms)
++		{
++			ANumberPlatform Platform = Cast<ANumberPlatform>(Actor);
++			if (Platform != nullptr && Platform.CrushingCubesToActivate.Contains(Cube))
++				Tile = ", tile " + Platform.Name.ToString();
++		}
++		return Cube.Name.ToString() + " (" + ItoHopscotch::AnimalName(int(Cube.HopscotchNumber)) + Stoppers + Tile + ")";
++	}
++
++	void ItoKeepOpen()
++	{
++		for (ACrushingNumberCubes Cube : ItoCubes)
++		{
++			if (!System::IsValid(Cube) || (Cube.bActivated && Cube.bItoHeldOpen))
++				continue;
++			Cube.ItoHoldOpen();
++			bItoOpenReported = false;
++			ItoOpenTicks = 0;
++			if (ItoRelifted.Contains(Cube))
++				continue;
++			ItoRelifted.Add(Cube);
++			ItoLog::Info("Hopscotch", ItoCubeName(Cube) + " was down again; lifted and held open through LiftCube");
++		}
++	}
++
++	bool ItoCubeOpen(ACrushingNumberCubes Cube)
++	{
++		return System::IsValid(Cube) && ItoHopscotch::CrushingOpen(Cube) && Cube.CubeMesh.IsCollisionEnabled();
++	}
++
++	int ItoOpenCount()
++	{
++		int Open = 0;
++		for (ACrushingNumberCubes Cube : ItoCubes)
++		{
++			if (ItoCubeOpen(Cube))
++				Open += 1;
++		}
++		return Open;
++	}
++
++	// Physical check: mesh at its lifted end, collision on, and bActivated, which both kill overlaps of the cube require false.
++	void ItoConfirmOpened()
++	{
++		if (!bItoAttempt || bItoOpenReported)
++			return;
++		ItoOpenTicks += 1;
++		const int Open = ItoOpenCount();
++		if (Open < ItoCubes.Num() && ItoOpenTicks < ItoHopscotch::OpenConfirmTicks)
++			return;
++		bItoOpenReported = true;
++		if (Open == ItoCubes.Num())
++		{
++			const FString Result = "all " + Open + " of " + ItoCubes.Num() + " crushing cube(s) of the grind sequence confirmed open: each mesh at its lifted end, collision on, crushing off";
++			ItoLog::Info("Hopscotch", Result);
++			ItoAuthority::Confirm(Result);
++			return;
++		}
++		FString Down = "";
++		for (ACrushingNumberCubes Cube : ItoCubes)
++		{
++			if (System::IsValid(Cube) && !ItoCubeOpen(Cube))
++				Down += " " + ItoCubeName(Cube) + " at " + ItoLog::Location(Cube.CubeMesh.WorldLocation) + " activated " + ItoLog::YesNo(Cube.bActivated)
++					+ ", collision " + ItoLog::YesNo(Cube.CubeMesh.IsCollisionEnabled()) + ";";
++		}
++		ItoLog::Warning("Hopscotch", "only " + Open + " of " + ItoCubes.Num() + " crushing cube(s) open after " + ItoOpenTicks / 10 + " s; still down:" + Down);
++	}
++
++	void ItoFindSequence()
++	{
++		if (bItoSequenceFound)
++			return;
++		bItoSequenceFound = true;
++		TArray<AActor> Triggers;
++		Gameplay::GetAllActorsOfClass(APlayerTrigger::StaticClass(), Triggers);
++		for (AActor Actor : Triggers)
++		{
++			APlayerTrigger Trigger = Cast<APlayerTrigger>(Actor);
++			if (Trigger == nullptr || Trigger.GetLevel() != GetLevel())
++				continue;
++			const FString TriggerName = Trigger.Name.ToString();
++			if (TriggerName == ItoHopscotch::StationArrivalTrigger)
++				ItoArrival = Trigger;
++			else if (TriggerName == ItoHopscotch::CowRideTrigger)
++				ItoCowRide = Trigger;
++			else if (TriggerName == ItoHopscotch::SectionDoneTrigger)
++				ItoSectionDone = Trigger;
++		}
++		TArray<AActor> Rails;
++		Gameplay::GetAllActorsOfClass(AGrindspline::StaticClass(), Rails);
++		for (AActor Actor : Rails)
++		{
++			if (Actor != nullptr && Actor.GetLevel() == GetLevel() && Actor.Name.ToString() == ItoHopscotch::ExitRail)
++				ItoExit = Cast<AGrindspline>(Actor);
++		}
++		TArray<AActor> Deaths;
++		Gameplay::GetAllActorsOfClass(ADeathVolume::StaticClass(), Deaths);
++		for (AActor Actor : Deaths)
++		{
++			if (Actor != nullptr && Actor.GetLevel() == GetLevel() && Actor.Name.ToString() == ItoHopscotch::FailSafeVolume)
++				ItoFailSafe = Cast<ADeathVolume>(Actor);
++		}
++		TArray<AActor> Volumes;
++		Gameplay::GetAllActorsOfClass(ABlockingVolume::StaticClass(), Volumes);
++		for (AActor Actor : Volumes)
++		{
++			if (Actor != nullptr && Actor.GetLevel() == GetLevel() && Actor.Name.ToString() == ItoHopscotch::CowBlocker)
++				ItoBlocker = Actor;
++		}
++		if (ItoArrival != nullptr)
++			ItoArrival.OnPlayerEnter.AddUFunction(this, n"ItoArrivalEntered");
++		if (ItoCowRide != nullptr)
++			ItoCowRide.OnPlayerEnter.AddUFunction(this, n"ItoCowRideEntered");
++		if (ItoSectionDone != nullptr)
++			ItoSectionDone.OnPlayerEnter.AddUFunction(this, n"ItoSectionDoneEntered");
++		FString Missing = "";
++		if (ItoArrival == nullptr)
++			Missing += " " + ItoHopscotch::StationArrivalTrigger;
++		if (ItoCowRide == nullptr)
++			Missing += " " + ItoHopscotch::CowRideTrigger;
++		if (ItoSectionDone == nullptr)
++			Missing += " " + ItoHopscotch::SectionDoneTrigger;
++		if (ItoExit == nullptr)
++			Missing += " " + ItoHopscotch::ExitRail;
++		if (ItoFailSafe == nullptr)
++			Missing += " " + ItoHopscotch::FailSafeVolume;
++		if (Missing.IsEmpty())
++			Missing = " none";
++		ItoLog::Info("Hopscotch", "grind sequence actors found; missing:" + Missing + "; " + ItoHopscotch::CowBlocker + " present " + ItoLog::YesNo(ItoBlocker != nullptr)
++			+ ", " + ItoHopscotch::ExitRail + " grinding allowed " + ItoLog::YesNo(ItoExitAllowed()));
++	}
++
++	bool ItoExitAllowed()
++	{
++		return ItoExit != nullptr && ItoExit.bGrindingAllowed;
++	}
++
++	bool ItoOnStation(AHazePlayerCharacter Human)
++	{
++		if (ItoArrival == nullptr || IsPlayerDead(Human))
++			return false;
++		if (ItoArrival.IsOverlappingActor(Human))
++			return true;
++		ANumberPlatform Tile = Cast<ANumberPlatform>(ItoHopscotch::GroundOf(Human));
++		return Tile != nullptr && Tile.ActorLocation.Distance(ItoArrival.ActorLocation) <= ItoHopscotch::StationReach;
++	}
++
++	UFUNCTION()
++	void ItoArrivalEntered(AHazePlayerCharacter Player)
++	{
++		if (!bItoStation && ItoSolo::IsHuman(Player) && ItoSolo::ShouldAdapt(this, "GrindSection"))
++			ItoReachStation(Player, "entered " + ItoHopscotch::StationArrivalTrigger + ", which removes the second route's fail-safe");
++	}
++
++	void ItoReachStation(AHazePlayerCharacter Human, FString How)
++	{
++		bItoStation = true;
++		ItoLog::Info("Hopscotch", "intermediate station reached: human " + ItoLog::PlayerName(Human) + " at " + ItoLog::Location(Human.ActorLocation) + " "
++			+ How + "; the Grind Section is not complete yet (" + ItoHopscotch::ExitRail + " leads to " + ItoHopscotch::SectionDoneTrigger
++			+ "); virtual contributions: " + ItoOpenCount() + " of " + ItoCubes.Num() + " cube(s) held open, companion route ride pending");
++	}
++
++	// In co-op the other player answers "your turn" by riding the second route through the cow trigger; here the trigger runs
++	// for the companion wherever it stands, and only its own handler changes the level.
++	void ItoWatchRide()
++	{
++		if (!bItoStation || bItoRideConfirmed || !ItoRideBlocked.IsEmpty())
++			return;
++		if (ItoCowRide == nullptr || ItoSectionDone == nullptr || ItoExit == nullptr)
++		{
++			ItoRideBlocked = "the level's cow trigger, exit rail or section end trigger is missing";
++			ItoLog::Warning("Hopscotch", "second station cannot be released: " + ItoRideBlocked);
++			return;
++		}
++		if (!bItoRideSent)
++		{
++			AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++			FString Wait = "";
++			if (Companion == nullptr)
++				Wait = "no companion in the session";
++			else if (!ItoCowRide.bEnabled || !ItoCowRide.ShouldTrigger(Companion))
++				Wait = ItoHopscotch::CowRideTrigger + " is disabled for " + ItoLog::PlayerName(Companion);
++			if (!Wait.IsEmpty())
++			{
++				if (Wait != ItoRideWait)
++					ItoLog::Warning("Hopscotch", "companion's route ride waits: " + Wait);
++				ItoRideWait = Wait;
++				return;
++			}
++			bItoRideSent = true;
++			ItoRideTicks = 0;
++			ItoRideAttempts += 1;
++			ItoLog::Info("Hopscotch", "companion " + ItoLog::PlayerName(Companion) + "'s ride on the second route is virtual: "
++				+ ItoHopscotch::CowRideTrigger + " enters for it at " + ItoLog::Location(Companion.ActorLocation) + " (try " + ItoRideAttempts + ")");
++			ItoCowRide.NetTriggerEnter(Companion);
++			return;
++		}
++		ItoRideTicks += 1;
++		const bool bRail = ItoExitAllowed();
++		const bool bClear = !System::IsValid(ItoBlocker) || ItoBlocker.IsActorBeingDestroyed();
++		const bool bArmed = ItoSectionDone.BrushComponent.IsCollisionEnabled();
++		if (ItoHopscotch::CowRideDone(bRail, bClear, bArmed))
++		{
++			bItoRideConfirmed = true;
++			const FString Result = "second station released by the level: " + ItoHopscotch::ExitRail + " grinding allowed (its RB entry is offered), "
++				+ ItoHopscotch::CowBlocker + " removed (passage free), " + ItoHopscotch::SectionDoneTrigger + " armed; " + ItoOpenCount() + " of "
++				+ ItoCubes.Num() + " cube(s) open";
++			ItoLog::Info("Hopscotch", Result);
++			ItoAuthority::Confirm(Result);
++			return;
++		}
++		if (ItoRideTicks < ItoHopscotch::RideConfirmTicks)
++			return;
++		const FString Block = ItoHopscotch::CowRideBlock(bRail, bClear, bArmed);
++		if (ItoRideAttempts < ItoHopscotch::RideTries)
++		{
++			ItoLog::Warning("Hopscotch", "second station still blocked after the companion's ride:" + Block + " trying once more");
++			bItoRideSent = false;
++			return;
++		}
++		ItoRideBlocked = Block;
++		ItoLog::Warning("Hopscotch", "second station stays blocked:" + Block + " the level did not run its cow trigger handler");
++	}
++
++	UFUNCTION()
++	void ItoCowRideEntered(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::ShouldAdapt(this, "GrindSection"))
++			return;
++		ItoLog::Info("Hopscotch", ItoHopscotch::CowRideTrigger + " entered by " + ItoLog::PlayerName(Player) + ": the level enables "
++			+ ItoHopscotch::ExitRail + ", removes " + ItoHopscotch::CowBlocker + " and arms " + ItoHopscotch::SectionDoneTrigger);
++		if (!ItoSolo::IsHuman(Player) || bItoStation || bItoHumanAtCow)
++			return;
++		bItoHumanAtCow = true;
++		ItoLog::Info("Hopscotch", "human " + ItoLog::PlayerName(Player) + " passed the cow on " + ItoHopscotch::RouteName(2) + " at " + ItoLog::Location(Player.ActorLocation)
++			+ "; the companion's part of " + ItoHopscotch::RouteName(1) + " follows once the level confirms the cow ride");
++	}
++
++	// The rider of the first route ends the section through the exit rail; with the human on the second route that part is the
++	// companion's, run through the level's own trigger once.
++	void ItoWatchSecondRoute()
++	{
++		if (ItoSectionDone == nullptr || ItoExit == nullptr)
++			return;
++		const bool bClear = !System::IsValid(ItoBlocker) || ItoBlocker.IsActorBeingDestroyed();
++		const bool bDone = ItoHopscotch::CowRideDone(ItoExitAllowed(), bClear, ItoSectionDone.BrushComponent.IsCollisionEnabled());
++		if (!ItoHopscotch::CompletesSecondRoute(bItoHumanAtCow, bItoStation, bDone, bItoExitSent))
++			return;
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Companion == nullptr)
++			return;
++		bItoExitSent = true;
++		bItoVirtualExit = true;
++		ItoLog::Info("Hopscotch", "companion " + ItoLog::PlayerName(Companion) + "'s ride on " + ItoHopscotch::RouteName(1) + " is virtual: "
++			+ ItoHopscotch::SectionDoneTrigger + " enters for it at " + ItoLog::Location(Companion.ActorLocation));
++		ItoSectionDone.NetTriggerEnter(Companion);
++	}
++
++	UFUNCTION()
++	void ItoSectionDoneEntered(AHazePlayerCharacter Player)
++	{
++		if (bItoFinal || !ItoSolo::ShouldAdapt(this, "GrindSection"))
++			return;
++		if (!ItoSolo::IsHuman(Player) && !bItoVirtualExit)
++			return;
++		bItoFinal = true;
++		ItoLog::Info("Hopscotch", "final destination reached: " + ItoLog::PlayerName(Player) + " entered " + ItoHopscotch::SectionDoneTrigger
++			+ " at " + ItoLog::Location(Player.ActorLocation) + " (" + ItoHopscotch::RouteName(ItoRoute) + " of the human); the level sets GrindSectionCompleted and activates Closet");
++	}
++
++	// The level removes this curtain only when the first route's rider reaches the second station, killing the other
++	// route's rider until then. Only the volume is turned off: the original handler also stops the first route's rail.
++	void ItoOpenFailSafe()
++	{
++		if (!System::IsValid(ItoFailSafe))
++		{
++			bItoFailSafeOpen = true;
++			return;
++		}
++		if (!ItoFailSafe.bEnabled && bItoFailSafeOpen)
++			return;
++		const bool bWasOn = ItoFailSafe.bEnabled;
++		ItoFailSafe.DisableDeathVolume();
++		ItoLog::Info("Hopscotch", "co-op fail-safe removed: " + ItoHopscotch::FailSafeVolume + " disabled through DisableDeathVolume (was enabled " + ItoLog::YesNo(bWasOn)
++			+ ", collision now " + ItoLog::YesNo(ItoFailSafe.GetActorEnableCollision()) + "); " + ItoHopscotch::FirstRouteRail + " and " + ItoHopscotch::SecondRouteRail
++			+ " both stay grindable; every other death volume of the level is untouched");
++		bItoFailSafeOpen = true;
++	}
++
++	void ItoWatchHealth(AHazePlayerCharacter Human, AGrindspline Rail)
++	{
++		const bool bDead = IsPlayerDead(Human);
++		if (!bDead && Rail != nullptr)
++		{
++			const int Route = ItoHopscotch::GrindRoute(ItoRoute, Rail.Name.ToString(), Human.ActorLocation.X);
++			if (Route != ItoRoute)
++				ItoLog::Info("Hopscotch", ItoLog::PlayerName(Human) + " takes " + ItoHopscotch::RouteName(Route) + " on rail " + Rail.Name.ToString() + " at "
++					+ ItoLog::Location(Human.ActorLocation) + "; fail-safe open " + ItoLog::YesNo(bItoFailSafeOpen));
++			ItoRoute = Route;
++		}
++		if (bDead && !bItoDead && bItoAttempt)
++		{
++			FString RailName = "none";
++			if (ItoRail != nullptr)
++				RailName = ItoRail.Name.ToString();
++			ItoLog::Warning("Hopscotch", "death of " + ItoLog::PlayerName(Human) + " during the grind attempt at " + ItoLog::Location(ItoAlive) + " on rail " + RailName + ", "
++				+ ItoHopscotch::RouteName(ItoRoute) + ": " + ItoHopscotch::DeathCause(Human, ItoAlive) + "; fail-safe open " + ItoLog::YesNo(bItoFailSafeOpen));
++			ItoRoute = 0;
++		}
++		bItoDead = bDead;
++		if (!bDead)
++			ItoAlive = Human.ActorLocation;
++	}
++
++	void ItoWatchProgress()
++	{
++		if (!bItoFinal || bItoConfirmed)
++			return;
++		ItoProgressTicks += 1;
++		const FString Active = Progress::DebugGetActiveProgressPoint();
++		if (!ItoHopscotch::GrindSectionConfirmed(Active))
++		{
++			if (ItoProgressTicks == ItoHopscotch::OpenConfirmTicks)
++				ItoLog::Warning("Hopscotch", "the Grind Section exit was reached but the active point is still " + Active);
++			return;
++		}
++		bItoConfirmed = true;
++		const FString Result = "Grind Section completed by the original progression: active point " + Active
++			+ "; ProgressTrigger_Ropeway now leads to Coathanger Ropeway, which prepares HomeWorkSection";
++		ItoLog::Info("Hopscotch", Result);
++		ItoAuthority::Confirm(Result);
++	}
++
++	void ItoUpdateStage(AHazePlayerCharacter Human, AGrindspline Rail)
++	{
++		UItoHopscotchState State = UItoHopscotchState::Get();
++		if (State == nullptr)
++			return;
++		const EItoGrindStage Next = ItoHopscotch::NextGrindStage(State.GrindStage, bItoAttempt, Rail != nullptr, IsPlayerDead(Human),
++			ItoOnStation(Human), bItoFinal, bItoConfirmed);
++		if (Next == State.GrindStage)
++			return;
++		State.GrindStage = Next;
++		FString Detail = "human " + ItoLog::PlayerName(Human) + " at " + ItoLog::Location(Human.ActorLocation);
++		if (Next == EItoGrindStage::Crossing && bItoStation)
++			Detail += ", second crossing toward " + ItoHopscotch::SectionDoneTrigger;
++		else if (Next == EItoGrindStage::Crossing)
++			Detail += ", first crossing toward the second animal station";
++		else if (Next == EItoGrindStage::Failed)
++			Detail += ", died during the crossing: not a completion";
++		else if (Next == EItoGrindStage::Respawned)
++			Detail += " after a death; the attempt goes on, nothing counted as crossed";
++		ItoLog::Info("Hopscotch", "Grind Section stage " + ItoHopscotch::GrindStageName(Next) + ": " + Detail + "; " + ItoOpenCount() + " of "
++			+ ItoCubes.Num() + " cube(s) open, exit rail allowed " + ItoLog::YesNo(ItoExitAllowed()));
++	}
++
++	void ItoChangeRail(AHazePlayerCharacter Human, AGrindspline Rail)
++	{
++		FString Next = "";
++		if (Rail != nullptr)
++			Next = ", onto rail " + Rail.Name.ToString();
++		if (ItoRail != nullptr)
++			ItoLog::Info("Hopscotch", ItoLog::PlayerName(Human) + " left rail " + ItoRail.Name.ToString() + Next);
++		ItoRail = Rail;
++		if (Rail != nullptr)
++			ItoLog::Info("Hopscotch", ItoLog::PlayerName(Human) + " grinds rail " + Rail.Name.ToString() + " (" + int(Rail.Spline.GetSplineLength())
++				+ " uu); " + ItoOpenCount() + " of " + ItoCubes.Num() + " crushing cube(s) open");
++	}
+ }

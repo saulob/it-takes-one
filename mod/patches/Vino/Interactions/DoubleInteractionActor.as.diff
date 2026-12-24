@@ -1,0 +1,265 @@
+--- a/Vino/Interactions/DoubleInteractionActor.as
++++ b/Vino/Interactions/DoubleInteractionActor.as
+@@ -2,6 +2,12 @@
+ import Vino.Interactions.DoubleInteractComponent;
+ import Vino.Tutorial.TutorialStatics;
+ import Vino.Triggers.VOBarkTriggerComponent;
++import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoAssist;
++import ItTakesOne.ItoConfig;
++import ItTakesOne.ItoMinigames;
+ 
+ event void FOnDoubleInteractionCompleted();
+ event void FOnLeftInteractionReady(AHazePlayerCharacter Player);
+@@ -142,6 +148,8 @@
+ 	private AHazePlayerCharacter FirstInteractor = nullptr;
+ 	private AHazePlayerCharacter TriggeredLastInteractor = nullptr;
+ 	private TPerPlayer<bool> BarkReady;
++	private float ItoCompanionWait = 0.f;
++	private float ItoJoinAfter = 0.f;
+ 
+ 	default PrimaryActorTick.bStartWithTickEnabled = false;
+ 
+@@ -201,9 +209,14 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
++		if (ItoCancelDeadPair())
++			return;
++		ItoTickPendingJoin();
++		ItoTickCompanionWatchdog(DeltaTime);
+ 		CheckForInteractionComplete();
+ 		if (!bWaitingForComplete && bTurnOffTickWhenNotWaiting)
+ 			SetActorTickEnabled(false);
++		ItoKeepWaiting();
+ 	}
+ 
+ 	bool CanPlayerCancelInteraction(AHazePlayerCharacter Player)
+@@ -235,6 +248,49 @@
+ 		}
+ 
+ 		OnPlayerCanceledDoubleInteraction.Broadcast(Player, UsedInteraction, UsedInteraction == LeftInteraction);
++		ItoAfterHumanCanceled(Player);
++	}
++
++	private bool ItoCancelDeadPair()
++	{
++		if (!bWaitingForComplete || !ItoSolo::IsSessionActive() || Game::IsInLoadingScreen())
++			return false;
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || Human.OtherPlayer == nullptr || Human.bIsControlledByCutscene)
++			return false;
++		if (!IsPlayerDead(Human) && !IsPlayerDead(Human.OtherPlayer))
++			return false;
++		bWaitingForComplete = false;
++		ItoCompanionWait = 0.f;
++		for (AHazePlayerCharacter Participant : Game::GetPlayers())
++		{
++			ReadyForComplete[Participant] = false;
++			if (ActiveInteractions[Participant] != nullptr)
++				CancelInteraction(Participant);
++		}
++		ItoLog::Info("DoubleInteraction", "interrupted by death on " + ItoLog::Describe(this));
++		return true;
++	}
++
++	private void ItoAfterHumanCanceled(AHazePlayerCharacter Player)
++	{
++		if (!ItoSolo::IsHuman(Player))
++		{
++			ItoJoinAfter = Time::GetRealTimeSeconds() + 2.f;
++			ItoKeepWaiting();
++			return;
++		}
++		ItoAssist::EndJoin(this);
++		AHazePlayerCharacter Companion = Player.OtherPlayer;
++		if (Companion == nullptr || ActiveInteractions[Companion] == nullptr)
++			return;
++		if (!CanPlayerCancelInteraction(Companion))
++		{
++			ItoSolo::ReportPending(this, "companion could not leave the double interaction with the human");
++			return;
++		}
++		ItoLog::Info("Adaptation", "companion leaves " + ItoLog::Describe(this) + " with the human");
++		CancelInteraction(Companion);
+ 	}
+ 
+ 	void SetReadyForComplete(AHazePlayerCharacter Player, bool bReady)
+@@ -319,6 +375,158 @@
+ 
+ 		OnStartedInteracting(Player, UsedInteraction);
+ 		DoubleInteract.StartInteracting(Player);
++		ItoAfterInteractionUsed(UsedInteraction, Player);
++	}
++
++	// Solo: the companion takes the other side through the same path a second player would use.
++	private void ItoAfterInteractionUsed(UInteractionComponent UsedInteraction, AHazePlayerCharacter Player)
++	{
++		ItoLog::Info("DoubleInteraction", ItoLog::PlayerName(Player) + " entered " + ItoLog::Describe(this));
++		if (!ItoSolo::IsHuman(Player))
++			return;
++		ItoTakeOtherSide(UsedInteraction, Player);
++		ItoKeepWaiting();
++	}
++
++	private bool ItoWaitsForPartner()
++	{
++		return ItoSolo::IsSessionActive() && !bWaitingForComplete
++			&& (ActiveInteractions[Game::GetMay()] == nullptr) != (ActiveInteractions[Game::GetCody()] == nullptr);
++	}
++
++	private void ItoKeepWaiting()
++	{
++		if (bTurnOffTickWhenNotWaiting && ItoWaitsForPartner())
++			SetActorTickEnabled(true);
++	}
++
++	// A companion that could not join at once still comes while the human holds a side.
++	private void ItoTickPendingJoin()
++	{
++		if (!ItoWaitsForPartner() || Time::GetRealTimeSeconds() < ItoJoinAfter || Game::IsInLoadingScreen())
++			return;
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human != nullptr && ActiveInteractions[Human] != nullptr)
++			ItoTakeOtherSide(ActiveInteractions[Human], Human);
++	}
++
++	private void ItoTakeOtherSide(UInteractionComponent UsedInteraction, AHazePlayerCharacter Player)
++	{
++		AHazePlayerCharacter Companion = Player.OtherPlayer;
++		if (Companion == nullptr || ActiveInteractions[Companion] != nullptr)
++			return;
++		UActorComponent Minigame = ItoMinigames::MinigameAt(this, Player);
++		if (Minigame != nullptr)
++		{
++			ItoJoinMinigame(UsedInteraction, Player, Minigame);
++			return;
++		}
++		ItoAssist::ReportMechanism(this, "SimultaneousInteraction", "DoubleInteraction", "companion takes the other side");
++		if (!ItoConfig::IsOn(ItoConfig::AutoCompanion))
++			return;
++		if (!ItoSolo::ShouldAdapt(this, "DoubleInteraction"))
++			return;
++		if (Companion.bIsControlledByCutscene || Player.bIsControlledByCutscene)
++			return;
++		if (!ItoAssist::MakeRoomForJoin(this, Companion))
++		{
++			ItoSolo::ReportPending(this, "double interaction waits for the companion to finish leaving its task");
++			return;
++		}
++		if (IsPlayerDead(Companion))
++		{
++			ItoSolo::ReportPending(this, "double interaction waits for the dead companion");
++			return;
++		}
++		ItoJoinCompanion(UsedInteraction, Companion, "takes the other side");
++	}
++
++	// The human's interaction is the start intent; the companion only takes the other seat, it never starts a minigame alone.
++	private void ItoJoinMinigame(UInteractionComponent UsedInteraction, AHazePlayerCharacter Human, UActorComponent Minigame)
++	{
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		ItoAssist::ReportMechanism(this, "Minigame", "Minigame", "the companion takes the second seat of " + ItoLog::Describe(Minigame.Owner)
++			+ " and confirms its tutorial; the human plays alone and can still cancel");
++		if (IsPlayerDead(Companion) || Companion.bIsControlledByCutscene)
++		{
++			ItoSolo::ReportPending(this, "minigame start waits for the companion");
++			return;
++		}
++		ItoLog::Info("Minigame", "human " + ItoLog::PlayerName(Human) + " starts " + ItoLog::Describe(Minigame.Owner) + " from " + ItoLog::Describe(this));
++		ItoJoinCompanion(UsedInteraction, Companion, "takes the second minigame seat");
++	}
++
++	private void ItoJoinCompanion(UInteractionComponent HumanInteraction, AHazePlayerCharacter Companion, FString Why)
++	{
++		UInteractionComponent CompanionInteraction = HumanInteraction == LeftInteraction ? RightInteraction : LeftInteraction;
++		ItoCompanionWait = 0.f;
++		ItoAssist::EndJoin(this);
++		if (ItoAssist::HoldsPosition(Companion) && ItoAssist::SeparatedPuzzle() == nullptr)
++			ItoAssist::LeavePosition("it joins the human at " + ItoLog::Describe(this));
++		ItoLog::Info("Adaptation", "companion " + ItoLog::PlayerName(Companion) + " " + Why + " of " + ItoLog::Describe(this));
++		OnInteractionUsed(CompanionInteraction, Companion);
++	}
++
++	// Explicit solo request: the companion joins the human's side through the same path, even after an automatic join was deferred.
++	FString ItoJoinOnRequest(AHazePlayerCharacter Human)
++	{
++		if (!ItoSolo::IsHuman(Human) || !ItoSolo::ShouldAdapt(this, "DoubleInteraction"))
++			return "not a solo double interaction";
++		AHazePlayerCharacter Companion = Human.OtherPlayer;
++		if (ActiveInteractions[Human] == nullptr)
++			return "the human is not interacting";
++		if (Companion == nullptr || ActiveInteractions[Companion] != nullptr)
++			return "the companion is already on the other side";
++		if (IsPlayerDead(Companion))
++			return "the companion is dead";
++		ItoJoinCompanion(ActiveInteractions[Human], Companion, "joins on request the other side");
++		return "";
++	}
++
++	// A missing enter animation for the companion's side would otherwise leave the interaction waiting forever.
++	private void ItoTickCompanionWatchdog(float DeltaTime)
++	{
++		if (!bWaitingForComplete || !ItoSolo::IsSessionActive())
++			return;
++		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
++		if (Companion != nullptr && ActiveInteractions[Companion] == nullptr && ActiveInteractions[Companion.OtherPlayer] != nullptr)
++		{
++			ItoTickOrphanedPair(DeltaTime, Companion);
++			return;
++		}
++		if (Companion == nullptr || ActiveInteractions[Companion] == nullptr || ReadyForComplete[Companion] || !ReadyForComplete[Companion.OtherPlayer])
++		{
++			ItoCompanionWait = 0.f;
++			return;
++		}
++		ItoCompanionWait += DeltaTime;
++		if (ItoCompanionWait < 3.f)
++			return;
++		ItoCompanionWait = 0.f;
++		ItoLog::Warning("Adaptation", "companion enter animation did not finish on " + ItoLog::Describe(this) + "; marking it ready");
++		ReadyForComplete[Companion] = true;
++	}
++
++	// The pair locked (no cancel) while the companion holds neither seat: seat it, or release the human instead of waiting forever.
++	private void ItoTickOrphanedPair(float DeltaTime, AHazePlayerCharacter Companion)
++	{
++		AHazePlayerCharacter Human = Companion.OtherPlayer;
++		if (Human.bIsControlledByCutscene || Game::IsInLoadingScreen())
++			return;
++		ItoCompanionWait += DeltaTime;
++		if (ItoCompanionWait < 2.f)
++			return;
++		ItoCompanionWait = 0.f;
++		if (!IsPlayerDead(Companion) && !Companion.bIsControlledByCutscene)
++		{
++			ItoLog::Warning("Adaptation", "pair on " + ItoLog::Describe(this) + " locked without the companion; seating it");
++			ItoJoinCompanion(ActiveInteractions[Human], Companion, "takes the orphaned seat");
++			return;
++		}
++		ItoLog::Warning("Adaptation", "pair on " + ItoLog::Describe(this) + " locked without the companion; releasing the human");
++		bWaitingForComplete = false;
++		ReadyForComplete[Human] = false;
++		CancelInteraction(Human);
+ 	}
+ 
+ 	UFUNCTION(NetFunction)
+@@ -403,6 +611,8 @@
+ 	{
+ 		if (!bWaitingForComplete)
+ 			return;
++		if (ItoCancelDeadPair())
++			return;
+ 		if (!CanInteractionBeCompleted())
+ 			return;
+ 		if (bPreventInteractionFromCompleting)
+@@ -427,6 +637,7 @@
+ 		}
+ 
+ 		OnDoubleInteractionCompleted.Broadcast();
++		ItoLog::Info("Puzzle", "double interaction completed: " + ItoLog::Describe(this));
+ 
+ 		if (HasControl())
+ 			NetSetFirstInteractor(nullptr);

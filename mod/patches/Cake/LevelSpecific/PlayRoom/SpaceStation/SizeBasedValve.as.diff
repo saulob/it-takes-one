@@ -1,0 +1,187 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/SizeBasedValve.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/SizeBasedValve.as
+@@ -4,6 +4,10 @@
+ import Vino.Tutorial.TutorialStatics;
+ import Vino.Tutorial.TutorialPrompt;
+ import Cake.LevelSpecific.PlayRoom.SpaceStation.SizeBasedValveCog;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoCoopTask;
++import ItTakesOne.ItoLog;
++import Vino.Movement.Components.MovementComponent;
+ 
+ class ASizeBasedValve : AValveTurnInteractionActor
+ {
+@@ -60,6 +64,19 @@
+ 	float LastTurnSpeed;
+ 	float LastTurnProgress;
+ 	float LastTurnDirection;
++	float ItoReleaseAt = 0.f;
++	float ItoLaunchedAt = -100.f;
++	float ItoTension = -1.f;
++	bool bItoLaunchSeen = false;
++	float ItoOffBoardSince = -1.f;
++	// A jump on the board is not leaving it: the wound tension waits this long for May to land back.
++	const float ItoBoardGrace = 1.5f;
++	float ItoFlightStart = -1.f;
++	FVector ItoFlightFrom;
++	// SpaceSpringBoard.LaunchMay: the launch speed at full tension.
++	const float ItoFullLaunch = 6000.f;
++	// The ledge May must reach lies 70 % of the way down to the floor whose death volume ends a full-tension launch.
++	const float ItoLandingShare = 0.7f;
+ 
+ 	UFUNCTION(BlueprintOverride)
+ 	void BeginPlay()
+@@ -111,7 +128,8 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void Tick(float DeltaTime)
+ 	{
+-		if (!bInteracting && Game::GetCody().HasControl())
++		ItoAssignTask();
++		if (!bInteracting && Game::GetCody().HasControl() && !ItoWindsForMay(DeltaTime))
+ 			SyncComponent.Value = FMath::FInterpConstantTo(SyncComponent.Value, 0.f, DeltaTime, 225.f);
+ 		
+ 		CurrentLerpValue = SyncComponent.Value / MaxValue;
+@@ -158,6 +176,143 @@
+ 
+ 	}
+ 
++	// Solo: only a Large Cody can turn this valve, so with the human May on the spring board it winds itself to the launch
++	// tension and is let go through the same release a Cody leaving the valve sends.
++	bool ItoWindsForMay(float DeltaTime)
++	{
++		AHazePlayerCharacter May = Game::GetMay();
++		const float Now = Time::GetGameTimeSeconds();
++		if (TargetSpringBoard == nullptr || TargetSpringBoard.bResetting)
++		{
++			ItoReleaseAt = 0.f;
++			ItoTension = -1.f;
++			return false;
++		}
++		if (!ItoIsOnBoard(May))
++		{
++			if (ItoOffBoardSince < 0.f)
++				ItoOffBoardSince = Now;
++			if (ItoTension >= 0.f && Now - ItoOffBoardSince < ItoBoardGrace && !May.IsPlayerDead())
++				return true;
++			ItoReleaseAt = 0.f;
++			ItoTension = -1.f;
++			return false;
++		}
++		ItoOffBoardSince = -1.f;
++		if (ItoCoop::CompanionPartFor(this, May, "SizeBasedValve", "valve winds itself and launches the human May from the spring board") == nullptr)
++			return false;
++
++		if (ItoTension < 0.f)
++			ItoTension = ItoLaunchTension(May);
++		const float Target = MaxValue * ItoTension;
++		SyncComponent.Value = FMath::FInterpConstantTo(SyncComponent.Value, Target, DeltaTime, IncreaseValueSpeed);
++		if (SyncComponent.Value < Target)
++			return true;
++		if (ItoReleaseAt == 0.f)
++			ItoReleaseAt = Now + 0.5f;
++		if (Now < ItoReleaseAt)
++			return true;
++
++		ItoReleaseAt = 0.f;
++		bValveReleased = true;
++		TargetSpringBoard.ValveReleased();
++		ItoLog::Info("SizeBasedValve", "valve released at " + int(ItoTension * 100.f) + " % tension with May on the board; the board launches her");
++		return false;
++	}
++
++	// Solo: the companion takes its half of the puzzle, the valve for a human May and the board for a human Cody.
++	void ItoAssignTask()
++	{
++		AHazePlayerCharacter Human = ItoCoop::HumanOf(this, "SizeBasedValve");
++		if (Human == nullptr || TargetSpringBoard == nullptr)
++			return;
++		const float Now = Time::GetGameTimeSeconds();
++		if (TargetSpringBoard.bMayLaunchedThisReset)
++		{
++			if (ItoCoopTask::IsActive(this))
++				ItoCoopTask::Confirm(this, "the spring board launched May");
++			ItoLaunchedAt = Now;
++			ItoWatchLaunch(Now);
++		}
++		else
++			bItoLaunchSeen = false;
++		ItoWatchLanding(Now);
++		if (Now - ItoLaunchedAt < 10.f)
++			return;
++		const FVector Board = TargetSpringBoard.BoardMesh.WorldLocation;
++		// A running task keeps a wider reach, so a short detour of the human does not end it before the launch confirms it.
++		const float Keep = ItoCoopTask::IsActive(this) ? 1.5f : 1.f;
++		if (Human.IsMay() && (Human.ActorLocation.Distance(Board) < 3000.f * Keep || Human.ActorLocation.Distance(ActorLocation) < 2000.f * Keep))
++			ItoCoopTask::Post(this, "SizeBasedValve", "rides the spring board", "turns the valve (the Large Cody's part)", "May on the spring board",
++				EnterInteraction.WorldLocation, 200.f);
++		else if (Human.IsCody() && (bInteracting || Human.ActorLocation.Distance(ActorLocation) < 1500.f * Keep))
++			ItoCoopTask::Post(this, "SizeBasedValve", "turns the valve as the Large Cody", "stands on the spring board", "the valve wound and released",
++				Board, 90.f, true, 10, false, TargetSpringBoard.ActorUpVector);
++	}
++
++	void ItoWatchLaunch(float Now)
++	{
++		if (bItoLaunchSeen)
++			return;
++		bItoLaunchSeen = true;
++		AHazePlayerCharacter May = Game::GetMay();
++		ItoFlightStart = Now;
++		ItoFlightFrom = May.ActorLocation;
++		ItoLog::Info("SizeBasedValve", "launch: the spring board threw May from " + ItoLog::Location(ItoFlightFrom) + " with world up " + ItoLog::Location(May.MovementWorldUp));
++	}
++
++	// The launch is the board's own event; the arrival is May on a floor again after the flight.
++	void ItoWatchLanding(float Now)
++	{
++		if (ItoFlightStart < 0.f)
++			return;
++		AHazePlayerCharacter May = Game::GetMay();
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(May);
++		if (Movement != nullptr && Movement.IsGrounded() && Now - ItoFlightStart > 0.3f)
++		{
++			ItoLog::Info("SizeBasedValve", "arrival: May landed at " + ItoLog::Location(May.ActorLocation) + ", " + int(May.ActorLocation.Distance(ItoFlightFrom))
++				+ " uu from the board after " + int((Now - ItoFlightStart) * 10.f) / 10.f + " s, world up " + ItoLog::Location(May.MovementWorldUp));
++			ItoFlightStart = -1.f;
++		}
++		else if (Now - ItoFlightStart > 8.f || May.IsPlayerDead())
++		{
++			ItoLog::Warning("SizeBasedValve", "arrival not seen: May " + (May.IsPlayerDead() ? "died" : "still airborne") + " " + int(Now - ItoFlightStart) + " s after the launch");
++			ItoFlightStart = -1.f;
++		}
++	}
++
++	bool ItoIsOnBoard(AHazePlayerCharacter May)
++	{
++		if (May == nullptr || May.IsPlayerDead())
++			return false;
++		const FVector Up = TargetSpringBoard.ActorUpVector;
++		const FVector Offset = May.ActorLocation - TargetSpringBoard.BoardMesh.WorldLocation;
++		const float Along = Offset.DotProduct(Up);
++		return Math::ConstrainVectorToPlane(Offset, Up).Size() < 200.f && Along > -50.f && Along < 250.f;
++	}
++
++	// The tension that carries May past the ledge without reaching the floor, from her own gravity and the drop below her.
++	float ItoLaunchTension(AHazePlayerCharacter May)
++	{
++		UHazeMovementComponent Movement = UHazeMovementComponent::Get(May);
++		TArray<AActor> Ignore;
++		Ignore.Add(May);
++		Ignore.Add(May.OtherPlayer);
++		FHitResult Floor;
++		const FVector Up = May.MovementWorldUp;
++		if (Movement == nullptr || Movement.GetGravityMagnitude() <= 0.f || !System::LineTraceSingle(May.ActorLocation + Up * 100.f,
++			May.ActorLocation + Up * 5000.f, ETraceTypeQuery::Visibility, false, Ignore, EDrawDebugTrace::None, Floor, true) || !Floor.bBlockingHit)
++		{
++			ItoLog::Info("SizeBasedValve", "no floor or gravity below May; half tension");
++			return 0.5f;
++		}
++		const FVector Drop = Floor.ImpactPoint - May.ActorLocation;
++		const float Depth = Drop.DotProduct(Up) * ItoLandingShare;
++		const float Tension = FMath::Clamp(FMath::Sqrt(2.f * Movement.GetGravityMagnitude() * Depth) / ItoFullLaunch, 0.1f, 1.f);
++		ItoLog::Info("SizeBasedValve", "launch tension " + int(Tension * 100.f) + " % for a " + int(Depth) + " uu drop (gravity " + int(Movement.GetGravityMagnitude()) + ")");
++		return Tension;
++	}
++
+ 	void EndInteraction(AHazePlayerCharacter Player) override
+ 	{
+ 		if(CurrentLerpValue == 0.f)

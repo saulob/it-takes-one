@@ -1,0 +1,35 @@
+#include <winuser.h>
+#include <winver.h>
+
+#define TEXT_OF(x) #x
+#define VERSION_TEXT(x) TEXT_OF(x)
+
+1 ICON "../assets/it_takes_one.ico"
+CREATEPROCESS_MANIFEST_RESOURCE_ID RT_MANIFEST "it_takes_one.manifest"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION ITO_VERSION_NUMBERS
+PRODUCTVERSION ITO_VERSION_NUMBERS
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE VFT2_UNKNOWN
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "It Takes One"
+            VALUE "FileVersion", VERSION_TEXT(ITO_VERSION)
+            VALUE "InternalName", "it_takes_one"
+            VALUE "OriginalFilename", "it_takes_one.exe"
+            VALUE "ProductName", "It Takes One"
+            VALUE "ProductVersion", VERSION_TEXT(ITO_VERSION)
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x409, 1200
+    END
+END

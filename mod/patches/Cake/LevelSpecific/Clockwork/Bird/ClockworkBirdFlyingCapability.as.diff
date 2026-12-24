@@ -1,0 +1,17 @@
+--- a/Cake/LevelSpecific/Clockwork/Bird/ClockworkBirdFlyingCapability.as
++++ b/Cake/LevelSpecific/Clockwork/Bird/ClockworkBirdFlyingCapability.as
+@@ -1,3 +1,4 @@
++import ItTakesOne.ItoVehicleHealth;
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Vino.Movement.Components.MovementComponent;
+ 
+@@ -335,6 +336,9 @@
+ 					bool bHitWalkableSurface = IsHitSurfaceWalkableDefault(MoveComp.Impacts.ForwardImpact, 55.f, FVector::UpVector);
+ 					if (Speed >= Settings.ImpactMinSpeedDeath && !bHitWalkableSurface)
+ 					{
++						if (ItoVehicleHealth::PreventsCrash(Bird, "clockwork bird", "wall hit"))
++							Bird.bIsFlying = false;
++						else
+ 						Bird.bIsDead = true;
+ 					}
+ 					else if (Speed >= Settings.ImpactMinSpeedStopFlying)

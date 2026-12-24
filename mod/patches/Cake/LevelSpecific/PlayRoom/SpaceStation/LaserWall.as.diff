@@ -1,0 +1,87 @@
+--- a/Cake/LevelSpecific/PlayRoom/SpaceStation/LaserWall.as
++++ b/Cake/LevelSpecific/PlayRoom/SpaceStation/LaserWall.as
+@@ -1,4 +1,7 @@
+ import Vino.PlayerHealth.PlayerHealthStatics;
++import ItTakesOne.ItoCoop;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
+ 
+ event void FLaserWallEvent(AHazePlayerCharacter Player);
+ 
+@@ -20,6 +23,9 @@
+     TSubclassOf<UPlayerDeathEffect> DeathEffect;
+ 
+ 	bool bActive = true;
++	bool bItoSteppedAside = false;
++	const float ItoPassReach = 2000.f;
++	const float ItoReturnReach = 3000.f;
+ 
+ 	UPROPERTY(DefaultComponent)
+ 	UHazeAkComponent HazeAkComp;
+@@ -44,6 +50,7 @@
+     UFUNCTION(BlueprintOverride)
+     void Tick(float DeltaTime)
+     {
++		ItoStepAside();
+ 		FVector OutMayPos;
+ 		FVector OutCodyPos;
+ 
+@@ -82,6 +89,8 @@
+ 	UFUNCTION()
+ 	void ActivateLaserWall()
+ 	{
++		if (ItoKeepAside())
++			return;
+ 		bActive = true;
+ 		SetActorEnableCollision(true);
+ 		SetActorHiddenInGame(false);
+@@ -95,6 +104,7 @@
+ 	UFUNCTION()
+ 	void DeactivateLaserWall()
+ 	{
++		bItoSteppedAside = false;
+ 		bActive = false;
+ 		SetActorEnableCollision(false);
+ 		SetActorHiddenInGame(true);
+@@ -104,4 +114,40 @@
+ 			HazeAkComp.HazePostEvent(StopLaserWallLoopingEvent);
+ 		}
+ 	}
++
++	// Solo: the plate that switches these walls off needs the other character standing on it, so the walls stay off while the
++	// human is near and come back through the original activation once it has gone.
++	bool ItoHumanNear(float Reach) const
++	{
++		AHazePlayerCharacter Human = ItoSolo::GetHuman();
++		if (Human == nullptr || Game::IsInLoadingScreen() || !ItoCoop::Simplifies(this, "LaserWall"))
++			return false;
++		const FVector Here = Human.ActorLocation;
++		return Here.Distance(ActorLocation) < Reach;
++	}
++
++	bool ItoKeepAside()
++	{
++		if (bActive || !ItoHumanNear(ItoReturnReach))
++			return false;
++		if (!bItoSteppedAside)
++			ItoLog::Info("Adaptation", "laser wall " + ItoLog::Describe(this) + " stays off while the human is near");
++		bItoSteppedAside = true;
++		return true;
++	}
++
++	void ItoStepAside()
++	{
++		if (bActive && ItoHumanNear(ItoPassReach))
++		{
++			DeactivateLaserWall();
++			bItoSteppedAside = true;
++			ItoLog::Info("Adaptation", "laser wall " + ItoLog::Describe(this) + " steps aside for the human; its plate needs the other character");
++		}
++		else if (bItoSteppedAside && !ItoHumanNear(ItoReturnReach))
++		{
++			bItoSteppedAside = false;
++			ActivateLaserWall();
++		}
++	}
+ }
+\ No newline at end of file

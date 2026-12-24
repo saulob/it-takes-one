@@ -1,0 +1,25 @@
+--- a/Cake/LevelSpecific/Shed/Awakening/FuseCrab.as
++++ b/Cake/LevelSpecific/Shed/Awakening/FuseCrab.as
+@@ -1,4 +1,5 @@
+ import Vino.Pickups.PickupActor;
++import ItTakesOne.ItoLog;
+ 
+ class AFuseCrab : APickupActor
+ {
+@@ -34,6 +35,7 @@
+ 	void OnPickedUp(AHazePlayerCharacter Player) override
+ 	{
+ 		Super::OnPickedUp(Player);
++		ItoLog::Info("Puzzle", ItoLog::PlayerName(Player) + " picked up fuse " + ItoLog::Describe(this));
+ 
+ 		FHazePlaySlotAnimationParams AnimationParams;
+ 		AnimationParams.Animation = PickedUpAnimation;
+@@ -58,6 +60,8 @@
+ 
+ 		GetSkeletalPickupMeshComponent().PlaySlotAnimation(AnimationParams);
+ 
++		ItoLog::Info("Puzzle", ItoLog::PlayerName(Player) + " put down fuse " + ItoLog::Describe(this) + " at " + ItoLog::Location(ActorLocation));
++
+ 		// Call super method last to ensure slot animation stops
+ 		// if fuse crab was inserted into socket
+ 		Super::OnPutDown(Player);

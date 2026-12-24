@@ -1,0 +1,158 @@
+--- a/Vino/Buttons/GroundPoundButton.as
++++ b/Vino/Buttons/GroundPoundButton.as
+@@ -1,5 +1,9 @@
+ import Vino.Movement.Components.GroundPound.GroundpoundedCallbackComponent;
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGroundPoundPairs;
++import ItTakesOne.ItoContext;
+ 
+ event void FOnButtonGroundPoundStarted(AHazePlayerCharacter Player);
+ event void FOnButtonGroundPoundCompleted(AHazePlayerCharacter Player);
+@@ -247,6 +251,7 @@
+     UFUNCTION(NotBlueprintCallable)
+     void ButtonGroundPounded(AHazePlayerCharacter Player)
+     {
++		ItoLog::Info("Puzzle", ItoLog::PlayerName(Player) + " ground pound received on " + ItoLog::Describe(this) + "; before: " + ItoState());
+ 		if (!Player.HasControl())
+ 			return;
+ 		if (bVisualStatePressed)
+@@ -262,6 +267,120 @@
+ 			NetControlPounded(Player, (ControlPressedId + 1));
+ 		else
+ 			NetRemotePounded(Player, (ControlPressedId + 1));
++
++		ItoLog::Info("Puzzle", ItoLog::PlayerName(Player) + " pressed " + ItoLog::Describe(this) + "; after: " + ItoState());
++		ItoContext::NoteInteraction(Player, this, "ground pound");
++		if (ItoSolo::IsHuman(Player) && ItoSolo::ShouldAdapt(this, "GroundPoundButton"))
++			ItoPressPartnerForCompanion(Player.OtherPlayer);
++	}
++
++	AGroundPoundButton ItoPartner;
++
++	FString ItoState() const
++	{
++		return "pressed " + ItoLog::YesNo(bVisualStatePressed) + ", fully down " + ItoLog::YesNo(bVisualStateFullyDown)
++			+ ", disabled " + ItoLog::YesNo(bIsDisabled) + ", auto reset " + ItoLog::YesNo(bResetAutomatically) + " (" + ResetAfterTime + " s)"
++			+ ", press id " + ControlPressedId + ", control " + ItoLog::YesNo(HasControl());
++	}
++
++	bool ItoCanBePressedForCompanion() const
++	{
++		return !bIsDisabled && !bVisualStatePressed;
++	}
++
++	FString ItoPartnerRejection(AGroundPoundButton Button, FString PartnerPath) const
++	{
++		if (System::GetPathName(Button) != PartnerPath)
++			return "not the registered partner (another mechanism or an independent button)";
++		if (Button.ActorLocation.Distance(ActorLocation) > ItoGroundPoundPairs::MaxPairDistance)
++			return "registered partner farther than " + int(ItoGroundPoundPairs::MaxPairDistance);
++		if (!Button.ItoCanBePressedForCompanion())
++			return "registered partner cannot be pressed now (" + Button.ItoState() + ")";
++		return "";
++	}
++
++	// The level script starts the mechanism from either button's Completed event once both are fully down, so the partner
++	// is pressed through the same control path a second player's ground pound takes.
++	private bool ItoPressPartnerForCompanion(AHazePlayerCharacter Companion)
++	{
++		const FString PartnerPath = ItoGroundPoundPairs::PartnerPath(System::GetPathName(this), Name.ToString());
++		if (PartnerPath.IsEmpty())
++		{
++			ItoLog::Info("Adaptation", "no companion press: " + Name.ToString() + " is not part of a registered two-player pair, it works alone");
++			return false;
++		}
++
++		TArray<AActor> Buttons;
++		Gameplay::GetAllActorsOfClass(AGroundPoundButton::StaticClass(), Buttons);
++		AGroundPoundButton Partner;
++		AGroundPoundButton PressedPartner;
++		for (AActor Actor : Buttons)
++		{
++			AGroundPoundButton Button = Cast<AGroundPoundButton>(Actor);
++			if (Button == nullptr || Button == this)
++				continue;
++			const FString Rejection = ItoPartnerRejection(Button, PartnerPath);
++			ItoLog::Info("Adaptation", "candidate " + ItoLog::Describe(Button) + " at " + int(Button.ActorLocation.Distance(ActorLocation)) + ": "
++				+ (Rejection.IsEmpty() ? "accepted" : "rejected, " + Rejection));
++			if (Rejection.IsEmpty())
++				Partner = Button;
++			else if (System::GetPathName(Button) == PartnerPath && Button.IsButtonGroundPounded())
++				PressedPartner = Button;
++		}
++
++		if (Partner == nullptr)
++		{
++			if (PressedPartner != nullptr)
++			{
++				ItoPartner = PressedPartner;
++				ItoLog::Info("Adaptation", "partner " + PressedPartner.Name.ToString() + " is already fully down; " + ItoGroundPoundPairs::Mechanism() + " needs no companion press");
++				return true;
++			}
++			ItoSolo::ReportPending(this, "registered partner " + PartnerPath + " was not found or cannot be pressed");
++			return false;
++		}
++
++		ItoPartner = Partner;
++		Partner.ItoPartner = this;
++		ItoLog::Info("Adaptation", "companion " + ItoLog::PlayerName(Companion) + " presses " + Partner.Name.ToString() + " for " + ItoGroundPoundPairs::Mechanism()
++			+ "; before: " + Partner.ItoState());
++		const bool bPressed = Partner.ItoPressForCompanion(Companion);
++		ItoLog::Info("Adaptation", "companion press " + (bPressed ? "applied" : "refused") + " on " + Partner.Name.ToString() + "; after: " + Partner.ItoState());
++		return bPressed;
++	}
++
++	// Assist Puzzle: the human's explicit request presses the partner even with Automatic Companion off.
++	FString ItoPressPartnerOnRequest(AHazePlayerCharacter Human)
++	{
++		if (!ItoSolo::IsHuman(Human) || !ItoSolo::ShouldAdaptOnRequest(this, "GroundPoundButton"))
++			return "not a solo ground pound button";
++		if (!bVisualStatePressed)
++			return "it is no longer pressed";
++		if (ItoGroundPoundPairs::PartnerPath(System::GetPathName(this), Name.ToString()).IsEmpty())
++			return "it works alone, no partner to press";
++		if (!ItoPressPartnerForCompanion(Human.OtherPlayer))
++			return "its partner cannot be pressed now";
++		return "";
++	}
++
++	bool ItoPressForCompanion(AHazePlayerCharacter Companion)
++	{
++		if (!HasControl() || !ItoCanBePressedForCompanion())
++			return false;
++		bVisualStatePressed = true;
++		VisualStatePressedId = (ControlPressedId + 1);
++		SetActorTickEnabled(true);
++		NetControlPounded(Companion, (ControlPressedId + 1));
++		return true;
++	}
++
++	void ItoReportCompleted(AHazePlayerCharacter Player)
++	{
++		if (ItoPartner == nullptr)
++			return;
++		const bool bPartnerDown = ItoPartner.IsButtonGroundPounded();
++		ItoLog::Info("Puzzle", ItoLog::PlayerName(Player) + " completed " + Name.ToString() + ", partner " + ItoPartner.Name.ToString() + " fully down " + ItoLog::YesNo(bPartnerDown)
++			+ (bPartnerDown ? ": both buttons are down, the level starts " + ItoGroundPoundPairs::Mechanism() : ": the level waits for the partner's completion"));
+ 	}
+ 
+ 	UFUNCTION(NetFunction)
+@@ -307,6 +426,7 @@
+ 
+ 	private void FinishGroundPound()
+ 	{
++		ItoReportCompleted(PlayerGroundPounding);
+ 		OnButtonGroundPoundCompleted.Broadcast(PlayerGroundPounding);
+ 		PlayerGroundPounding = nullptr;
+ 	}
+@@ -340,6 +460,8 @@
+ 		UHazeAkComponent::HazePostEventFireForget(ButtonReleaseAudioEvent, this.GetActorTransform());
+ 
+         BP_GroundPoundButton_Release();
++		if (ItoPartner != nullptr)
++			ItoLog::Info("Puzzle", Name.ToString() + " was reset; partner " + ItoPartner.Name.ToString() + " fully down " + ItoLog::YesNo(ItoPartner.IsButtonGroundPounded()));
+ 		OnButtonReset.Broadcast();
+ 	}
+ 

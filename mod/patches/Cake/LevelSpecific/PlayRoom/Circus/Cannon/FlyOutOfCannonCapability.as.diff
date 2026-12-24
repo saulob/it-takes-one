@@ -1,0 +1,63 @@
+--- a/Cake/LevelSpecific/PlayRoom/Circus/Cannon/FlyOutOfCannonCapability.as
++++ b/Cake/LevelSpecific/PlayRoom/Circus/Cannon/FlyOutOfCannonCapability.as
+@@ -7,6 +7,9 @@
+ import Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonTargetActor;
+ import Cake.LevelSpecific.PlayRoom.Circus.Cannon.CannonToShootMarblePlayerComponent;
+ import Cake.LevelSpecific.PlayRoom.VOBanks.GoldbergVOBank;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoLog;
++import ItTakesOne.ItoCircus;
+ 
+ 
+ class UFlyOutOfCannonCapability : UCharacterMovementCapability
+@@ -99,6 +102,7 @@
+ 		ACannonToShootMarbleActor CannonTempActor = CannonComponent.CannonActor;
+ 		MoveComp.StopIgnoringActor(CannonComponent.CannonActor);
+ 
++		ItoNoteFlight();
+ 		CannonComponent.bHitBaloon = false;
+ 		CannonComponent.bIsBeeingShot = false;
+ 		CannonComponent.CannonActor = nullptr;
+@@ -125,6 +129,7 @@
+ 	UFUNCTION(BlueprintOverride)
+ 	void TickActive(float DeltaTime)
+ 	{	
++		ItoHoldCompanion();
+ 		FHazeFrameMovement FrameMove = MoveComp.MakeFrameMovement(n"CannonFly");
+ 		CalculateFrameMove(FrameMove, DeltaTime);
+ 		MoveCharacter(FrameMove, n"CannonFly");
+@@ -137,6 +142,34 @@
+ 		}
+ 	}	
+ 
++	// Every flight ends in the original death; the log tells a hit from a miss and names the nearest balloon.
++	void ItoNoteFlight()
++	{
++		if (!ItoSolo::IsHuman(Player))
++			return;
++		TArray<AActor> Targets;
++		Gameplay::GetAllActorsOfClass(ACannonTargetActor::StaticClass(), Targets);
++		FString Nearest = "none";
++		float Best = 1000000.f;
++		for (AActor Target : Targets)
++		{
++			if (Target != nullptr && Target.ActorLocation.Distance(Player.ActorLocation) < Best)
++			{
++				Best = Target.ActorLocation.Distance(Player.ActorLocation);
++				Nearest = Target.Name.ToString();
++			}
++		}
++		ItoCircus::NoteFlight(Player, Player.ActorLocation, CannonComponent.bHitBaloon);
++		ItoLog::Info("Circus", "nearest balloon " + Nearest + " " + int(Best) + " uu from the end of the flight");
++	}
++
++	// The companion keeps its place at the cannon while the human flies instead of following it through the air.
++	void ItoHoldCompanion()
++	{
++		if (ItoSolo::IsHuman(Player) && !ItoCircus::IsDone(EItoCircusStep::Cannon))
++			ItoCircus::Task("human in flight", "Cannon: the human flies; the companion waits at the cannon.", "a balloon popped", "a balloon target pops");
++	}
++
+ 	void UpdateExitCoditions()
+ 	{	
+ 		bool bSetHasMissed = false;

@@ -1,0 +1,26 @@
+--- a/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkConnectPaper.as
++++ b/Cake/LevelSpecific/Hopscotch/HomeworkArea/HomeworkConnectPaper.as
+@@ -1,5 +1,7 @@
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkPen;
+ import Cake.LevelSpecific.Hopscotch.HomeworkArea.HomeworkMathNumberDecalComponent;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoHopscotch;
+ 
+ event void FConnectPaperSignature();
+ 
+@@ -202,6 +204,8 @@
+ 						}
+ 						
+ 						PaperIsFilledEvent.Broadcast();
++						if (ItoSolo::IsSessionActive())
++							ItoHopscotch::EndTask("Pen desk", "every dot connected (PaperIsFilledEvent)");
+ 						
+ 					} else if (IndexToOverlap - 1 == IndexOverlapped)
+ 					{
+@@ -294,4 +298,4 @@
+ 	{
+ 
+ 	}
+-}
+\ No newline at end of file
++}

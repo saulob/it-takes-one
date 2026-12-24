@@ -1,0 +1,18 @@
+--- a/Cake/LevelSpecific/Shed/Awakening/DynamicActors/TiltingPlanksActor.as
++++ b/Cake/LevelSpecific/Shed/Awakening/DynamicActors/TiltingPlanksActor.as
+@@ -1,4 +1,5 @@
+ import Vino.Movement.Components.ImpactCallback.ActorImpactedCallbackGlobalBindFunctions;
++import ItTakesOne.ItoSolo;
+ 
+ class ATiltingPlankActor : AHazeActor
+ {
+@@ -117,6 +118,9 @@
+ 	UFUNCTION(NotBlueprintCallable)
+ 	void LandOnPlatform(AHazePlayerCharacter Player, FHitResult Hit)
+ 	{
++		// Solo: only the human's weight tilts the plank, so a following companion never tips it under the human.
++		if (ItoSolo::IsCompanion(Player) && ItoSolo::ShouldAdapt(this, "TiltingPlank"))
++			return;
+ 		OverlappingPlayers.Add(Player);
+ 	}
+ 

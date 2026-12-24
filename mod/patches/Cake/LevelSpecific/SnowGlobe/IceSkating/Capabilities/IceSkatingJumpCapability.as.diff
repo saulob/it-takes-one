@@ -1,0 +1,26 @@
+--- a/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingJumpCapability.as
++++ b/Cake/LevelSpecific/SnowGlobe/IceSkating/Capabilities/IceSkatingJumpCapability.as
+@@ -3,6 +3,8 @@
+ import Vino.Movement.Components.MovementComponent;
+ import Vino.Movement.Capabilities.Standard.CharacterMovementCapability;
+ import Vino.Movement.Helpers.MovementJumpHybridData;
++import ItTakesOne.ItoSkate;
++import ItTakesOne.ItoSolo;
+ 
+ class UIceSkatingJumpCapability : UCharacterMovementCapability
+ {
+@@ -96,11 +98,14 @@
+ 
+ 			FVector Velocity = MoveComp.Velocity;
+ 			Velocity += MoveComp.WorldUp * JumpSettings.GroundImpulse;
++			if (ItoSolo::IsHuman(Player))
++				Velocity += MoveComp.WorldUp * ItoSkate::ExtraImpulse(Player, JumpSettings.GroundImpulse);
+ 
+ 			MoveComp.Velocity = Velocity;
+ 		}
+ 
+ 		HoldTime = 0.f;
++		ItoSkate::NoteJump(Player, false, false);
+ 		MoveComp.SetAnimationToBeRequested(n"SkateJump");
+ 
+ 		SkateComp.StartJumpCooldown();

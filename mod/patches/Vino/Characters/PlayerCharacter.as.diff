@@ -1,0 +1,73 @@
+--- a/Vino/Characters/PlayerCharacter.as
++++ b/Vino/Characters/PlayerCharacter.as
+@@ -27,6 +27,14 @@
+ import Vino.Time.Capabilities.TimeDilationCapability;
+ import Peanuts.Animation.Components.AnimationLookAtComponent;
+ import Peanuts.CharacterFresnel.characterFresnelStatics;
++import ItTakesOne.ItoSoloViewCapability;
++import ItTakesOne.ItoCompanionCapability;
++import ItTakesOne.ItoPlayerMonitorCapability;
++import ItTakesOne.ItoCompanionMove;
++import ItTakesOne.ItoCheatsCapability;
++import ItTakesOne.ItoNoclip;
++import ItTakesOne.ItoMenu;
++import ItTakesOne.ItoCoopTask;
+ 
+ settings PlayerDefaultSettings for UMovementSettings
+ {
+@@ -480,6 +488,55 @@
+ 
+ 		// Strafe
+ 		AddCapability(n"CharacterSlowStrafeCapability");
++
++		AddCapability(UItoPlayerMonitorCapability::StaticClass());
++		AddCapability(UItoSoloViewCapability::StaticClass());
++		AddCapability(UItoCompanionCapability::StaticClass());
++		AddCapability(n"ItoHoseAssistCapability");
++		AddCapability(n"ItoCoopBypassCapability");
++		AddCapability(n"ItoControlCapability");
++		AddCapability(n"ItoWeaponAssistCapability");
++		AddCapability(UItoCompanionMoveCapability::StaticClass());
++		AddCapability(UItoCheatsCapability::StaticClass());
++		AddCapability(UItoNoclipCapability::StaticClass());
++		AddCapability(UItoMenuCapability::StaticClass());
++		AddCapability(n"ItoPistonLiftCapability");
++		AddCapability(n"ItoPistonHoldCapability");
++		AddCapability(n"ItoHudCapability");
++		AddCapability(n"ItoSapMatchCapability");
++		AddCapability(n"ItoVehicleHealthCapability");
++		AddCapability(n"ItoTurretCapability");
++		AddCapability(n"ItoAutopilotCapability");
++		AddCapability(n"ItoMeleeStickCapability");
++		AddCapability(n"ItoMeleeCapability");
++		AddCapability(n"ItoDinoLandCapability");
++		AddCapability(n"ItoClockGateCapability");
++		AddCapability(n"ItoSwingAssistCapability");
++		AddCapability(n"ItoClockBossCapability");
++		AddCapability(n"ItoBeetleDriveCapability");
++		AddCapability(n"ItoGardenCompanionCapability");
++		AddCapability(n"ItoMoonBaboonCapability");
++		AddCapability(n"ItoMagnetCoopCapability");
++		AddCapability(n"ItoCraneCapability");
++		AddCapability(n"ItoSawCapability");
++		AddCapability(n"ItoSnowCannonCapability");
++		AddCapability(n"ItoBigWheelCapability");
++		AddCapability(n"ItoPadRouteCapability");
++		AddCapability(n"ItoSecondHandCapability");
++		AddCapability(n"ItoWallClimbCapability");
++		AddCapability(n"ItoMovingWallsCapability");
++		AddCapability(n"ItoVortexCapability");
++		AddCapability(n"ItoRailHooksCapability");
++		AddCapability(n"ItoPassageCapability");
++		AddCapability(n"ItoIceMeetCapability");
++		AddCapability(n"ItoWindWalkCapability");
++		AddCapability(n"ItoLeafWalkCapability");
++		AddCapability(n"ItoIceRunCapability");
++		AddCapability(n"ItoCabinCapability");
++		AddCapability(n"ItoAtticCapability");
++		AddCapability(n"ItoAtticPassageCapability");
++		AddCapability(n"ItoNightclubCapability");
++		AddCapability(UItoCoopTaskCapability::StaticClass());
+ 
+ #if TEST
+ 		// Debug

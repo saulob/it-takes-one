@@ -1,0 +1,39 @@
+--- a/Cake/LevelSpecific/Garden/WaterHose/WaterHoseAimCapability.as
++++ b/Cake/LevelSpecific/Garden/WaterHose/WaterHoseAimCapability.as
+@@ -7,6 +7,8 @@
+ import Peanuts.Crosshair.WorldSpaceCircleWidget;
+ import Peanuts.Crosshair.WorldSpaceConstantSizeCircleWidget;
+ import Peanuts.Aiming.AutoAimStatics;
++import ItTakesOne.ItoSolo;
++import ItTakesOne.ItoGardenAim;
+ 
+ class UWaterHoseAimCapability : UHazeCapability
+ {
+@@ -158,6 +160,15 @@
+ 
+ 		TraceParams.From =  CameraPosition + PositionOffset;
+ 		TraceParams.To = CameraPosition + (WaterHoseComp.AimDirection * WaterHoseComp.WaterShootLength);
++		FVector ItoPoint;
++		const bool bItoAims = ItoSolo::IsCompanion(Player) && ItoGardenAim::WaterPoint(Player, ItoPoint);
++		if (bItoAims)
++		{
++			const FVector ItoWay = ItoPoint - RealShootPoint;
++			WaterHoseComp.AimDirection = ItoWay.GetSafeNormal();
++			TraceParams.From = RealShootPoint;
++			TraceParams.To = ItoPoint + WaterHoseComp.AimDirection * 50.f;
++		}
+ 
+ 		// Debug
+ 		if(IsDebugActive())
+@@ -216,6 +227,11 @@
+ 		WaterHoseComp.WaterShootValue = WaterHoseComp.WaterShootDirection.DotProduct(MoveComp.WorldUp);
+ 		
+ 		MoveComp.ForceActorRotationWithoutUpdatingMovement(CameraUser.DesiredRotation);
++		if (bItoAims)
++		{
++			const FVector ItoFlat = ItoPoint - Player.ActorLocation;
++			MoveComp.ForceActorRotationWithoutUpdatingMovement(FRotator(0.f, ItoFlat.Rotation().Yaw, 0.f));
++		}
+ 	}
+ 
+ 	FVector GetWantedAimDirection() const
