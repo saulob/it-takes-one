@@ -4,6 +4,8 @@ import ItTakesOne.ItoConfig;
 import ItTakesOne.ItoMechanisms;
 import ItTakesOne.ItoContext;
 import Vino.Buttons.GroundPoundButton;
+import Vino.Movement.Components.MovementComponent;
+import Vino.Movement.Jump.CharacterJumpSettings;
 import Vino.PlayerHealth.PlayerHealthStatics;
 import Cake.LevelSpecific.Shed.Vacuum.PistonLauncher;
 import Cake.LevelSpecific.Shed.Vacuum.VacuumHoseActor;
@@ -23,6 +25,17 @@ class UItoPistonHoldState : UObjectTickable
 	float RideEndedAt = -100.f;
 	int Rides = 0;
 	float FarTime = 0.f;
+	float RideHeight = 0.f;
+	float ClimbHeight = 0.f;
+	float FloorZ = 0.f;
+	float JumpReach = 0.f;
+	float DoubleJumpReach = 0.f;
+	bool bBoarded = false;
+	float OnTopTime = 0.f;
+	float OffTopTime = 0.f;
+	FString HoldReason = "";
+	FString LastRelease = "";
+	FString RideText = "";
 };
 
 namespace UItoPistonHoldState
@@ -46,10 +59,38 @@ namespace ItoPistonHold
 	const float MaxLowering = 300.f;
 	const float HeightStep = 5.f;
 	const float SuctionClearance = 30.f;
+	// The original jump: gravity is 15% while the button is held, for up to 0.175 s of the first jump.
+	const float JumpHoldTime = 0.175f;
+	const float JumpHoldGravity = 0.15f;
+	const float ClimbShare = 0.74f;
+	// Below this the piston's own squish volume would reach a player standing at its base on the way down.
+	const float LowestClimb = 385.f;
+	const float FloorProbe = 280.f;
+	const float FloorBand = 100.f;
+	const float BoardTime = 0.4f;
+	const float LeaveTopTime = 1.5f;
+	const float LeaveTopDrop = 100.f;
 
 	bool IsHeld(APistonLauncher Piston)
 	{
 		return Piston != nullptr && Piston.bItoHoldRaised;
+	}
+
+	// Real contact only: the actor the character's own movement stands on.
+	APistonLauncher PistonUnder(AHazePlayerCharacter Character)
+	{
+		UHazeMovementComponent Movement = UHazeMovementComponent::Get(Character);
+		if (Movement == nullptr || !Movement.IsGrounded())
+			return nullptr;
+		return Cast<APistonLauncher>(Movement.DownHit.Actor);
+	}
+
+	void NoteRide(FString Text)
+	{
+		UItoPistonHoldState State = UItoPistonHoldState::Get();
+		if (State != nullptr)
+			State.RideText = Text;
+		ItoContext::SetHose(Text);
 	}
 
 	APistonLauncher Active()
@@ -96,7 +137,7 @@ namespace ItoPistonHold
 			return;
 		State.bRideActive = true;
 		State.Rides += 1;
-		ItoContext::SetHose("companion holds the exhaust of " + Hose.Name.ToString() + " (" + How + ")");
+		NoteRide("companion holds the exhaust of " + Hose.Name.ToString() + " (" + How + ")");
 		ItoLog::Info("Piston", "ride " + State.Rides + " on " + Hose.Name.ToString() + " started: " + How);
 	}
 
@@ -107,8 +148,9 @@ namespace ItoPistonHold
 			return;
 		State.bRideActive = false;
 		State.RideEndedAt = Time::GetRealTimeSeconds();
-		ItoContext::SetHose("ride refused: " + Reason);
+		NoteRide("ride refused: " + Reason);
 		ItoContext::NoteRejection(Hose.Name.ToString(), Reason);
+		ItoContext::NoteFailure("ride on " + Hose.Name.ToString() + " refused: " + Reason);
 		ItoLog::Warning("Piston", "ride on " + Hose.Name.ToString() + " refused: " + Reason);
 	}
 
@@ -120,7 +162,7 @@ namespace ItoPistonHold
 		State.bRideActive = false;
 		State.RideEndedAt = Time::GetRealTimeSeconds();
 		State.bCrossed = State.bCrossed || bCrossed;
-		ItoContext::SetHose("released: " + Outcome);
+		NoteRide("released: " + Outcome);
 		ItoContext::SetCrossing(bCrossed ? "crossed: " + Outcome : "not crossed: " + Outcome);
 		ItoLog::Info("Piston", "ride on " + Hose.Name.ToString() + " ended (" + (bCrossed ? "crossing confirmed" : "no crossing") + "): " + Outcome
 			+ "; the companion released the hose and follows again");
@@ -206,6 +248,111 @@ namespace ItoPistonHold
 		return LiftHeight;
 	}
 
+	float SingleJumpRise(float Impulse, float Gravity)
+	{
+		const float Held = Impulse * JumpHoldTime - 0.5f * Gravity * JumpHoldGravity * JumpHoldTime * JumpHoldTime;
+		const float Speed = Impulse - Gravity * JumpHoldGravity * JumpHoldTime;
+		return Held + Speed * Speed / (2.f * Gravity);
+	}
+
+	float DoubleJumpRise(float Impulse, float AirImpulse, float Gravity)
+	{
+		return SingleJumpRise(Impulse, Gravity) + AirImpulse * AirImpulse / (2.f * Gravity);
+	}
+
+	// The height a jump from the floor reaches with room to spare; never above the ride height.
+	float ClimbHeightFor(float DoubleRise, float FloorBelowTop, float RideHeight)
+	{
+		const float Wanted = FMath::FloorToFloat((DoubleRise * ClimbShare - FloorBelowTop) / HeightStep) * HeightStep;
+		return FMath::Min(FMath::Max(Wanted, LowestClimb), RideHeight);
+	}
+
+	float TopSurfaceZ(APistonLauncher Piston)
+	{
+		FVector Origin;
+		FVector Extent;
+		float Radius = 0.f;
+		System::GetComponentBounds(Piston.PistonMesh, Origin, Extent, Radius);
+		return Origin.Z + Extent.Z;
+	}
+
+	// The floor around the piston, not the human's own height: at the pound the human stands on the button.
+	float FloorBeside(APistonLauncher Piston, AHazePlayerCharacter Human, float RestTop)
+	{
+		TArray<AActor> Ignore;
+		Ignore.Add(Piston);
+		Ignore.Add(Human);
+		Ignore.Add(Human.OtherPlayer);
+		float Floor = RestTop;
+		float Nearest = FloorBand;
+		for (int Side = 0; Side < 8; ++Side)
+		{
+			const FVector At = Piston.ActorLocation + FRotator(0.f, Side * 45.f, 0.f).Vector() * FloorProbe;
+			FHitResult Hit;
+			System::LineTraceSingle(FVector(At.X, At.Y, RestTop + FloorBand), FVector(At.X, At.Y, RestTop - FloorBand), ETraceTypeQuery::Visibility, false, Ignore,
+				EDrawDebugTrace::None, Hit, true);
+			if (!Hit.bBlockingHit || FMath::Abs(Hit.ImpactPoint.Z - RestTop) >= Nearest)
+				continue;
+			Nearest = FMath::Abs(Hit.ImpactPoint.Z - RestTop);
+			Floor = Hit.ImpactPoint.Z;
+		}
+		return Floor;
+	}
+
+	// The original jumps, without the Jump Height option: the piston stops where every player can climb it.
+	void MeasureClimb(UItoPistonHoldState State, AHazePlayerCharacter Human)
+	{
+		UCharacterJumpSettings Jump = UCharacterJumpSettings::GetSettings(Human);
+		UHazeMovementComponent Movement = UHazeMovementComponent::Get(Human);
+		const float Factor = FMath::Max(FMath::Sqrt(ItoConfig::Factor(ItoConfig::JumpHeight)), 1.f);
+		const float Gravity = FMath::Max(Movement != nullptr ? Movement.GravityMagnitude : 5978.f, 1.f);
+		const float RestTop = TopSurfaceZ(State.Piston) - State.Piston.ItoHeight();
+		State.FloorZ = FloorBeside(State.Piston, Human, RestTop);
+		State.JumpReach = SingleJumpRise(Jump.FloorJumpImpulse / Factor, Gravity);
+		State.DoubleJumpReach = DoubleJumpRise(Jump.FloorJumpImpulse / Factor, Jump.AirJumpImpulse / Factor, Gravity);
+		State.ClimbHeight = ClimbHeightFor(State.DoubleJumpReach, RestTop - State.FloorZ, State.RideHeight);
+	}
+
+	FString Stage(UItoPistonHoldState State)
+	{
+		APistonLauncher Piston = State.Piston;
+		if (!Piston.bItoHeld)
+			return Piston.LaunchTimeLike.IsPlaying() ? (Piston.bItoLowering ? "lowering" : "rising") + " to " + int(Piston.ItoHoldHeight) : "waiting for its rise";
+		return "held at the " + (State.bBoarded || State.ClimbHeight >= State.RideHeight ? "ride" : "climb") + " height";
+	}
+
+	FString Describe(AHazePlayerCharacter Human)
+	{
+		UItoPistonHoldState State = UItoPistonHoldState::Get();
+		if (State == nullptr)
+			return "unavailable";
+		if (State.Piston == nullptr)
+			return "inactive, no piston is held" + (State.LastRelease.IsEmpty() ? "" : "; last release: " + State.LastRelease);
+		APistonLauncher Piston = State.Piston;
+		return Piston.Name.ToString() + " " + Stage(State) + "; height " + int(Piston.ItoHeight()) + " (climb " + int(State.ClimbHeight) + ", ride " + int(State.RideHeight)
+			+ ", original maximum " + int(LiftHeight) + "); timeline playing " + ItoLog::YesNo(Piston.LaunchTimeLike.IsPlaying()) + ", reversed "
+			+ ItoLog::YesNo(Piston.LaunchTimeLike.IsReversed()) + "; human stands on it " + ItoLog::YesNo(PistonUnder(Human) == Piston) + "; hold reason: " + State.HoldReason
+			+ (State.LastRelease.IsEmpty() ? "" : "; last release: " + State.LastRelease);
+	}
+
+	FString DescribeReach()
+	{
+		UItoPistonHoldState State = UItoPistonHoldState::Get();
+		if (State == nullptr || State.Piston == nullptr)
+			return "inactive";
+		const float Top = TopSurfaceZ(State.Piston);
+		const float Gap = Top - State.FloorZ;
+		FString Text = "floor z " + int(State.FloorZ) + ", top surface z " + int(Top) + ", gap " + int(Gap) + " uu; estimated reach of the original jumps: single "
+			+ int(State.JumpReach) + ", double " + int(State.DoubleJumpReach) + "; margin " + int(State.DoubleJumpReach - Gap) + " uu; to the ride height "
+			+ int(State.RideHeight - State.Piston.ItoHeight()) + " uu";
+		if (State.Hose != nullptr)
+		{
+			const FVector Intake = State.Hose.FrontVacuumMode == EVacuumMode::Blow ? State.Hose.BackEntrance.WorldLocation : State.Hose.FrontEntrance.WorldLocation;
+			Text += "; intake of " + State.Hose.Name.ToString() + " " + int(Intake.Z - Top) + " uu above the top surface";
+		}
+		return Text;
+	}
+
 	bool IsReversed(AVacuumHoseActor Hose, bool bFrontBlowsAtStart)
 	{
 		return (Hose.FrontVacuumMode == EVacuumMode::Blow) != bFrontBlowsAtStart;
@@ -230,6 +377,12 @@ namespace ItoPistonHold
 		State.bCrossed = false;
 		State.HeldAt = -1.f;
 		State.FarTime = 0.f;
+		State.bBoarded = false;
+		State.OnTopTime = 0.f;
+		State.OffTopTime = 0.f;
+		State.HoldReason = "";
+		State.RideText = "";
+		State.LastRelease = ItoContext::Stamp() + " " + Why;
 		ItoContext::SetPiston(nullptr, "");
 		ItoContext::SetHose("");
 	}
@@ -256,8 +409,8 @@ namespace ItoPistonHold
 }
 
 // Solo: a piston launcher activated by the human's own ground pound stays up while its puzzle is active, and the companion
-// takes the exhaust of the hose the piston feeds. The piston rises through its original timeline; the hold only stops that
-// timeline at the hold height and lets the timeline bring it down when released.
+// takes the exhaust of the hose the piston feeds. It stops first where the human can jump onto it and completes its rise once
+// the human stands on it, always through its original timeline.
 class UItoPistonHoldCapability : UHazeCapability
 {
 	default CapabilityTags.Add(n"ItTakesOne");
@@ -323,6 +476,8 @@ class UItoPistonHoldCapability : UHazeCapability
 		}
 		UpdateHold(State);
 		if (State.Piston != nullptr)
+			UpdateStage(State, DeltaTime);
+		if (State.Piston != nullptr)
 			UpdateRide(State, DeltaTime);
 	}
 
@@ -359,13 +514,19 @@ class UItoPistonHoldCapability : UHazeCapability
 		State.bCrossed = false;
 		State.bRideActive = false;
 		State.RideEndedAt = -100.f;
-		const float Height = ItoPistonHold::HoldHeight(Piston, State.Hose, Player, HeightEvidence);
-		Piston.ItoRequestHold(Height);
-		ItoContext::SetPiston(Piston, "rising (original timeline) to " + int(Height));
+		State.bBoarded = false;
+		State.OnTopTime = 0.f;
+		State.OffTopTime = 0.f;
+		State.RideHeight = ItoPistonHold::HoldHeight(Piston, State.Hose, Player, HeightEvidence);
+		ItoPistonHold::MeasureClimb(State, Player);
+		State.HoldReason = State.ClimbHeight < State.RideHeight ? "waits at a height the human can jump onto" : "the ride height is within the human's jump";
+		Piston.ItoRequestHold(State.ClimbHeight);
+		ItoContext::SetPiston(Piston, "rising (original timeline) to " + int(State.ClimbHeight));
 		ItoLog::Info("Piston", "legitimate activation: the human pounded red button " + Button.Name.ToString() + ", whose events call " + Method + " on "
 			+ Piston.Name.ToString() + " (catalog); height " + int(Piston.ItoHeight()) + ", timeline playing " + ItoLog::YesNo(Piston.LaunchTimeLike.IsPlaying())
 			+ "; served hose: " + (State.Hose != nullptr ? State.Hose.Name.ToString() + ", " + Evidence : "none found"));
-		ItoLog::Info("Piston", Piston.Name.ToString() + " hold height " + int(Height) + " (original top " + int(ItoPistonHold::LiftHeight) + "): " + HeightEvidence);
+		ItoLog::Info("Piston", Piston.Name.ToString() + " climb height " + int(State.ClimbHeight) + ", ride height " + int(State.RideHeight) + " (original top "
+			+ int(ItoPistonHold::LiftHeight) + "): " + HeightEvidence + "; " + ItoPistonHold::DescribeReach());
 		RequestRide(State, "the red button was pounded");
 	}
 
@@ -375,16 +536,20 @@ class UItoPistonHoldCapability : UHazeCapability
 		if (Piston.ItoHoldIfRaised())
 		{
 			State.HeldAt = Time::GetRealTimeSeconds();
-			ItoContext::SetPiston(Piston, "held raised at " + int(Piston.ItoHeight()));
-			ItoLog::Info("Piston", Piston.Name.ToString() + " rose for " + int((State.HeldAt - State.RequestedAt) * 1000.f) + " ms and is held raised at height "
-				+ int(Piston.ItoHeight()) + " (original timeline stopped " + (Piston.bItoStoppedRising ? "during its rise" : "on its plateau") + "; collision unchanged)");
+			ItoLog::Info("Piston", Piston.Name.ToString() + " moved for " + int((State.HeldAt - State.RequestedAt) * 1000.f) + " ms and is " + ItoPistonHold::Stage(State) + " "
+				+ int(Piston.ItoHeight()) + " (original timeline stopped " + (Piston.bItoStoppedRising ? "during its rise" : "on its plateau") + "; collision unchanged); "
+				+ State.HoldReason);
 		}
 		else if (!Piston.bItoHeld && !Piston.LaunchTimeLike.IsPlaying() && Time::GetRealTimeSeconds() - State.RequestedAt > ItoPistonHold::ActivationWindow)
 		{
 			ItoLog::Warning("Piston", Piston.Name.ToString() + " did not rise after the ground pound (height " + int(Piston.ItoHeight()) + "); nothing is held");
+			ItoContext::NoteFailure(Piston.Name.ToString() + " did not rise after the ground pound");
 			ItoPistonHold::Release(State, "the piston was not activated");
 			return;
 		}
+		ItoContext::SetPiston(Piston, ItoPistonHold::Stage(State) + " " + int(Piston.ItoHoldHeight));
+		if (!State.RideText.IsEmpty())
+			ItoContext::SetHose(State.RideText);
 		if (State.Hose != nullptr && ItoPistonHold::IsReversed(State.Hose, State.bHoseFrontBlows))
 		{
 			ItoLog::Info("Piston", State.Hose.Name.ToString() + " was reversed by the next stage: the piston launcher puzzle is done");
@@ -396,6 +561,42 @@ class UItoPistonHoldCapability : UHazeCapability
 		State.FarTime = Distance > ItoPistonHold::LeaveDistance ? State.FarTime + Time::GetGlobalWorldDeltaSeconds() : 0.f;
 		if (State.FarTime > ItoPistonHold::LeaveTime)
 			ItoPistonHold::Release(State, "the human left the puzzle, " + int(Distance) + " uu away");
+	}
+
+	// The climb height waits for the human without a time limit; standing on the piston completes the lift to the intake, and a
+	// human who fell off finds the climb height again.
+	void UpdateStage(UItoPistonHoldState State, float DeltaTime)
+	{
+		APistonLauncher Piston = State.Piston;
+		if (!Piston.bItoHeld || State.ClimbHeight >= State.RideHeight)
+			return;
+		const bool bOnTop = !IsPlayerDead(Player) && ItoPistonHold::PistonUnder(Player) == Piston;
+		State.OnTopTime = bOnTop ? State.OnTopTime + DeltaTime : 0.f;
+		State.OffTopTime = !bOnTop && HasLeftTop(Piston) ? State.OffTopTime + DeltaTime : 0.f;
+		if (!State.bBoarded && State.OnTopTime >= ItoPistonHold::BoardTime)
+			MoveStage(State, true, "the human stands on it");
+		else if (State.bBoarded && State.OffTopTime >= ItoPistonHold::LeaveTopTime)
+			MoveStage(State, false, "the human is back on a lower floor and can climb again");
+	}
+
+	bool HasLeftTop(APistonLauncher Piston) const
+	{
+		UHazeMovementComponent Movement = UHazeMovementComponent::Get(Player);
+		return Movement != nullptr && Movement.IsGrounded() && !IsPlayerDead(Player)
+			&& Player.ActorLocation.Z < ItoPistonHold::TopSurfaceZ(Piston) - ItoPistonHold::LeaveTopDrop;
+	}
+
+	void MoveStage(UItoPistonHoldState State, bool bUp, FString Why)
+	{
+		State.bBoarded = bUp;
+		State.OnTopTime = 0.f;
+		State.OffTopTime = 0.f;
+		State.RequestedAt = Time::GetRealTimeSeconds();
+		State.HoldReason = Why;
+		const float Height = bUp ? State.RideHeight : State.ClimbHeight;
+		ItoLog::Info("Piston", State.Piston.Name.ToString() + " moves from " + int(State.Piston.ItoHeight()) + " to " + int(Height) + ": " + Why);
+		ItoContext::NoteEvent("piston moves to " + int(Height) + ": " + Why);
+		State.Piston.ItoMoveHold(Height);
 	}
 
 	// Re-requested after a failed ride, a respawn or a fall, while the piston is held and the stage is still open.
@@ -414,18 +615,18 @@ class UItoPistonHoldCapability : UHazeCapability
 	{
 		if (State.Hose == nullptr)
 		{
-			ItoContext::SetHose("no served hose");
+			ItoPistonHold::NoteRide("no served hose");
 			return;
 		}
 		if (!ItoConfig::IsOn(ItoConfig::AutoCompanion))
 		{
-			ItoContext::SetHose("Automatic Companion is off");
+			ItoPistonHold::NoteRide("Automatic Companion is off");
 			ItoLog::Limited("piston:ride:auto", 30.f, "Piston", "the companion does not take " + State.Hose.Name.ToString() + ": Automatic Companion is off");
 			State.RideEndedAt = Time::GetRealTimeSeconds() + 30.f;
 			return;
 		}
 		State.RideRequest = State.Hose;
-		ItoContext::SetHose("requested (" + Why + ")");
+		ItoPistonHold::NoteRide("requested (" + Why + ")");
 		ItoLog::Info("Piston", "companion asked to take the exhaust of " + State.Hose.Name.ToString() + ": " + Why);
 	}
 }

@@ -1526,7 +1526,7 @@
       "patch": "patches/Cake/LevelSpecific/Shed/Vacuum/PistonLauncher.as.diff",
       "newline": "crlf",
       "original_sha256": "e7ebf70139c5cf19323fac75f47d36cb27e39208a03ee42b9c55f2eb42e8f904",
-      "patched_sha256": "3feed403fb1870babb8062babefbf8f65a1cced5fc1de1725436a30eac5e265f"
+      "patched_sha256": "d0472ac07037db3d9233368e7a54a74de68ef5a4538c683b584e8134985a8a93"
     },
     {
       "path": "Nuts/Script/Cake/LevelSpecific/Shed/Vacuum/PushPistonCapability.as",

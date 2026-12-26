@@ -58,16 +58,17 @@ def curve(t):
 
 
 class Piston:
-    """ActivatePiston, the timeline tick and the patch's hold/release (ItoHoldIfRaised, ItoReleaseHold), at a fixed step."""
+    """ActivatePiston, the timeline tick and the patch's hold, move and release, at a fixed step."""
 
     def __init__(self, hold_height=800.0):
         self.time, self.playing, self.reversed = 0.0, False, False
         self.hold_raised, self.held, self.stopped_rising = False, False, False
         self.hold_height = hold_height
+        self.lowering = False
         self.shown = None
 
     def activate(self):
-        if self.held:
+        if self.hold_raised:
             return
         self.time, self.playing, self.reversed, self.shown = 0.0, True, False, None
 
@@ -82,16 +83,36 @@ class Piston:
                 if self.time >= CURVE[-1][0]:
                     self.playing = False
             self.shown = None
-        if self.hold_raised and not self.held and self.playing and not self.reversed:
-            plateau = curve(self.time) >= 0.999
-            if plateau or 800.0 * curve(self.time) >= self.hold_height:
-                self.playing, self.held = False, True
-                self.stopped_rising = not plateau or self.hold_height < 799.0
-                self.shown = self.hold_height
+        self.hold_if_raised()
+
+    def hold_if_raised(self):
+        if not self.hold_raised or self.held:
+            return
+        if self.lowering and not self.playing:
+            self.lowering, self.playing, self.reversed = False, True, False
+            return
+        if not self.playing or self.reversed != self.lowering:
+            return
+        plateau = curve(self.time) >= 0.999
+        if plateau and not self.lowering and self.hold_height < 799.0:
+            self.lowering = self.reversed = True
+            return
+        height = 800.0 * curve(self.time)
+        if height > self.hold_height if self.lowering else not plateau and height < self.hold_height:
+            return
+        self.playing, self.held, self.lowering = False, True, False
+        self.stopped_rising = not plateau or self.hold_height < 799.0
+        self.shown = self.hold_height
+
+    def move(self, height):
+        if not self.held:
+            return
+        self.lowering = self.reversed = height < self.hold_height
+        self.hold_height, self.held, self.playing = height, False, True
 
     def release(self):
         was = self.held
-        self.hold_raised = self.held = False
+        self.hold_raised = self.held = self.lowering = False
         if was:
             self.playing = True
             self.reversed = self.stopped_rising
@@ -239,8 +260,8 @@ class HoldHeightTests(unittest.TestCase):
         self.assertIn("for (int Sample = 0; Sample <= 8; ++Sample)", height)
         self.assertIn("return LiftHeight;", height)
         check = body(HOLD, "void CheckActivation(")
-        self.assertIn("const float Height = ItoPistonHold::HoldHeight(Piston, State.Hose, Player, HeightEvidence);\n\t\tPiston.ItoRequestHold(Height);", check)
-        self.assertIn('" hold height " + int(Height) + " (original top "', check)
+        self.assertIn("State.RideHeight = ItoPistonHold::HoldHeight(Piston, State.Hose, Player, HeightEvidence);\n\t\tItoPistonHold::MeasureClimb(State, Player);", check)
+        self.assertIn('" climb height " + int(State.ClimbHeight) + ", ride height " + int(State.RideHeight) + " (original top "', check)
 
 
 class PistonPatchTests(unittest.TestCase):
@@ -255,15 +276,15 @@ class PistonPatchTests(unittest.TestCase):
     def test_hold_stops_the_original_timeline_at_its_height(self):
         code = added(PISTON_DIFF)
         hold = body(code, "bool ItoHoldIfRaised(")
-        self.assertIn("!LaunchTimeLike.IsPlaying() || LaunchTimeLike.IsReversed()", hold)
+        self.assertIn("!LaunchTimeLike.IsPlaying() || LaunchTimeLike.IsReversed() != bItoLowering", hold)
         self.assertIn("const bool bPlateau = LaunchTimeLike.GetValue() >= 0.999f;", hold)
-        self.assertIn("if (!bPlateau && PistonRoot.RelativeLocation.Z < ItoHoldHeight)\n\t\t\treturn false;", hold)
+        self.assertIn("if (bItoLowering ? Current > ItoHoldHeight : !bPlateau && Current < ItoHoldHeight)\n\t\t\treturn false;", hold)
         self.assertIn("LaunchTimeLike.Stop();", hold)
         self.assertIn("bItoStoppedRising = !bPlateau || ItoHoldHeight < 799.f;", hold)
         self.assertIn("UpdateLaunch(ItoHoldHeight / 800.f);", hold)
         release = body(code, "void ItoReleaseHold(")
         self.assertIn("if (bItoStoppedRising)\n\t\t\tLaunchTimeLike.Reverse();\n\t\telse\n\t\t\tLaunchTimeLike.Play();", release)
-        self.assertIn("if (bItoHeld)", code)
+        self.assertIn("if (bItoHoldRaised)", code)
         for forbidden in ("SetActorEnableCollision", "SetCollisionEnabled", "SetActorLocation", "TeleportTo", "SetActorTickEnabled"):
             self.assertNotIn(forbidden, code)
 
@@ -279,7 +300,7 @@ class PistonCapabilityTests(unittest.TestCase):
         self.assertIn("ItoPistonHold::ActivationWindow", check)
         self.assertIn('ItoSolo::ShouldAdapt(Piston, "PistonHold")', check)
         self.assertIn('Row.Method != "ActivatePiston"', body(HOLD, "APistonLauncher PistonActivatedBy("), "the catalog says the button fires the piston")
-        self.assertIn("Piston.ItoRequestHold(Height);", check)
+        self.assertIn("Piston.ItoRequestHold(State.ClimbHeight);", check)
         self.assertIn('RequestRide(State, "the red button was pounded");', check, "no walk-to-button task and no View, LB or D-pad")
 
     def test_the_human_capability_is_added_and_solo_only(self):

@@ -133,7 +133,7 @@ class NavigationTests(unittest.TestCase):
         headers = len(set(re.findall(r'(?:Toggle|Choice)\("(\w+)"', CONFIG))) + 1
         headers += 1
         rows = len(re.findall(r'(?:Toggle|Choice)\("[A-Z]+", \w+, "', CONFIG)) + MENU.count("AddRow(Rows, EItoMenuRow::Action,")
-        self.assertEqual((headers, rows), (4, 13), "ACTION SHORTCUTS MOVEMENT PLAYER GENERAL; 11 options and 2 actions")
+        self.assertEqual((headers, rows), (4, 14), "ACTION SHORTCUTS MOVEMENT PLAYER GENERAL; 11 options and 3 actions")
         rows += 3 * 30.0 / 37.0
         panel = const["PanelBaseWidth"]
         self.assertGreaterEqual(panel, 780 * 1.19, "about 20% wider than the 780-unit panel")

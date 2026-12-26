@@ -256,7 +256,7 @@ class PistonLiftTests(unittest.TestCase):
         self.assertIn("ItoPistonLift::PistonUnder(Companion) == Piston", start, "never while the companion stands on the piston itself")
         self.assertIn("Button.ItoCanBePressedForCompanion()", start)
         self.assertIn('"PistonLift"', SOLO)
-        self.assertIn("return Cast<APistonLauncher>(Movement.DownHit.Actor);", body(LIFT, "APistonLauncher PistonUnder("))
+        self.assertIn("return ItoPistonHold::PistonUnder(Character);", body(LIFT, "APistonLauncher PistonUnder("))
 
     def test_the_press_goes_through_the_pound_path_and_leaves_the_companion_free(self):
         press = body(LIFT, "void TryPress(")

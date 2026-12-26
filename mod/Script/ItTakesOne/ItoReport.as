@@ -48,6 +48,7 @@ import ItTakesOne.ItoInteractiveSequence;
 import ItTakesOne.ItoAuthority;
 import ItTakesOne.ItoGravity;
 import ItTakesOne.ItoSharedCamera;
+import ItTakesOne.ItoPistonHold;
 import Cake.LevelSpecific.Clockwork.TimeControlMechanic.TimeControlComponent;
 import Vino.Buttons.GroundPoundButton;
 import Vino.Movement.Components.MovementComponent;
@@ -59,6 +60,7 @@ import Cake.LevelSpecific.Shed.Vacuum.VacuumChandelier;
 enum EItoReportStage
 {
 	Idle,
+	WaitingForGame,
 	WaitingForHud,
 	Capturing
 };
@@ -73,6 +75,10 @@ class UItoReportState : UObjectTickable
 	float ShotAt = 0.f;
 	int SavedDelegate = -1;
 	TArray<FString> Ids;
+	FString NoticeTitle = "";
+	FString NoticeText = "";
+	FString NoticeId = "";
+	float NoticeUntil = -1.f;
 };
 
 namespace UItoReportState
@@ -94,6 +100,8 @@ namespace ItoReport
 	const float HudSettle = 0.15f;
 	const int HudFrames = 2;
 	const float ShotTimeout = 6.f;
+	const float MenuTimeout = 2.f;
+	const float NoticeTime = 4.f;
 	const float NearbyReach = 4000.f;
 	const int ValueLimit = 600;
 	const FString DelegateVariable = "r.ScreenshotDelegate";
@@ -138,8 +146,32 @@ namespace ItoReport
 		return "";
 	}
 
-	// One report per request: a request while one is being captured is refused, never queued.
-	bool Request(FString Source)
+	void Notify(UItoReportState State, FString Title, FString Text, FString Id)
+	{
+		State.NoticeTitle = Title;
+		State.NoticeText = Text;
+		State.NoticeId = Id;
+		State.NoticeUntil = Time::GetRealTimeSeconds() + NoticeTime;
+	}
+
+	// Never while a report is being captured, so no screenshot shows a message about one.
+	bool HasNotice()
+	{
+		UItoReportState State = UItoReportState::Get();
+		return State != nullptr && State.Stage == EItoReportStage::Idle && Time::GetRealTimeSeconds() < State.NoticeUntil;
+	}
+
+	void Abort(UItoReportState State, FString Why)
+	{
+		State.Stage = EItoReportStage::Idle;
+		ItoContext::SetReport("", "failed");
+		ItoLog::Warning("Report", State.Id + " not captured: " + Why);
+		Notify(State, "Unable to capture bug report", "Reason: " + Why, "");
+	}
+
+	// One report per request: a request while one is being captured is refused, never queued. From the menu it waits for the
+	// game to go on before anything is captured.
+	bool Request(FString Source, bool bFromMenu = false)
 	{
 		UItoReportState State = UItoReportState::Get();
 		if (State == nullptr)
@@ -149,11 +181,11 @@ namespace ItoReport
 			ItoLog::Info("Report", "report request from " + Source + " ignored: " + State.Id + " is still being captured");
 			return false;
 		}
-		const FString Why = Refusal();
+		const FString Why = bFromMenu ? "" : Refusal();
 		if (!Why.IsEmpty())
 		{
 			ItoLog::Info("Report", "report request from " + Source + " refused: " + Why);
-			ItoContext::ShowToast("Report not taken: " + Why, 3.f);
+			Notify(State, "Unable to capture bug report", "Reason: " + Why, "");
 			return false;
 		}
 		State.Id = NewId(State);
@@ -161,9 +193,8 @@ namespace ItoReport
 		State.Source = Source;
 		State.RequestedAt = Time::GetRealTimeSeconds();
 		State.RequestFrame = int(Time::GetFrameNumber());
-		State.Stage = EItoReportStage::WaitingForHud;
+		State.Stage = bFromMenu ? EItoReportStage::WaitingForGame : EItoReportStage::WaitingForHud;
 		ItoContext::SetReport(State.Id, "capturing");
-		ItoContext::ShowToast("Puzzle report " + State.Id + ": capturing...", 4.f);
 		ItoContext::NoteEvent("report " + State.Id + " requested by " + Source);
 		ItoLog::Info("Report", State.Id + " requested by " + Source + "; the HUD shows the id before the screenshot");
 		return true;
@@ -175,6 +206,12 @@ namespace ItoReport
 		if (Text.Len() > ValueLimit)
 			Text = Text.Left(ValueLimit) + "...";
 		ItoLog::Info("Report", Id + " " + Key + "=" + Text);
+	}
+
+	// An empty value would read the same as a missing one.
+	FString Known(FString Value, FString Otherwise)
+	{
+		return Value.IsEmpty() ? Otherwise : Value;
 	}
 
 	FString Rotation(FRotator Value)
@@ -284,7 +321,6 @@ namespace ItoReport
 		Field(Id, "begin", "source " + State.Source + ", mod " + ItoBuildConfig::ModVersion() + ", profile " + ItoBuildConfig::GameProfile());
 		Field(Id, "clock", "real " + int(Time::GetRealTimeSeconds()) + " s, game " + int(Time::GetGameTimeSeconds()) + " s, frame " + int(Time::GetFrameNumber()));
 		const FItoProgress Where = ItoPuzzle::CurrentProgress();
-		ItoContext::EnterSection(Where.Section);
 		Field(Id, "chapter", Where.Chapter);
 		Field(Id, "section", Where.Section);
 		Field(Id, "checkpoint", Where.Checkpoint);
@@ -312,22 +348,27 @@ namespace ItoReport
 			Field(Id, "last_interaction", Context.Interaction != nullptr ? Context.InteractionPlayer + " " + Context.InteractionKind + " on " + ItoLog::Describe(Context.Interaction)
 				+ ", " + int(Time::GetRealTimeSeconds() - Context.InteractionTime) + " s ago" : "none");
 			Field(Id, "buttons", ItoContext::Join(Context.Buttons, "; "));
-			Field(Id, "rejected", ItoContext::Join(Context.Rejections, "; "));
-			Field(Id, "last_completed", Context.LastCompleted);
-			Field(Id, "piston", Context.PistonState);
-			Field(Id, "hose", Context.HoseState);
-			Field(Id, "crossing", Context.CrossingState);
-			Field(Id, "recovery", Context.Recovery);
-			Field(Id, "history", ItoContext::Join(Context.History, " || "));
-			Field(Id, "combat_events", ItoContext::Join(Context.CombatEvents, " || "));
-			Field(Id, "requested_action", Context.RequestedAction);
-			Field(Id, "current_action", Context.CurrentAction);
-			Field(Id, "interaction_state", Context.CompanionInteraction);
-			Field(Id, "target", Context.ActionTarget);
-			Field(Id, "aim", "requested " + Context.RequestedAim + ", actual " + Context.ActualAim);
-			Field(Id, "assist_result", Context.AssistResult);
-			Field(Id, "assist_failure", Context.AssistFailure);
-			Field(Id, "jumps", Context.JumpState);
+			Field(Id, "rejected", Known(ItoContext::JoinRecent(Context.Rejections, "; ", ValueLimit), "none in this section"));
+			Field(Id, "last_completed", Known(Context.LastCompleted, "nothing in this section"));
+			Field(Id, "last_failure", Known(Context.LastFailure, "none in this session"));
+			Field(Id, "piston", ItoPistonHold::Describe(Human));
+			Field(Id, "piston_reach", ItoPistonHold::DescribeReach());
+			Field(Id, "hose", Known(Context.HoseState, "inactive"));
+			Field(Id, "hose_plan", Known(Context.HosePlan, "inactive, no hose was aimed in this section"));
+			Field(Id, "hose_flight", Known(Context.HoseFlight, "no flight in this section"));
+			Field(Id, "crossing", Known(Context.CrossingState, "none in this section"));
+			Field(Id, "recovery", Known(Context.Recovery, "none needed in this section"));
+			Field(Id, "history", Known(ItoContext::JoinRecent(Context.History, " || ", ValueLimit), "no earlier section in this session"));
+			Field(Id, "combat_events", ItoContext::JoinRecent(Context.CombatEvents, " || ", ValueLimit));
+			const FString NoAction = "inactive, the companion runs no aimed task";
+			Field(Id, "requested_action", Known(Context.RequestedAction, NoAction));
+			Field(Id, "current_action", Known(Context.CurrentAction, NoAction));
+			Field(Id, "interaction_state", Known(Context.CompanionInteraction, NoAction));
+			Field(Id, "target", Known(Context.ActionTarget, NoAction));
+			Field(Id, "aim", Context.RequestedAim.IsEmpty() ? "inactive" : "world degrees: requested " + Context.RequestedAim + ", actual nozzle " + Context.ActualAim);
+			Field(Id, "assist_result", Known(Context.AssistResult, "none in this section"));
+			Field(Id, "assist_failure", Known(Context.AssistFailure, "none for the last assist"));
+			Field(Id, "jumps", Known(Context.JumpState, "original jumps, Infinite Jump " + (ItoConfig::IsOn(ItoConfig::InfiniteJump) ? "on but unused" : "off")));
 			Field(Id, "health", Context.HealthState);
 			Field(Id, "spinner", Context.SpinnerState);
 			Field(Id, "combat_state", Context.CombatState);
@@ -469,7 +510,7 @@ namespace ItoReport
 			Field(Id, "without_adapter", Unadapted);
 		}
 		if (Context != nullptr)
-			Field(Id, "events", ItoContext::Join(Context.Events, " || "));
+			Field(Id, "events", ItoContext::JoinRecent(Context.Events, " || ", ValueLimit));
 	}
 
 	void StartCapture(UItoReportState State)
@@ -507,16 +548,18 @@ namespace ItoReport
 		{
 			Field(Id, "end", "screenshot ok " + Detail);
 			ItoContext::SetReport(Id, "saved");
-			ItoContext::ShowToast("Puzzle report " + Id + " saved", 4.f);
+			Notify(State, "Bug report captured", LauncherLine, Id);
 		}
 		else
 		{
 			Field(Id, "end", "screenshot failed " + Detail);
 			ItoLog::Warning("Report", Id + " has no screenshot: " + Detail + "; the text report is kept");
 			ItoContext::SetReport(Id, "saved without screenshot");
-			ItoContext::ShowToast("Puzzle report " + Id + " saved without screenshot", 5.f);
+			Notify(State, "Bug report captured without a screenshot", LauncherLine, Id);
 		}
 	}
+
+	const FString LauncherLine = "Open the launcher after playing to review and send your report.";
 
 	// Driven by the HUD widget's tick, which keeps running while the report waits for frames.
 	void Tick()
@@ -525,8 +568,28 @@ namespace ItoReport
 		if (State == nullptr || State.Stage == EItoReportStage::Idle)
 			return;
 		const float Now = Time::GetRealTimeSeconds();
+		if (State.Stage == EItoReportStage::WaitingForGame)
+		{
+			const FString Waiting = Refusal();
+			if (!Waiting.IsEmpty())
+			{
+				if (Now - State.RequestedAt > MenuTimeout)
+					Abort(State, Waiting);
+				return;
+			}
+			State.RequestedAt = Now;
+			State.RequestFrame = int(Time::GetFrameNumber());
+			State.Stage = EItoReportStage::WaitingForHud;
+			return;
+		}
 		if (State.Stage == EItoReportStage::WaitingForHud)
 		{
+			const FString Blocked = Refusal();
+			if (!Blocked.IsEmpty())
+			{
+				Abort(State, Blocked);
+				return;
+			}
 			if (Now - State.RequestedAt >= HudSettle && int(Time::GetFrameNumber()) - State.RequestFrame >= HudFrames)
 				StartCapture(State);
 			return;

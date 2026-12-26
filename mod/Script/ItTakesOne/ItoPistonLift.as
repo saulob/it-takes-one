@@ -4,7 +4,6 @@ import ItTakesOne.ItoAssist;
 import ItTakesOne.ItoConfig;
 import ItTakesOne.ItoMechanisms;
 import ItTakesOne.ItoPistonHold;
-import Vino.Movement.Components.MovementComponent;
 import Vino.Buttons.GroundPoundButton;
 import Cake.LevelSpecific.Shed.Vacuum.PistonLauncher;
 import Cake.LevelSpecific.Shed.Vacuum.VacuumHoseActor;
@@ -16,10 +15,7 @@ namespace ItoPistonLift
 
 	APistonLauncher PistonUnder(AHazePlayerCharacter Character)
 	{
-		UHazeMovementComponent Movement = UHazeMovementComponent::Get(Character);
-		if (Movement == nullptr || !Movement.IsGrounded())
-			return nullptr;
-		return Cast<APistonLauncher>(Movement.DownHit.Actor);
+		return ItoPistonHold::PistonUnder(Character);
 	}
 }
 

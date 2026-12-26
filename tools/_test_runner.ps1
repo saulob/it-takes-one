@@ -49,7 +49,7 @@ function New-ItoSuite([string]$Name, [string]$Group, [string]$Version, [string]$
         Name = $Name; Group = $Group; Version = $Version; Stage = $Stage; Command = $Command; Environment = $Environment
         WorkingDirectory = $WorkingDirectory; TimeoutSeconds = $TimeoutSeconds; Alone = $Alone; Gate = $Gate
         State = 'PENDING'; Seconds = 0.0; Code = $null; Reason = ''; Failures = @(); Log = ''; Ran = 0; Skipped = 0; Skips = @()
-        Estimate = $null; Folders = @()
+        Estimate = $null; Folders = @(); Counterproofs = $null
     }
 }
 
@@ -96,7 +96,7 @@ function Start-ItoSuite($Run, $Suite) {
     $Suite.Log = Join-Path $Run.Directory "suites\$file.log"
     $job = @{ Suite = $Suite; Writer = (Open-ItoRunLog $Suite.Log); Lines = (New-Object System.Collections.Generic.List[string])
               Clock = [Diagnostics.Stopwatch]::StartNew(); Process = $null; Handle = [IntPtr]::Zero; Temp = ''; TimedOut = $false; ExitedAt = $null
-              Readers = @(); Pending = @($null, $null) }
+              Readers = @(); Pending = @($null, $null); Step = $null; Activity = '' }
     $command = $Suite.Command
     if ($command.Blocked) {
         Add-ItoRunLine $Run $job "BLOCKED: $($command.Blocked)"
@@ -119,6 +119,7 @@ function Start-ItoSuite($Run, $Suite) {
         foreach ($name in $Suite.Environment.Keys) { $info.EnvironmentVariables[$name] = [string]$Suite.Environment[$name] }
         $info.EnvironmentVariables['TMP'] = $job.Temp
         $info.EnvironmentVariables['TEMP'] = $job.Temp
+        $info.EnvironmentVariables['ITO_TEST_STEPS'] = '1'
         if ($command.PathPrefix) { $info.EnvironmentVariables['PATH'] = "$($command.PathPrefix);$env:PATH" }
         Add-ItoRunLine $Run $job "> $($command.File) $($info.Arguments)"
         foreach ($name in @($Suite.Environment.Keys | Sort-Object)) { Add-ItoRunLine $Run $job "  $name=$($Suite.Environment[$name])" }
@@ -158,8 +159,40 @@ function Read-ItoSuiteOutput($Run, $Job) {
             $Job.Pending[$slot] = $Job.Readers[$slot].ReadLineAsync()
             $Job.Lines.Add($line)
             Add-ItoRunLine $Run $Job $line
+            Set-ItoActivity $Job $line
         }
     }
+}
+
+# What the panel says a suite is doing: the step it announced and the last line it printed.
+function Set-ItoActivity($Job, [string]$Line) {
+    if ($Line -cmatch '^@@ito-step done=(\d+) total=([1-9]\d*) label=(.*)$') {
+        $Job.Step = @{ Done = [int]$Matches[1]; Total = [int]$Matches[2]; Label = $Matches[3] }
+        $Job.Activity = ''
+    } elseif ($Line.Trim()) { $Job.Activity = Hide-ItoUserName ($Line.Trim() -replace ' \([\w.]+\)', '') }
+}
+
+# How far a running suite is: its time against earlier runs, kept inside the step it says it is in. Never complete while it runs.
+function Get-ItoSuiteFraction($Job) {
+    $fraction = if ($Job.Suite.Estimate) { $Job.Clock.Elapsed.TotalSeconds / $Job.Suite.Estimate } else { 0.0 }
+    if ($Job.Step) { $fraction = [Math]::Max($Job.Step.Done / $Job.Step.Total, [Math]::Min($fraction, ($Job.Step.Done + 1) / $Job.Step.Total)) }
+    return [Math]::Min($fraction, 0.99)
+}
+
+# Suites weigh what they took before; one that never ran weighs as a typical one.
+function Get-ItoRunPercent($Run) {
+    $known = @($Run.Suites | Where-Object { $_.Estimate })
+    $typical = if ($known.Count) { ($known | ForEach-Object { $_.Estimate } | Measure-Object -Average).Average } else { 1.0 }
+    $total = 0.0
+    $done = 0.0
+    foreach ($suite in $Run.Suites) {
+        $weight = if ($suite.Estimate) { $suite.Estimate } else { $typical }
+        $total += $weight
+        if ($suite.State -in $script:ItoStates) { $done += $weight }
+    }
+    foreach ($job in $Run.Running.ToArray()) { $done += (Get-ItoSuiteFraction $job) * $(if ($job.Suite.Estimate) { $job.Suite.Estimate } else { $typical }) }
+    if ($total -le 0) { return 0 }
+    return [int][Math]::Floor([Math]::Min(100.0, 100.0 * $done / $total))
 }
 
 # False once the suite has ended and its output was read.
@@ -199,6 +232,7 @@ function Resolve-ItoSuite($Run, $Job) {
         $suite.Skipped = [int]$result.Skipped
         $suite.Skips = @($result.Skips)
         $suite.Folders = @(Get-ItoFolderResults $lines)
+        $suite.Counterproofs = Get-ItoCounterproofs $lines
         $reason = "exit code $code"
         if ($unsigned -ge [uint32]3221225472 -or $unsigned -eq [uint32]2147483651) { $state = 'CRASHED'; $reason = 'exit code 0x{0:X8}' -f $unsigned }
         elseif ($result.Status -eq 'fail') { $state = 'FAIL' }
@@ -281,15 +315,20 @@ function Get-ItoProgressLines($Run) {
     $counts = 'Passed: {0} | Failed: {1} | Skipped: {2}' -f (Get-ItoCount $Run.Suites 'PASS'), (Get-ItoCount $Run.Suites 'FAIL', 'TIMEOUT', 'CRASHED'), (Get-ItoCount $Run.Suites 'SKIPPED')
     $blocked = Get-ItoCount $Run.Suites 'BLOCKED'
     if ($blocked) { $counts += " | Blocked: $blocked" }
+    $percent = Get-ItoRunPercent $Run
+    $doing = @(foreach ($job in $running) {
+            $parts = @(if ($job.Step) { "step $($job.Step.Done + 1)/$($job.Step.Total) $($job.Step.Label)" }) + @($job.Activity | Where-Object { $_ })
+            if ($parts.Count) { "Now: $($job.Suite.Name): $($parts -join ' | ')" }
+        })
     return @(
-        '{0} {1}%' -f (Format-ProgressBar $done $total 40), (Get-ProgressPercent $done $total)
+        '{0} {1}%' -f (Format-ProgressBar $percent 100 40), $percent
         "Stage: $(@($running | ForEach-Object { $_.Suite.Stage } | Select-Object -Unique) -join ', ')"
         "Running: $(@($running | ForEach-Object { '{0} ({1})' -f $_.Suite.Name, (Format-ItoTime $_.Clock.Elapsed.TotalSeconds) }) -join ', ')"
         "Version: $(@($running | ForEach-Object { $_.Suite.Version } | Where-Object { $_ } | Select-Object -Unique) -join ', ')"
         "Completed: $done/$total"
         $counts
         "Elapsed: $(Format-ItoTime $Run.Clock.Elapsed.TotalSeconds)"
-        "ETA: $(if ($null -eq $eta) { 'Calculating' } else { Format-ItoTime $eta })")
+        "ETA: $(if ($null -eq $eta) { 'Calculating' } else { Format-ItoTime $eta })") + $doing
 }
 
 function Clear-ItoPanel($Run) {
@@ -315,7 +354,7 @@ function Write-ItoProgress($Run, [switch]$Force) {
         $Run.Drawn = $lines.Count
     } elseif ($now - $Run.LastDraw -ge 60 -and $Run.Running.ToArray().Count) {
         $lines = @(Get-ItoProgressLines $Run)
-        [Console]::WriteLine("   $($lines[2]) | $($lines[4]) | $($lines[6]) | $($lines[7])")
+        [Console]::WriteLine("   $(@($lines[0], $lines[2], $lines[4], $lines[6], $lines[7]) + @($lines | Select-Object -Skip 8) -join ' | ')")
     } else { return }
     $Run.LastDraw = $now
 }

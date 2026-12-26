@@ -14,8 +14,11 @@
   campaign-regression, companion-core, checkpoint-recovery, camera-control, patch-integrity, save-safety, versions, launcher-all,
   bug-report-all, updater-all, release-all, release-compile. A group in several sets runs once. A pattern that matches nothing ends the
   run before any test. release-all and release-compile need a folder of every supported version in -Game and run nothing without it.
+.PARAMETER Issue
+  Runs only the groups that prove the correction of one or more issues, by number: -Issue 2 or -Issue 2,5. An unknown number ends the
+  run before any test. It cannot be combined with -Filter. The version groups compare every folder of -Game.
 .PARAMETER List
-  Lists the groups and the sets and exits.
+  Lists the groups, the sets and the issues and exits.
 .PARAMETER Detail
   Prints the whole output of every suite instead of the progress panel.
 .PARAMETER BuildLauncherTests
@@ -48,6 +51,8 @@
 .EXAMPLE
   .\tools\test.ps1 -Filter campaign-smoke
 .EXAMPLE
+  .\tools\test.ps1 -Issue 2 -Jobs 4
+.EXAMPLE
   .\tools\test.ps1 -Game 'D:\Steam\steamapps\common\ItTakesTwo', 'D:\EA Games\It Takes Two' -Filter versions, campaign-regression
 .EXAMPLE
   .\tools\test.ps1 -RealCompile -Filter real-compile
@@ -68,7 +73,7 @@
   not the game, 3 incomplete (a suite was blocked or did not run, a supported version is missing for a release set, or nothing was verified).
 #>
 [CmdletBinding()]
-param([string[]]$Filter = @(), [switch]$List, [switch]$Detail, [switch]$RealCompile, [switch]$BuildLauncherTests, [switch]$UpdaterUI, [string[]]$Game = @(),
+param([string[]]$Filter = @(), [string[]]$Issue = @(), [switch]$List, [switch]$Detail, [switch]$RealCompile, [switch]$BuildLauncherTests, [switch]$UpdaterUI, [string[]]$Game = @(),
     [ValidateRange(1, 4)][int]$Jobs = 1, [string]$LogDirectory = '')
 
 . (Join-Path $PSScriptRoot '_common.ps1')
@@ -89,7 +94,7 @@ trap {
 $python = Get-ItoPython
 
 if ($UpdaterUI) {
-    if ($Filter.Count -or $List -or $RealCompile -or $BuildLauncherTests -or $Game.Count) { Write-Host '-UpdaterUI cannot be combined with another mode.'; exit 2 }
+    if ($Filter.Count -or $Issue.Count -or $List -or $RealCompile -or $BuildLauncherTests -or $Game.Count) { Write-Host '-UpdaterUI cannot be combined with another mode.'; exit 2 }
     . (Join-Path $PSScriptRoot '_updater_ui.ps1')
     exit (Invoke-ItoUpdaterUi $Jobs)
 }
@@ -335,6 +340,12 @@ $steps = @(
         Invoke-UnitModule 'test_puzzle_report' } },
     @{ Name = 'piston-hold'; Title = 'Piston launcher held at a height below its top taken from the hose suction geometry after the human''s ground pound (frame rates, report ITO-RM66JP geometry, reverse descent, second pound, release descent, exits, respawn), companion hose ride with planned or direct aim and crossing, rotating chandelier at 60% in solo without compounding'; Run = {
         Invoke-UnitModule 'test_piston_hold' } },
+    @{ Name = 'issue-2'; Title = 'Issue 2: the vacuum platform stops where an ordinary double jump reaches it and completes its rise under a standing human, hose planning at the observed pitch limit, bug report facts, Capture Bug Report from the menu and its confirmation; the scripts'' own functions'; Run = {
+        Invoke-UnitModule 'test_issue_2' } },
+    @{ Name = 'issue-2-mutations'; Title = 'Breaks the corrections of issue 2 on purpose in a copy and expects their tests to notice'; Run = {
+        Invoke-UnitModule 'test_issue_2_mutations' } },
+    @{ Name = 'report-toast'; Title = 'Bug report notice: the shipped layout against the font''s own advance widths, margins, wrapping, screens and DPI scales, the old overflow as counterproof'; Run = {
+        Invoke-UnitModule 'test_report_toast' } },
     @{ Name = 'coop-shared'; Title = 'Shared cooperative families: ItoCoop gate and assist window, seats for Hold/Recall/Follow, rail pump cart, pressure plates kept for the solo human, companion button mash at the human''s rate, default scope 1, generic tiers, companion hidden when it took the screen, fall and at-rest fixes, unsupported mechanisms in reports, event budget, no patch assigns a value parameter, original imbalances not blamed on patches'; Run = {
         Invoke-UnitModule 'test_coop_shared' } },
     @{ Name = 'coop-shed-gaps'; Title = 'The Shed gaps: drill exit for the companion rider, spray can nails for a human May inside the boss''s own window, mash escapes through the shared rule, padlock tick unreachable'; Run = {
@@ -494,9 +505,19 @@ if ($List) {
     ''
     'sets (-Filter <set>):'
     foreach ($set in $script:ItoGroupSets.Keys) { '{0,-20} {1} ({2} groups)' -f $set, $script:ItoGroupSets[$set].Title, @(Get-ItoSetGroups $set @($known + $script:ItoCompileGroups | Select-Object -Unique)).Count }
+    ''
+    'issues (-Issue <number>):'
+    foreach ($number in @($script:ItoIssues.Keys | Sort-Object)) { '{0,-20} {1} ({2} groups)' -f $number, $script:ItoIssues[$number].Title, $script:ItoIssues[$number].Groups.Count }
     exit 0
 }
 
+$issues = @()
+if ($Issue.Count) {
+    if ($Filter.Count) { Write-Host '-Issue cannot be combined with -Filter.'; exit 2 }
+    try { $issues = @(Get-ItoIssueNumbers $Issue) } catch { Write-Host $_.Exception.Message; exit 2 }
+    if (-not $issues.Count) { Write-Host '-Issue needs a number.'; exit 2 }
+    $Filter = @($issues | ForEach-Object { $script:ItoIssues[$_].Groups } | Select-Object -Unique)
+}
 $asked = @(Split-ItoFilter $Filter)
 $needEngine = @($asked | Where-Object { $_ -in $script:ItoCompileGroups + 'release-compile' })
 if ($needEngine.Count -and -not $RealCompile) { Write-Host "$($needEngine -join ', ') starts the game's executable without a window: add -RealCompile"; exit 2 }
@@ -546,7 +567,8 @@ $distinct = @($distinct | Where-Object { $_['Main'] }) + @($distinct | Where-Obj
 if ($games.Count) { $games = @($distinct | ForEach-Object { $_.Folder }) }
 $folders = @($distinct | ForEach-Object { $_.Folder })
 $others = @($distinct | Where-Object { $games.Count -and $_.Contains('Main') -and -not $_.Main } | ForEach-Object { $_.Folder })
-$selected = @(Expand-ItoGames $selected $games | Where-Object { $_.Name -notlike 'version-compile*' -or ($others.Count -and $_.Game -in $others) })
+$once = if ($issues.Count) { @($known | Where-Object { $_ -notin @($issues | ForEach-Object { $script:ItoIssues[$_].PerVersion }) }) } else { $script:ItoToolGroups }
+$selected = @(Expand-ItoGames $selected $games $once | Where-Object { $_.Name -notlike 'version-compile*' -or ($others.Count -and $_.Game -in $others) })
 if (-not $selected.Count) { Write-Host 'version-compile needs the folder of another version: -Game'; exit 2 }
 
 $gameSets = @{ 'Version compatibility' = @(Get-ItoSetGroups 'versions' $known); 'Tools and launcher' = $script:ItoToolGroups }
@@ -573,7 +595,8 @@ foreach ($key in $PSBoundParameters.Keys) {
     else { $command += "-$key"; $command += (@($value) | ForEach-Object { "'$_'" }) -join ',' }
 }
 $interactive = (Test-InteractiveConsole) -and ($env:ITO_PROGRESS_ANIMATE -eq '1' -or [bool]$Host.UI.SupportsVirtualTerminal)
-$title = if ($Filter.Count) { "Validation of $($Filter -join ',')" } else { 'Full validation' }
+$title = if ($issues.Count) { "Validation of issue $($issues -join ', ')" } elseif ($Filter.Count) { "Validation of $($Filter -join ',')" } else { 'Full validation' }
 $run = Invoke-ItoTestRun $suites $validation $Jobs $versions ($command -join ' ') $title $interactive $Detail.IsPresent $gaps.Missing
 if ($buildOutput.Count) { [IO.File]::WriteAllLines((Join-Path $run.Directory 'build.log'), [string[]]@($buildOutput | ForEach-Object { Hide-ItoUserName $_ })) }
+[Console]::WriteLine("Log: $(Join-Path $run.Directory 'validation.log')")
 exit $run.ExitCode

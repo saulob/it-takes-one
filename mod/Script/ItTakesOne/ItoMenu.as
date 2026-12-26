@@ -21,6 +21,7 @@ enum EItoMenuAction
 	Recall,
 	Switch,
 	Assist,
+	Report,
 	Reset,
 	Close
 };
@@ -134,6 +135,8 @@ namespace ItoMenu
 			return "a cutscene controls the player";
 		if (IsPlayerDead(Human))
 			return "the player is dead or respawning";
+		if (ItoContext::IsCapturing())
+			return "a bug report is being captured";
 		return "";
 	}
 
@@ -224,6 +227,7 @@ namespace ItoMenu
 			AddShortcut(Rows, "Recall Companion", EItoMenuAction::Recall, bGamepad, Slot, bViewSwitches);
 			AddShortcut(Rows, "Switch Character", EItoMenuAction::Switch, bGamepad, Slot, bViewSwitches);
 			AddShortcut(Rows, "Assist Puzzle", EItoMenuAction::Assist, bGamepad, Slot, bViewSwitches);
+			AddRow(Rows, EItoMenuRow::Action, "Capture Bug Report", "", EItoMenuAction::Report);
 			return;
 		}
 		if (Section == "GENERAL")
@@ -249,8 +253,14 @@ namespace ItoMenu
 		return Rows;
 	}
 
+	// The first option, so a confirm right after opening never captures a report.
 	int FirstSelectable(TArray<FItoMenuRow>& Rows)
 	{
+		for (int Index = 0; Index < Rows.Num(); ++Index)
+		{
+			if (Rows[Index].Kind == EItoMenuRow::Option)
+				return Index;
+		}
 		for (int Index = 0; Index < Rows.Num(); ++Index)
 		{
 			if (IsSelectable(Rows[Index].Kind))
@@ -300,6 +310,8 @@ namespace ItoMenu
 			return bGamepad && bViewSwitches ? "F7 / View / Touchpad" : "F7";
 		if (Action == EItoMenuAction::Assist)
 			return bGamepad && Slot > 0 ? CommandXbox(Slot) + " + View / " + CommandPlayStation(Slot) + " + Touchpad" : "";
+		if (Action == EItoMenuAction::Report)
+			return "F5";
 		if (Action == EItoMenuAction::Close)
 			return bGamepad ? "F10 / Esc / B / Circle" : "F10 / Esc";
 		return "";
@@ -383,6 +395,8 @@ class UItoMenuWidget : UItoPainter
 	bool bClosed = false;
 	bool bAcceptDown = false;
 	bool bBackDown = false;
+	bool bReportDown = false;
+	FString Notice = "";
 	int ClickRow = -1;
 	bool bCloseHover = false;
 	bool bCloseDown = false;
@@ -506,6 +520,8 @@ class UItoMenuWidget : UItoPainter
 	{
 		TArray<FString> Lines;
 		ItoMenu::Footer(bGamepad, Lines);
+		if (!Notice.IsEmpty())
+			Lines[Lines.Num() - 2] = Notice;
 		return Lines;
 	}
 
@@ -737,7 +753,21 @@ class UItoMenuWidget : UItoPainter
 			ItoConfig::Cycle(Rows[Selected].Key, Direction, ChangeSource());
 	}
 
-	void Activate()
+	// The menu closes first, so neither it nor its pause is in the report.
+	void CaptureReport(FString Device)
+	{
+		if (bOverPause)
+		{
+			Notice = "Bug report: close the pause menu first";
+			ItoLog::Info("Menu", "Capture Bug Report not started: the pause menu is open under the F10 menu");
+			return;
+		}
+		ItoContext::NoteButton("Capture Bug Report", Device);
+		CloseMenu("Capture Bug Report");
+		ItoContext::RequestCapture("Mod Menu (" + Device + ")");
+	}
+
+	void Activate(FString Device)
 	{
 		if (Selected < 0 || Selected >= Rows.Num() || !ItoMenu::IsSelectable(Rows[Selected].Kind))
 			return;
@@ -749,6 +779,8 @@ class UItoMenuWidget : UItoPainter
 			ItoLog::Info("Menu", "Reset to Defaults");
 			ItoConfig::ResetToDefaults(ChangeSource());
 		}
+		else if (Row.Action == EItoMenuAction::Report)
+			CaptureReport(Device);
 		else if (Row.Action == EItoMenuAction::Close)
 			CloseMenu(Row.Text);
 	}
@@ -768,9 +800,9 @@ class UItoMenuWidget : UItoPainter
 	FEventReply OnKeyDown(FGeometry MyGeometry, FKeyEvent Event)
 	{
 		const FKey Key = Event.Key;
-		if (Event.IsRepeat() && (IsAccept(Key) || IsBack(Key)))
-			return FEventReply::Handled();
 		const FString KeyName = Key.ToString();
+		if (Event.IsRepeat() && (IsAccept(Key) || IsBack(Key) || KeyName == "F5"))
+			return FEventReply::Handled();
 		if (ItoMenu::IsOpeningPress(KeyName))
 		{
 			ItoMenu::NoteDiscard(KeyName, "the same press opened it (duplicate key down)");
@@ -790,6 +822,8 @@ class UItoMenuWidget : UItoPainter
 			bAcceptDown = true;
 		else if (IsBack(Key))
 			bBackDown = true;
+		else if (KeyName == "F5")
+			bReportDown = true;
 		return FEventReply::Handled();
 	}
 
@@ -802,12 +836,17 @@ class UItoMenuWidget : UItoPainter
 		if (IsAccept(Key) && bAcceptDown)
 		{
 			bAcceptDown = false;
-			Activate();
+			Activate(Key.ToString());
 		}
 		else if (IsBack(Key) && bBackDown)
 		{
 			bBackDown = false;
 			CloseMenu(Key.ToString());
+		}
+		else if (Key.ToString() == "F5" && bReportDown)
+		{
+			bReportDown = false;
+			CaptureReport("F5");
 		}
 		else
 		{
@@ -869,7 +908,7 @@ class UItoMenuWidget : UItoPainter
 		if (Rows[Row].Kind == EItoMenuRow::Option && Position.X >= ValueLeft() && Position.X < ValueLeft() + 60.f * LayoutUnit())
 			Change(-1);
 		else
-			Activate();
+			Activate("mouse");
 		return FEventReply::Handled();
 	}
 }

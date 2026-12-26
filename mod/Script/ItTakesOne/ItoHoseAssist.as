@@ -67,8 +67,8 @@ namespace ItoHoseAim
 		return FVector2D(FMath::Clamp(Side, -1.f, 1.f), FMath::Clamp(WorldPush.Z, -1.f, 1.f));
 	}
 
-	// Lowest nozzle pitch whose player launch lands at the needed distance and height, both measured from the end's
-	// attachment point (the launch starts LaunchOffset ahead of it along the nozzle); false when none does.
+	// The flattest nozzle pitch whose player launch lands closest to the needed distance and height, both measured from the
+	// end's attachment point (the launch starts LaunchOffset ahead of it along the nozzle); false when none comes near.
 	bool SolvePitch(float Needed, float Height, float LaunchOffset, float LaunchForce, float HorizontalSpeed, float Gravity, float& OutPitch, float& OutRange, float PitchCeiling = 75.f)
 	{
 		const float Tolerance = FMath::Max(150.f, Needed * 0.08f);
@@ -83,16 +83,19 @@ namespace ItoHoseAim
 				Height - LaunchOffset * FMath::Sin(Radians), bReachable);
 			const float Predicted = LaunchOffset * FMath::Cos(Radians) + Flight;
 			const float Error = FMath::Abs(Predicted - Needed);
-			if (bReachable && Error < BestError)
+			if (!bReachable)
+				continue;
+			if (Error >= BestError)
 			{
-				BestError = Error;
-				OutPitch = Pitch;
-				OutRange = Predicted;
-				if (Error <= Tolerance)
+				if (BestError <= Tolerance)
 					return true;
+				continue;
 			}
+			BestError = Error;
+			OutPitch = Pitch;
+			OutRange = Predicted;
 		}
-		return false;
+		return BestError <= Tolerance;
 	}
 
 	FVector PointAt(FVector Start, FVector Direction, float HorizontalSpeed, float VerticalSpeed, float Gravity, float Time)
@@ -146,6 +149,8 @@ class UItoHoseCandidate : UObject
 	FString Floor = "";
 	float Pitch = 0.f;
 	float Range = 0.f;
+	float Needed = 0.f;
+	bool bValidated = true;
 	float Walk = 0.f;
 	FString Route = "";
 	float IntakeDistance = 0.f;
@@ -270,6 +275,9 @@ class UItoHoseAssistCapability : UHazeCapability
 	TMap<FString, UItoLandingPlan> Plans;
 	TMap<FString, UItoApproach> Approaches;
 	TMap<FString, float> PitchCeilings;
+	TMap<FString, FVector> RaisedNozzles;
+	FString PlanIssue = "";
+	FString FlightText = "";
 	float CeilingWatch = 0.f;
 	float CeilingPitch = 0.f;
 	FVector LaunchFrom;
@@ -733,11 +741,25 @@ class UItoHoseAssistCapability : UHazeCapability
 		return System::GetPathName(Candidate) + ":" + Target + ":" + (Candidate.FrontVacuumMode == EVacuumMode::Blow ? "front" : "back");
 	}
 
-	float PitchCeilingOf(AVacuumHoseActor Candidate) const
+	FString NozzleKey(AVacuumHoseActor Candidate, EVacuumMountLocation End) const
+	{
+		return System::GetPathName(Candidate) + ":" + EndName(End);
+	}
+
+	float PitchCeilingOf(AVacuumHoseActor Candidate, EVacuumMountLocation End) const
 	{
 		float Ceiling = ItoHoseAim::MaxPitch;
-		PitchCeilings.Find(System::GetPathName(Candidate), Ceiling);
+		PitchCeilings.Find(NozzleKey(Candidate, End), Ceiling);
 		return Ceiling;
+	}
+
+	// A free nozzle rests low; the ride launches from where the companion raised it before.
+	FVector LaunchBaseOf(AVacuumHoseActor Candidate, EVacuumMountLocation End) const
+	{
+		FVector Raised;
+		if (RiderOf(Candidate, End) == nullptr && RaisedNozzles.Find(NozzleKey(Candidate, End), Raised))
+			return Raised;
+		return AttachmentOf(Candidate, End).WorldLocation;
 	}
 
 	UItoLandingPlan PlanFor(AVacuumHoseActor Candidate, EVacuumMountLocation CandidateExhaust, FItoHoseStageRow Row, AActor Target)
@@ -772,9 +794,9 @@ class UItoHoseAssistCapability : UHazeCapability
 			Plan.Summary = Objective + "; " + Plan.Why;
 			return Plan;
 		}
-		const FVector Attach = AttachmentOf(Candidate, CandidateExhaust).WorldLocation;
+		const FVector Attach = LaunchBaseOf(Candidate, CandidateExhaust);
 		const float Offset = LaunchPointOf(Candidate, CandidateExhaust).RelativeLocation.X;
-		const float Ceiling = PitchCeilingOf(Candidate);
+		const float Ceiling = PitchCeilingOf(Candidate, CandidateExhaust);
 		UItoApproach Approach = ApproachOf(Plan.Goal, Target, GoalFloor);
 		int NoPitch = 0;
 		int NoRoom = 0;
@@ -1337,11 +1359,25 @@ class UItoHoseAssistCapability : UHazeCapability
 
 	FString StageText(UItoHoseCandidate Stage) const
 	{
-		FString Text = Stage.Hose.Name.ToString() + " stage " + Stage.Row.Order + " (" + Stage.Row.Source + ") -> " + Stage.Row.Target + ", arrival at "
-			+ ItoLog::Location(Stage.Point) + " on " + Stage.Floor;
+		FString Text = Stage.Hose.Name.ToString() + " stage " + Stage.Row.Order + " (" + Stage.Row.Source + ") -> " + Stage.Row.Target
+			+ (Stage.bValidated ? ", arrival at " : ", no validated arrival, aimed at ") + ItoLog::Location(Stage.Point) + " on " + Stage.Floor;
 		if (!Stage.Route.IsEmpty())
 			Text += ", then " + int(Stage.Walk) + " uu on foot via " + Stage.Route;
 		return Text;
+	}
+
+	// Degrees are the nozzle's world pitch. Only a validated landing had its whole flight swept.
+	FString PlanText(UItoHoseCandidate Stage) const
+	{
+		const float Ceiling = PitchCeilingOf(Stage.Hose, Stage.Exhaust);
+		FString Text = "planned pitch " + int(Stage.Pitch) + ", range " + int(Stage.Range) + " uu, nozzle limit "
+			+ (Ceiling < ItoHoseAim::MaxPitch ? "observed at " + int(Ceiling) : "not observed yet");
+		if (!Stage.bValidated)
+			return "alternative aim without a validated landing: " + Text + " of " + int(Stage.Needed) + " uu needed (" + int(Stage.Range - Stage.Needed)
+				+ " uu off the objective); planner: " + PlanIssue;
+		return "validated landing, capsule-swept flight clear: " + Text + "; arrival "
+			+ int(Math::ConstrainVectorToPlane(Stage.Point - Stage.Target.ActorLocation, FVector::UpVector).Size()) + " uu from the objective " + Stage.Row.Target + ", "
+			+ int(Stage.Walk) + " uu to walk";
 	}
 
 	bool StartTask(UItoHoseCandidate Stage, FString Others)
@@ -1361,10 +1397,9 @@ class UItoHoseAssistCapability : UHazeCapability
 		TargetPoint = Stage.Point;
 		ResetTracking();
 		if (!bShooting)
-			ItoLog::Info("HoseAssist", "predicted flight: pitch " + int(Stage.Pitch) + ", range " + int(Stage.Range) + " uu, LaunchForce " + int(Hose.LaunchForce)
-				+ ", LaunchMoveSpeed " + int(Hose.LaunchMoveSpeed) + ", gravity " + int(HumanGravity()) + ", capsule-swept flight clear; arrival "
-				+ int(Math::ConstrainVectorToPlane(Stage.Point - Stage.Target.ActorLocation, FVector::UpVector).Size()) + " uu from the objective " + Stage.Row.Target
-				+ ", " + int(Stage.Walk) + " uu to walk");
+			ItoLog::Info("HoseAssist", "predicted flight: LaunchForce " + int(Hose.LaunchForce) + ", LaunchMoveSpeed " + int(Hose.LaunchMoveSpeed) + ", gravity "
+				+ int(HumanGravity()) + "; " + PlanText(Stage));
+		FlightText = "";
 		MountCompanion();
 		return true;
 	}
@@ -1394,6 +1429,7 @@ class UItoHoseAssistCapability : UHazeCapability
 		FString How = "planned landing";
 		if (Stage == nullptr)
 		{
+			PlanIssue = Planned;
 			Stage = DirectStage(Candidate, Reason);
 			How = "aimed straight at the objective floor, the landing planner found none (" + Planned + ")";
 		}
@@ -1450,6 +1486,7 @@ class UItoHoseAssistCapability : UHazeCapability
 		if (Stage == nullptr)
 		{
 			FString Direct = "";
+			PlanIssue = Planned;
 			Stage = DirectStage(Hose, Direct);
 			How = "aimed straight at the objective floor, the landing planner found none (" + Planned + ")";
 		}
@@ -1504,18 +1541,21 @@ class UItoHoseAssistCapability : UHazeCapability
 			FString Floor = "";
 			if (!ObjectiveFloor(Target, Goal, Floor))
 				continue;
-			const FVector Attach = AttachmentOf(Candidate, CandidateExhaust).WorldLocation;
+			const FVector Attach = LaunchBaseOf(Candidate, CandidateExhaust);
 			float Pitch = 0.f;
 			float Range = 0.f;
 			const bool bExact = ItoHoseAim::SolvePitch(Math::ConstrainVectorToPlane(Goal - Attach, FVector::UpVector).Size(), Goal.Z - Attach.Z,
-				LaunchPointOf(Candidate, CandidateExhaust).RelativeLocation.X, Candidate.LaunchForce, Candidate.LaunchMoveSpeed, HumanGravity(), Pitch, Range, PitchCeilingOf(Candidate));
+				LaunchPointOf(Candidate, CandidateExhaust).RelativeLocation.X, Candidate.LaunchForce, Candidate.LaunchMoveSpeed, HumanGravity(), Pitch, Range,
+				PitchCeilingOf(Candidate, CandidateExhaust));
 			UItoHoseCandidate Found = Cast<UItoHoseCandidate>(NewObject(this, UItoHoseCandidate::StaticClass()));
 			Found.Hose = Candidate;
 			Found.Exhaust = CandidateExhaust;
 			Found.Row = Row;
 			Found.Target = Target;
 			Found.Point = Goal;
-			Found.Floor = Floor + (bExact ? "" : " (nearest reachable pitch, range " + int(Range) + " uu)");
+			Found.bValidated = false;
+			Found.Needed = Math::ConstrainVectorToPlane(Goal - Attach, FVector::UpVector).Size();
+			Found.Floor = Floor + (bExact ? "" : " (out of reach at the nearest pitch)");
 			Found.Pitch = Pitch;
 			Found.Range = Range;
 			return Found;
@@ -2209,7 +2249,10 @@ class UItoHoseAssistCapability : UHazeCapability
 		const FVector Wanted = bPinned ? PinForward : ToTarget.GetSafeNormal();
 		ItoContext::SetAction(TaskName(Task) + (bManual ? " (D-pad)" : ""), ItoAssist::PhaseName(ItoAssist::PhaseOf(Hose)) + (bAimSettled ? ", aim settled" : ""),
 			EndName(Exhaust) + " end of " + Hose.Name.ToString() + RiderText(), ActionTarget(bPinned));
-		ItoContext::SetAim(AimText(Wanted), AimText(Nozzle.ForwardVector));
+		const bool bPlanned = Current != nullptr && Task == EItoHoseTask::Traversal && !bPinned;
+		ItoContext::SetAim(bPlanned ? "nozzle pitch " + int(Current.Pitch) + " (the straight line to the target has " + AimText(Wanted) + ")" : AimText(Wanted),
+			AimText(Nozzle.ForwardVector));
+		ItoContext::SetHosePlan(bPlanned ? PlanText(Current) + "; aim " + (bAimSettled ? "settled" : "not settled") : TaskName(Task));
 	}
 
 	// The D-pad turns an automatic aim into a manual one; held and handed-off ends are already the human's.
@@ -2249,6 +2292,7 @@ class UItoHoseAssistCapability : UHazeCapability
 		if (IsHumanInHose() && !bHumanEntered)
 		{
 			bHumanEntered = true;
+			NoteFlight("entered the intake at " + ItoLog::Location(Player.ActorLocation), true);
 			ItoLog::Info("HoseAssist", "human entered " + Hose.Name.ToString() + "; aim " + (bAimSettled ? "settled" : "not yet settled") + " on " + ItoLog::Location(TargetPoint));
 		}
 		if (IsHumanLaunched() && !bHumanLaunched)
@@ -2258,6 +2302,7 @@ class UItoHoseAssistCapability : UHazeCapability
 			LaunchFacing = Math::ConstrainVectorToPlane(AttachmentOf(Hose, Exhaust).ForwardVector, FVector::UpVector).GetSafeNormal();
 			ApexZ = LaunchFrom.Z;
 			MaxSteer = 0.f;
+			NoteFlight("left the nozzle at " + ItoLog::Location(LaunchFrom) + " (nozzle pitch " + int(AttachmentOf(Hose, Exhaust).WorldRotation.Pitch) + "), " + LaunchPrediction());
 			ItoAssist::SetPhase(Hose, EItoAssistPhase::Completing, "human launched from " + ItoLog::Location(Player.ActorLocation) + "; " + LaunchPrediction());
 		}
 		if (IsHumanLaunched())
@@ -2302,6 +2347,12 @@ class UItoHoseAssistCapability : UHazeCapability
 			+ ", " + int(FVector(Landing.X, Landing.Y, TargetPoint.Z).Distance(TargetPoint)) + " uu from the target";
 	}
 
+	void NoteFlight(FString Text, bool bNew = false)
+	{
+		FlightText = (bNew || FlightText.IsEmpty() ? "" : FlightText + "; ") + Text;
+		ItoContext::SetHoseFlight(ItoContext::Stamp() + " " + FlightText);
+	}
+
 	void FinishLanding()
 	{
 		bLanded = true;
@@ -2315,6 +2366,7 @@ class UItoHoseAssistCapability : UHazeCapability
 		if (Current != nullptr && TargetActor != nullptr)
 			Where += ", " + int(Landed.Distance(TargetActor.ActorLocation)) + " uu from the objective " + Current.Row.Target
 				+ (bPlanned ? " (planned walk " + int(Current.Walk) + " uu)" : "");
+		NoteFlight("landed: " + Where);
 		ItoLog::Info("HoseAssist", "effective flight: " + FlightReport(Landed, bPlanned));
 		if (Task == EItoHoseTask::HandOff)
 		{
@@ -2567,18 +2619,26 @@ class UItoHoseAssistCapability : UHazeCapability
 		if (CeilingWatch < CeilingTime)
 			return;
 		CeilingWatch = 0.f;
-		PitchCeilings.Add(System::GetPathName(Hose), Pitch);
+		PitchCeilings.Add(NozzleKey(Hose, Exhaust), Pitch);
+		RaisedNozzles.Add(NozzleKey(Hose, Exhaust), AttachmentOf(Hose, Exhaust).WorldLocation);
 		Plans.Empty();
 		const float Needed = Current.Pitch;
 		FString Reason = "";
 		UItoHoseCandidate Stage = StageCandidate(Hose, false, Reason);
 		ItoLog::Info("HoseAssist", Hose.Name.ToString() + " nozzle stalls at pitch " + int(Pitch) + " under full raise, the plan needed " + int(Needed)
 			+ "; replanned under that ceiling: " + (Stage != nullptr ? StageText(Stage) : Reason));
+		if (Stage == nullptr && bPistonRide)
+		{
+			PlanIssue = Reason;
+			ItoContext::NoteFailure(Hose.Name.ToString() + ": no validated landing at its pitch limit " + int(Pitch) + " (" + Reason + ")");
+			Stage = DirectStage(Hose, Reason);
+		}
 		if (Stage == nullptr)
 		{
 			FinishTask("no safe landing within the hose's pitch limit", true);
 			return;
 		}
+		ItoLog::Info("HoseAssist", Hose.Name.ToString() + " aims again: " + PlanText(Stage));
 		Current = Stage;
 		TargetActor = Stage.Target;
 		TargetPoint = Stage.Point;
@@ -2815,7 +2875,11 @@ class UItoHoseAssistCapability : UHazeCapability
 			|| FinishedTask == EItoHoseTask::Feed))
 			Other.SetCapabilityActionState(n"InteractedWithVacuum", EHazeActionState::Inactive);
 		if (bFailure)
+		{
 			ItoLog::Warning("HoseAssist", "stopped on " + Finished.Name.ToString() + ": " + Outcome);
+			if (ItoSolo::IsHuman(Player))
+				ItoContext::NoteFailure(Finished.Name.ToString() + ": " + Outcome);
+		}
 		ItoAssist::Release(Finished, Outcome);
 		Scan = 2.f;
 	}

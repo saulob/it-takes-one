@@ -156,7 +156,7 @@ Not every possible situation has been checked in play. If something blocks you, 
 | Recall Companion | F6 | LB | L1 |
 | Switch Character | F7 | View | Touchpad |
 | Assist Puzzle | | LB + View | L1 + Touchpad |
-| Bug Report | F5 | | |
+| Bug Report | F5 | Mod Menu | Mod Menu |
 
 - **Recall Companion:** tap to bring the companion to you. Hold for one second to make it only let go of what it holds.
 - **Assist Puzzle:** hold the recall button, then press the switch button. A short message says what the companion does, or why
@@ -173,7 +173,7 @@ The **MOD MENU** pauses the game. Open it with the shortcut above or from the pa
 
 | Section | Options |
 |---|---|
-| Action shortcuts | Recall Companion, Switch Character and Assist Puzzle, shown for reference |
+| Action shortcuts | Recall Companion, Switch Character and Assist Puzzle, shown for reference, and Capture Bug Report |
 | Movement | Infinite Jump, Jump Height, Air Dash Multiplier, Movement Speed, Walk Through Walls (No Clip), Infinite Spinner Flight (Hopscotch), Disable Mole Detection (Garden) |
 | Player | Infinite Health, Damage Multiplier, No Spell Cooldown (Dungeon Crawler), Fast Ultimate Recharge (Dungeon Crawler) |
 | General | Reset to Defaults, Close Menu |
@@ -228,8 +228,10 @@ and extract it over the It Takes One folder, keeping `user` and `logs`. What hap
 
 ## Bug Report
 
-Press **F5** in the game at the moment of the problem if you can. It saves the chapter, checkpoint and puzzle you are in. Then open
-**Bug Report** in It Takes One:
+Capture the problem in the game at the moment it happens if you can: press **F5**, or open the **Mod Menu** and choose
+**Capture Bug Report** with the keyboard, the mouse or a controller. The menu closes first, so the screenshot shows the game. A short
+message confirms it with the report's ID, or says why it was not possible. It saves the chapter, checkpoint and puzzle you are in,
+only on your PC. Then open **Bug Report** in It Takes One:
 
 1. **Report the problem.** Say what you were doing, what went wrong and whether it happens every time.
 2. **Choose one game log.** The newest is at the top. An F5 report of that session can go with it.

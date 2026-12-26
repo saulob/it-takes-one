@@ -43,7 +43,7 @@ namespace ItoHotkeys
 	FString ActionOf(FString Key)
 	{
 		if (Key == "F5")
-			return "Report Puzzle";
+			return "Capture Bug Report";
 		if (Key == "F6")
 			return "Recall Companion";
 		if (Key == "F7")
@@ -196,6 +196,7 @@ class UItoHudWidget : UItoPainter
 	bool bShown = false;
 	bool bEnabled = false;
 	FString HiddenWhy = "";
+	float PlaceChecked = -100.f;
 	float FocusChecked = -100.f;
 	FString FocusReport = "";
 	bool bClosed = false;
@@ -233,6 +234,10 @@ class UItoHudWidget : UItoPainter
 		Size = MyGeometry.GetLocalSize();
 		if (bClosed)
 			return;
+		TrackPlace();
+		const FString Asked = ItoContext::TakeCaptureRequest();
+		if (!Asked.IsEmpty())
+			ItoReport::Request(Asked, true);
 		ItoReport::Tick();
 		const FString Why = ItoHud::HiddenReason();
 		const bool bEnable = ItoConfig::IsOn(ItoConfig::DebugHud);
@@ -246,6 +251,17 @@ class UItoHudWidget : UItoPainter
 		if (bShown && (ItoContext::Revision() != BuiltRevision || Time::GetRealTimeSeconds() - BuiltAt >= ItoHud::RebuildInterval))
 			Rebuild();
 		UpdateFocus(Why);
+	}
+
+	// Whether or not the HUD is drawn: a report describes the section the game is in.
+	void TrackPlace()
+	{
+		const float Now = Time::GetRealTimeSeconds();
+		if (Now - PlaceChecked < ItoHud::RebuildInterval)
+			return;
+		PlaceChecked = Now;
+		const FItoProgress Where = ItoPuzzle::CurrentProgress();
+		ItoContext::EnterSection(Where.Section);
 	}
 
 	void Rebuild()
@@ -262,7 +278,6 @@ class UItoHudWidget : UItoPainter
 		AHazePlayerCharacter Human = ItoSolo::GetHuman();
 		AHazePlayerCharacter Companion = ItoSolo::GetCompanion();
 		const FItoProgress Where = ItoPuzzle::CurrentProgress();
-		ItoContext::EnterSection(Where.Section);
 		FItoPuzzle Puzzle;
 		const bool bPuzzle = ItoPuzzle::Identify(Human, Puzzle) && Puzzle.Evidence != EItoPuzzleEvidence::Nearby;
 		UItoContextState Context = UItoContextState::Get();
@@ -298,6 +313,91 @@ class UItoHudWidget : UItoPainter
 		return 15.f * ItoText::Unit(Size);
 	}
 
+	bool ShowsMessages() const
+	{
+		return !ItoReport::IsBusy() && (HiddenWhy.IsEmpty() || (HiddenWhy == "cutscene" && ItoReport::HasNotice()));
+	}
+
+	const float NoticeTop = 60.f;
+	const float NoticePad = 24.f;
+	const float NoticeMargin = 16.f;
+	// Hinted glyphs of the smallest font run wider than their advances.
+	const float NoticeMinimumPad = 12.f;
+	const float NoticeTitlePoints = 20.f;
+	const float NoticePoints = 16.f;
+
+	float NoticeInset(float U) const
+	{
+		return FMath::Max(NoticePad * U, NoticeMinimumPad);
+	}
+
+	float NoticeWidth(UItoReportState Report, float U) const
+	{
+		const int Body = ItoText::PointSize(NoticePoints, U);
+		float Widest = ItoText::MeasureWidth(Report.NoticeTitle, ItoText::PointSize(NoticeTitlePoints, U));
+		Widest = FMath::Max(Widest, ItoText::MeasureWidth(Report.NoticeText, Body));
+		Widest = FMath::Max(Widest, ItoText::MeasureWidth(Report.NoticeId, Body));
+		return FMath::Min(Widest + 2.f * NoticeInset(U), Size.X - 2.f * NoticeMargin * U);
+	}
+
+	// The half unit keeps a box cut to its text from wrapping it by rounding.
+	void NoticeLines(FString Text, float Points, float U, TArray<FString>& Lines, UItoReportState Report) const
+	{
+		ItoText::Wrap(Text, ItoText::PointSize(Points, U), NoticeWidth(Report, U) - 2.f * NoticeInset(U) + 0.5f, Lines);
+	}
+
+	float NoticeStep(float Step, float Points, float U) const
+	{
+		return FMath::Max(Step * U, ItoText::LineHeight(ItoText::PointSize(Points, U)));
+	}
+
+	float NoticeHeight(UItoReportState Report, float U) const
+	{
+		TArray<FString> Title;
+		TArray<FString> Body;
+		NoticeLines(Report.NoticeTitle, NoticeTitlePoints, U, Title, Report);
+		NoticeLines(Report.NoticeText, NoticePoints, U, Body, Report);
+		NoticeLines(Report.NoticeId, NoticePoints, U, Body, Report);
+		return 22.f * U + Title.Num() * NoticeStep(36.f, NoticeTitlePoints, U) + Body.Num() * NoticeStep(30.f, NoticePoints, U);
+	}
+
+	// The Mod Menu's colors, where the short messages of the mod already appear.
+	void PaintNotice(FPaintContext& Context, UItoReportState Report, float U) const
+	{
+		const float Width = NoticeWidth(Report, U);
+		const float Left = (Size.X - Width) * 0.5f;
+		const float Height = NoticeHeight(Report, U);
+		ItoText::Box(Context, Left - 2.f * U, (NoticeTop - 2.f) * U, Width + 4.f * U, Height + 4.f * U, FLinearColor(0.85f, 0.45f, 0.06f, 1.f));
+		ItoText::Box(Context, Left, NoticeTop * U, Width, Height, FLinearColor(0.004f, 0.005f, 0.012f, 0.96f));
+	}
+
+	void PaintNoticeText(FPaintContext& Context, UItoReportState Report, float U) const
+	{
+		const float Left = (Size.X - NoticeWidth(Report, U)) * 0.5f + NoticeInset(U);
+		float Y = (NoticeTop + 14.f) * U;
+		TArray<FString> Title;
+		TArray<FString> Body;
+		TArray<FString> Id;
+		NoticeLines(Report.NoticeTitle, NoticeTitlePoints, U, Title, Report);
+		NoticeLines(Report.NoticeText, NoticePoints, U, Body, Report);
+		NoticeLines(Report.NoticeId, NoticePoints, U, Id, Report);
+		for (const FString& Line : Title)
+		{
+			ItoText::Draw(Context, Line, FVector2D(Left, Y), ItoText::PointSize(NoticeTitlePoints, U), FLinearColor(0.85f, 0.86f, 0.9f, 1.f));
+			Y += NoticeStep(36.f, NoticeTitlePoints, U);
+		}
+		for (const FString& Line : Body)
+		{
+			ItoText::Draw(Context, Line, FVector2D(Left, Y), ItoText::PointSize(NoticePoints, U), FLinearColor(0.66f, 0.7f, 0.8f, 1.f));
+			Y += NoticeStep(30.f, NoticePoints, U);
+		}
+		for (const FString& Line : Id)
+		{
+			ItoText::Draw(Context, Line, FVector2D(Left, Y), ItoText::PointSize(NoticePoints, U), FLinearColor(0.85f, 0.45f, 0.06f, 1.f));
+			Y += NoticeStep(30.f, NoticePoints, U);
+		}
+	}
+
 	UFUNCTION(BlueprintOverride)
 	void OnPaint(FPaintContext& Context) const
 	{
@@ -311,8 +411,15 @@ class UItoHudWidget : UItoPainter
 				Width = FMath::Max(Width, ItoText::EstimateWidth(Line, ItoText::PointSize(ItoHud::Points, U)));
 			ItoText::Box(Context, 10.f * U, 10.f * U, Width + 16.f * U, Lines.Num() * LineHeight() + 10.f * U, FLinearColor(0.f, 0.f, 0.f, 0.55f));
 		}
+		if (!ShowsMessages())
+			return;
+		if (ItoReport::HasNotice())
+		{
+			PaintNotice(Context, UItoReportState::Get(), U);
+			return;
+		}
 		const FString Toast = ItoContext::Toast();
-		if (!Toast.IsEmpty() && HiddenWhy.IsEmpty())
+		if (!Toast.IsEmpty())
 		{
 			const float Width = ItoText::EstimateWidth(Toast, ItoText::PointSize(16.f, U)) + 32.f * U;
 			ItoText::Box(Context, (Size.X - Width) * 0.5f, 60.f * U, Width, 36.f * U, FLinearColor(0.f, 0.f, 0.f, 0.7f));
@@ -330,8 +437,15 @@ class UItoHudWidget : UItoPainter
 				ItoText::Draw(Context, Lines[Index], FVector2D(18.f * U, 14.f * U + Index * LineHeight()), ItoText::PointSize(ItoHud::Points, U), Color);
 			}
 		}
+		if (!ShowsMessages())
+			return;
+		if (ItoReport::HasNotice())
+		{
+			PaintNoticeText(Context, UItoReportState::Get(), U);
+			return;
+		}
 		const FString Toast = ItoContext::Toast();
-		if (!Toast.IsEmpty() && HiddenWhy.IsEmpty())
+		if (!Toast.IsEmpty())
 		{
 			const float Width = ItoText::EstimateWidth(Toast, ItoText::PointSize(16.f, U)) + 32.f * U;
 			ItoText::Draw(Context, Toast, FVector2D((Size.X - Width) * 0.5f + 16.f * U, 66.f * U), ItoText::PointSize(16.f, U), FLinearColor(1.f, 1.f, 1.f, 1.f));

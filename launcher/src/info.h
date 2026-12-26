@@ -13,7 +13,7 @@ inline constexpr Shortcut kShortcuts[] = {
     {"Recall Companion", "F6", "LB", "L1"},
     {"Switch Character", "F7", "View", "Touchpad"},
     {"Assist Puzzle", "", "LB + View", "L1 + Touchpad"},
-    {"Bug Report", "F5", "", ""},
+    {"Bug Report", "F5", "Mod Menu", "Mod Menu"},
 };
 
 inline constexpr const char* kInstallSteps[] = {

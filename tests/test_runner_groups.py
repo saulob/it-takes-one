@@ -1,4 +1,6 @@
 """tools/test.ps1: the sets, the selection and what counts as passed, failed or skipped. No group is run here."""
+import contextlib
+import io
 import json
 import os
 import re
@@ -8,9 +10,11 @@ import sys
 import time
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from helpers import ROOT, isolated_dir
 
+import as_compile
 import processes
 
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
@@ -121,6 +125,27 @@ class SelectionTests(unittest.TestCase):
         given = ", ".join(f"@{{ Name = '{name}'; Content = '{content}' }}" for name, content in folders)
         joined = powershell(f"@(Join-ItoVersions @({given}) | ForEach-Object {{ $_.Name + '=' + $_.SameAs }}) | ConvertTo-Json")
         self.assertEqual(joined, ["One=", "One #2=One", "Two=", "One #3=One", "unidentified=", "unidentified #2="])
+
+    def test_an_issue_selects_its_own_groups_and_repeats_only_the_version_checks(self):
+        steps = "@(" + ", ".join(f"@{{ Name = '{name}'; Title = ''; Run = {{ }} }}" for name in ("menu", "api-compatibility")) + ")"
+        found = powershell(f"$known = {quoted(NAMES)}; $issue = $script:ItoIssues[2]; $once = @($known | Where-Object {{ $_ -notin $issue.PerVersion }}); "
+                           "$bad = @(foreach ($value in '9999', 'x', '2;3') { try { Get-ItoIssueNumbers $value; 'accepted' } catch { $_.Exception.Message } }); "
+                           "@{ numbers = @(Get-ItoIssueNumbers '2,2'); groups = $issue.Groups; bad = $bad; "
+                           f"names = @(Expand-ItoGames {steps} @('A', 'B') $once | ForEach-Object {{ $_.Name }}); "
+                           "proofs = @(Get-ItoCounterproofs 'OK', 'counterproofs: 25 of 26 detected') } | ConvertTo-Json -Depth 4")
+        self.assertEqual(found["numbers"], [2])
+        self.assertLessEqual(set(found["groups"]), set(NAMES))
+        self.assertTrue({"issue-2", "issue-2-mutations", "piston-hold", "menu"} <= set(found["groups"]))
+        self.assertIn("issue 9999 has no tests of its own", found["bad"][0])
+        self.assertTrue(all("not '" in text for text in found["bad"][1:]))
+        self.assertEqual(found["names"], ["menu", "api-compatibility@1", "api-compatibility@2"])
+        self.assertEqual(found["proofs"], [{"Detected": 25, "Total": 26}])
+
+    def test_an_issue_refuses_a_filter_and_an_unknown_number_before_any_test(self):
+        for arguments, message in ((("-Issue", "2", "-Filter", "menu"), "cannot be combined"), (("-Issue", "9999"), "no tests of its own")):
+            result = runner(*arguments)
+            self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
+            self.assertIn(message, result.stdout)
 
     def test_every_test_module_belongs_to_a_group(self):
         modules = {path.stem for path in (ROOT / "tests").glob("test_*.py")}
@@ -761,6 +786,28 @@ class EstimateTests(unittest.TestCase):
         self.assertTrue(lines[0].endswith("] 50%"), lines[0])
         self.assertEqual(lines[4:6], ["Completed: 5/10", "Passed: 3 | Failed: 1 | Skipped: 1"])
         self.assertEqual(lines[7], "ETA: Calculating")
+
+
+    def test_a_running_suite_moves_the_percent_and_says_what_it_does(self):
+        tools = str(ROOT / "tools")
+        printed = io.StringIO()
+        with mock.patch.dict(os.environ, {"ITO_TEST_STEPS": "1"}), contextlib.redirect_stdout(printed):
+            as_compile.print_step(2, 4, as_compile.SET_TITLES["C"])
+        code = (f"foreach ($n in '_common', '_progress', '_test_runner') {{ . (Join-Path '{tools}' \"$n.ps1\") }};"
+                "function Suite($state, $estimate) { [pscustomobject]@{ Name = 'real-compile'; Stage = 's'; Version = ''; State = $state; Estimate = $estimate } };"
+                "function Look($estimate, $seconds, $lines) {"
+                " $suite = Suite 'RUNNING' $estimate;"
+                " $job = @{ Suite = $suite; Step = $null; Activity = ''; Clock = [pscustomobject]@{ Elapsed = [timespan]::FromSeconds($seconds) } };"
+                " foreach ($line in $lines) { Set-ItoActivity $job $line };"
+                " $run = [pscustomobject]@{ Suites = @($suite); Jobs = 1; Running = (New-Object System.Collections.Generic.List[object]); Clock = [Diagnostics.Stopwatch]::StartNew() };"
+                " $run.Running.Add($job); Get-ItoProgressLines $run };"
+                f"$step = '{printed.getvalue().strip()}';"
+                "@{ timed = @(Look 400 100 @()); stepped = @(Look 400 100 @($step, '  still compiling (61 s)'));"
+                " late = @(Look 400 900 @($step)); unknown = @(Look $null 100 @($step)) } | ConvertTo-Json -Depth 4")
+        seen = powershell(code)
+        self.assertEqual({name: lines[0].split("] ")[1] for name, lines in seen.items()}, {"timed": "25%", "stepped": "50%", "late": "75%", "unknown": "50%"})
+        self.assertEqual(seen["stepped"][8], "Now: real-compile: step 3/4 C current sources | still compiling (61 s)")
+        self.assertEqual(len(seen["timed"]), 8)
 
 
 @unittest.skipUnless(PWSH, "PowerShell is not available")

@@ -49,7 +49,7 @@ DRAW, _ = subset.load(DRAWING, ["WaypointAcross", "WaypointUpward", "AxisToward"
 DRAW_LIMITS = subset.constants(DRAWING)
 MENU_ENUMS = {**subset.enums(MENU), "ItoConfig::InfiniteJump": "Text('InfiniteJump')"}
 MENU_RULES, _ = subset.load(MENU, ["CommandXbox", "CommandPlayStation", "Shortcut"], MENU_ENUMS)
-ACTION = {name: MENU_ENUMS["EItoMenuAction::" + name] for name in ("Nothing", "Recall", "Switch", "Assist", "Reset", "Close")}
+ACTION = {name: MENU_ENUMS["EItoMenuAction::" + name] for name in ("Nothing", "Recall", "Switch", "Assist", "Report", "Reset", "Close")}
 
 
 def diff_of(rel):
@@ -432,7 +432,7 @@ class MenuShortcutTests(unittest.TestCase):
     def test_shortcuts_come_from_the_real_bindings(self):
         shortcut = MENU_RULES["Shortcut"]
         self.assertEqual(shortcut(ACTION["Nothing"], True, 1, True), "", "no hotkey outside the actions")
-        self.assertNotIn("EItoMenuAction::Report", MENU_ENUMS, "F5 alone requests a report")
+        self.assertEqual(shortcut(ACTION["Report"], True, 1, True), "F5", "no direct controller button: the row itself is confirmed")
         self.assertEqual(shortcut(ACTION["Recall"], True, 1, True), "F6 / LB / L1")
         self.assertEqual(shortcut(ACTION["Recall"], True, 0, True), "F6")
         self.assertEqual(shortcut(ACTION["Switch"], True, 1, True), "F7 / View / Touchpad")

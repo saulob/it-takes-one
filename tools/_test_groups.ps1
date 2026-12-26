@@ -3,7 +3,7 @@
 $script:ItoToolGroups = @('python-version', 'api-check', 'import-graph', 'check-cache', 'compile-harness', 'crash-report', 'patcher', 'prepare',
     'incremental', 'original-safety', 'progress', 'build-cli', 'session-log', 'log-privacy', 'runner-groups', 'real-compile', 'overlay-compile',
     'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
-    'bug-report-integration', 'bug-report-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1',
+    'bug-report-integration', 'bug-report-mutations', 'issue-2-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1',
     'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod',
     'steam-detection', 'game-discovery', 'version-detection', 'installation', 'install-safety', 'mod-management', 'script-cache', 'fast-start', 'start-times', 'engine-prepare', 'multiversion', 'real-installs', 'patch-compatibility', 'title-screen-parity')
 
@@ -39,6 +39,24 @@ $script:ItoGroupSets = [ordered]@{
             'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod') }
     'release-all'         = @{ Title = 'Everything a release needs but the game''s own compiler; refuses to start without a folder of every supported version'; Except = $script:ItoCompileGroups; EveryVersion = $true }
     'release-compile'     = @{ Title = 'Everything the game''s own compiler says, every supported version; needs -RealCompile'; Groups = $script:ItoCompileGroups; EveryVersion = $true }
+}
+
+# The groups that prove the correction of one issue, by its number on GitHub; only those of PerVersion repeat for each game folder.
+$script:ItoIssues = @{
+    2 = @{ Title = 'Vacuum platform and hose, bug report facts and Capture Bug Report in the menu'; Groups = @(
+            'issue-2', 'issue-2-mutations', 'report-toast', 'piston-hold', 'control', 'companion-autonomy', 'menu', 'debug-hud', 'puzzle-report', 'bug-report-f5', 'launcher-info',
+            'script-lint', 'import-graph', 'patch-compatibility', 'api-compatibility'); PerVersion = @('api-compatibility') }
+}
+
+# powershell -File hands over 2,5 as one text.
+function Get-ItoIssueNumbers([string[]]$Issue) {
+    $numbers = @(foreach ($part in @(Split-ItoFilter $Issue)) {
+            if ($part -notmatch '^[1-9]\d{0,5}$') { throw "-Issue takes issue numbers separated by commas, not '$part'" }
+            $number = [int]$part
+            if (-not $script:ItoIssues.ContainsKey($number)) { throw "issue $number has no tests of its own; known: $(@($script:ItoIssues.Keys | Sort-Object) -join ', ')" }
+            $number
+        })
+    return @($numbers | Sort-Object -Unique)
 }
 
 function Split-ItoFilter([string[]]$Filter) { return @($Filter -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
@@ -93,10 +111,10 @@ function Join-ItoVersions([object[]]$Versions) {
 }
 
 # With several game folders a group about the game itself runs once for each; a tool group runs once and sees them all.
-function Expand-ItoGames([object[]]$Steps, [string[]]$Games) {
+function Expand-ItoGames([object[]]$Steps, [string[]]$Games, [string[]]$Once = $script:ItoToolGroups) {
     foreach ($step in $Steps) {
         if (-not $Games.Count) { $step; continue }
-        $folders = @(if ($Games.Count -eq 1 -or $step.Name -in $script:ItoToolGroups) { $Games[0] } else { $Games })
+        $folders = @(if ($Games.Count -eq 1 -or $step.Name -in $Once) { $Games[0] } else { $Games })
         $number = 0
         foreach ($folder in $folders) {
             $number++
@@ -117,6 +135,13 @@ function Get-ItoGroupResult([string[]]$Lines, [int]$Code) {
     if ($Code -ne 0 -or -not $text.Trim()) { $status = 'fail' }
     elseif ($null -ne $ran -and ($ran -eq 0 -or $ran -le $skipped) -and $text -notmatch '(?m)\.\.\. ok$') { $status = if ($skipped) { 'skip' } else { 'fail' } }
     return [pscustomobject]@{ Status = $status; Ran = $ran; Skipped = $skipped; Skips = $skips }
+}
+
+# The tests that break a correction on purpose say how many of the breaks were noticed.
+function Get-ItoCounterproofs([string[]]$Lines) {
+    foreach ($line in $Lines) {
+        if ($line -cmatch '^counterproofs: (\d+) of (\d+) detected$') { return [pscustomobject]@{ Detected = [int]$Matches[1]; Total = [int]$Matches[2] } }
+    }
 }
 
 # One line per reason: what was missing, how many tests it kept from running and in which groups.

@@ -359,8 +359,8 @@ game's own jump, movement, health and damage paths; `UItoNoclipCapability` repla
 `ItoMainMenu` collapses the main menu's online row, found by its widget name, when the menu prepares its rows. Without the mod
 the menu is the original one.
 
-F5 saves a puzzle report (`ITO-XXXXXX`): context, companion task, mechanisms and a screenshot, under
-`<logs>\puzzle_reports`. The debug HUD shows the same facts; it is on in the development copy and off in the launcher.
+F5, or **Capture Bug Report** in the Mod Menu, saves a puzzle report (`ITO-XXXXXX`): context, companion task, mechanisms and a
+screenshot, under `<logs>\puzzle_reports`. From the menu it waits until the menu is closed and the game goes on. Nothing is sent. The debug HUD shows the same facts; it is on in the development copy and off in the launcher.
 
 ## Building
 
@@ -431,10 +431,12 @@ compilation and keep only the verdict; the prepared scripts are made by the inst
 `-List` shows groups and sets; `-Filter` takes group names, wildcards or a set name (`campaign-smoke`,
 `campaign-regression`, `companion-core`, `checkpoint-recovery`, `camera-control`, `patch-integrity`, `save-safety`,
 `versions`, `launcher-all`, `bug-report-all`, `updater-all`, `release-all`, `release-compile`).
+`-Issue` takes the number of a GitHub issue and runs only the groups that prove its correction.
 Game folders given with `-Game` are only read. `-Jobs 1` to `4` runs suites in parallel.
 
 ```powershell
 .\tools\test.ps1 -Filter campaign-smoke
+.\tools\test.ps1 -Issue 2 -Jobs 4
 .\tools\test.ps1 -BuildLauncherTests -Filter updater-all
 .\tools\test.ps1 -Game '<folder A>','<folder B>' -Filter versions,campaign-regression -Jobs 4
 .\tools\test.ps1 -Game '<one folder per version>' -Filter release-all -BuildLauncherTests -Jobs 4

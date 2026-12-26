@@ -52,7 +52,8 @@ class ShortcutTests(unittest.TestCase):
         self.assertEqual(self.shown["Assist Puzzle"], ("", f"{xbox} + View", f"{playstation} + Touchpad"))
         self.assertIn('"Open: F10 or hold L3 + R3"', MENU)
         self.assertEqual(self.shown["Open Mod Menu"][1:], ("Hold LS + RS", "Hold L3 + R3"))
-        self.assertEqual(self.shown["Bug Report"][1:], ("", ""))
+        self.assertIn('AddRow(Rows, EItoMenuRow::Action, "Capture Bug Report", "", EItoMenuAction::Report);', MENU)
+        self.assertEqual(self.shown["Bug Report"][1:], ("Mod Menu", "Mod Menu"))
 
     def test_the_names_are_the_ones_of_the_menu(self):
         listed = set(re.findall(r'AddShortcut\(Rows, "([^"]+)"', MENU))

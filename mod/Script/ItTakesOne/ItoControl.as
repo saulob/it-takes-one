@@ -296,12 +296,6 @@ namespace ItoControl
 		return KeyboardId;
 	}
 
-	APlayerController PhysicalController()
-	{
-		const int ControllerId = PhysicalControllerId();
-		return ControllerId >= 0 ? Gameplay::GetPlayerControllerFromID(ControllerId) : nullptr;
-	}
-
 	AHazePlayerCharacter RoutedPlayer()
 	{
 		const int ControllerId = PhysicalControllerId();
@@ -310,7 +304,11 @@ namespace ItoControl
 
 	FString ControllerReport()
 	{
-		return "controller id " + PhysicalControllerId() + ": player controller " + (PhysicalController() != nullptr ? "found" : "missing");
+		const int ControllerId = PhysicalControllerId();
+		if (ControllerId == NoController)
+			return "no input device found for the human";
+		return (ControllerId == KeyboardId ? "keyboard" : "gamepad " + ControllerId) + " reaches the controlled character "
+			+ ItoLog::YesNo(RoutedPlayer() != nullptr && RoutedPlayer() == ItoSolo::GetHuman());
 	}
 
 	FString Routing()

@@ -349,13 +349,13 @@ class ContextTests(unittest.TestCase):
 
     def test_hud_and_report_show_the_mechanism_and_keep_history_apart(self):
         lines = body(HUD, "TArray<FString> BuildLines(")
-        self.assertIn("ItoContext::EnterSection(Where.Section);", lines)
+        self.assertIn("ItoContext::EnterSection(Where.Section);", body(HUD, "void TrackPlace("))
         self.assertNotIn("Hammer/Nail", lines, "the weapon detail lives in the F5 report")
         self.assertIn('Field(Id, "hammer_nail", ItoHammerNail::Describe(Human)', REPORT)
         report = body(REPORT, "void WriteContext(")
-        self.assertIn("ItoContext::EnterSection(Where.Section);", report)
+        self.assertNotIn("EnterSection", report, "writing a report never clears what it is about to write")
         self.assertIn('Field(Id, "weapon_mechanism", Line);', report)
-        self.assertIn('Field(Id, "history", ItoContext::Join(Context.History, " || "));', report)
+        self.assertIn('Field(Id, "history", Known(ItoContext::JoinRecent(Context.History, " || ", ValueLimit)', report)
         self.assertIn("HammerNail (virtual nail holds", report)
         section = body(CONTEXT, "void EnterSection(")
         for cleared in ("State.LastCompleted = \"\";", "State.AssistResult = \"\";", "State.Rejections.Empty();",

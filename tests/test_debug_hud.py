@@ -97,10 +97,9 @@ class MenuContentTests(unittest.TestCase):
         sections = re.findall(r'(?:Toggle|Choice)\("([A-Z]+)"', registry)
         self.assertNotIn("DEBUG", sections)
         actions = re.findall(r'AddRow\(Rows, EItoMenuRow::Action, "([^"]+)"', MENU)
-        self.assertEqual(actions, ["Reset to Defaults", "Close Menu"])
+        self.assertEqual(actions, ["Capture Bug Report", "Reset to Defaults", "Close Menu"])
         self.assertEqual(re.findall(r'AddShortcut\(Rows, "([^"]+)"', MENU), ["Recall Companion", "Switch Character", "Assist Puzzle"])
-        self.assertNotIn("EItoMenuAction::Report", MENU, "F5 alone requests a report; the menu has no Report row")
-        self.assertNotIn("ItoReport", MENU)
+        self.assertNotIn("ItoReport", MENU, "the menu asks through the context; the pause menu's scripts import it")
 
     def test_debug_hud_stays_internal_and_on_by_default(self):
         self.assertNotIn('"Debug HUD"', CONFIG, "no menu row")

@@ -16,6 +16,7 @@ class UItoContextState : UObjectTickable
 	FString LastCompleted = "";
 	FString LastReportId = "";
 	FString LastReportResult = "";
+	FString CaptureRequest = "";
 	FString Toast = "";
 	float ToastUntil = -1.f;
 	AActor CrossingPlatform;
@@ -23,6 +24,9 @@ class UItoContextState : UObjectTickable
 	AActor HeldPiston;
 	FString PistonState = "";
 	FString HoseState = "";
+	FString HosePlan = "";
+	FString HoseFlight = "";
+	FString LastFailure = "";
 	FString CrossingState = "";
 	FString Recovery = "";
 	FString Stuck = "";
@@ -144,13 +148,16 @@ namespace ItoContext
 		UItoContextState State = UItoContextState::Get();
 		if (State == nullptr || Section.IsEmpty() || Section == State.Section)
 			return;
-		if (!State.Section.IsEmpty())
+		// The first known section names what is already happening; there is no earlier one to clear.
+		if (State.Section.IsEmpty())
 		{
-			Push(State.History, Stamp() + " " + State.Section + ": " + (State.LastCompleted.IsEmpty() ? "nothing completed" : "last completed " + State.LastCompleted)
-				+ (State.AssistResult.IsEmpty() ? "" : ", assist " + State.AssistResult), MaxHistory);
-			ItoLog::Info("Context", "section " + State.Section + " -> " + Section + ": its status, completions and rejections move to the history");
-			NoteEvent("section " + Section);
+			State.Section = Section;
+			return;
 		}
+		Push(State.History, Stamp() + " " + State.Section + ": " + (State.LastCompleted.IsEmpty() ? "nothing completed" : "last completed " + State.LastCompleted)
+			+ (State.AssistResult.IsEmpty() ? "" : ", assist " + State.AssistResult), MaxHistory);
+		ItoLog::Info("Context", "section " + State.Section + " -> " + Section + ": its status, completions and rejections move to the history");
+		NoteEvent("section " + Section);
 		State.Section = Section;
 		State.CombatState = "";
 		State.CombatEvents.Empty();
@@ -164,6 +171,8 @@ namespace ItoContext
 		State.HeldPiston = nullptr;
 		State.PistonState = "";
 		State.HoseState = "";
+		State.HosePlan = "";
+		State.HoseFlight = "";
 		State.CrossingState = "";
 		State.Stuck = "";
 		State.RequestedAction = "";
@@ -239,6 +248,30 @@ namespace ItoContext
 			return;
 		State.HoseState = HoseState;
 		Changed(State);
+	}
+
+	void SetHosePlan(FString Plan)
+	{
+		UItoContextState State = UItoContextState::Get();
+		if (State != nullptr)
+			State.HosePlan = Plan;
+	}
+
+	void SetHoseFlight(FString Flight)
+	{
+		UItoContextState State = UItoContextState::Get();
+		if (State != nullptr)
+			State.HoseFlight = Flight;
+	}
+
+	// Kept across new attempts and sections until another failure replaces it.
+	void NoteFailure(FString Text)
+	{
+		UItoContextState State = UItoContextState::Get();
+		if (State == nullptr || Text.IsEmpty())
+			return;
+		State.LastFailure = Stamp() + " " + (State.Section.IsEmpty() ? "" : State.Section + ": ") + Text;
+		NoteEvent("failure " + Text);
 	}
 
 	bool RidingPlatform()
@@ -367,6 +400,7 @@ namespace ItoContext
 		State.AssistResult = Stamp() + " " + Result;
 		State.AssistFailure = Failure;
 		State.AssistFailureAt = Now();
+		NoteFailure(Failure);
 		Changed(State);
 	}
 
@@ -393,6 +427,30 @@ namespace ItoContext
 		Changed(State);
 	}
 
+	bool IsCapturing()
+	{
+		UItoContextState State = UItoContextState::Get();
+		return State != nullptr && State.LastReportResult == "capturing";
+	}
+
+	// The menu asks for a report; the HUD takes the request once the menu is gone.
+	void RequestCapture(FString Source)
+	{
+		UItoContextState State = UItoContextState::Get();
+		if (State != nullptr)
+			State.CaptureRequest = Source;
+	}
+
+	FString TakeCaptureRequest()
+	{
+		UItoContextState State = UItoContextState::Get();
+		if (State == nullptr)
+			return "";
+		const FString Source = State.CaptureRequest;
+		State.CaptureRequest = "";
+		return Source;
+	}
+
 	int Revision()
 	{
 		UItoContextState State = UItoContextState::Get();
@@ -407,6 +465,20 @@ namespace ItoContext
 		if (Split > 0)
 			First = Reasons.Left(Split);
 		return First.Len() <= 90 ? First : First.Left(87) + "...";
+	}
+
+	// Newest first and whole entries only, so a length limit drops the oldest ones.
+	FString JoinRecent(TArray<FString> List, FString Separator, int Limit)
+	{
+		FString Text = "";
+		for (int Index = List.Num() - 1; Index >= 0; --Index)
+		{
+			const FString Entry = (Text.IsEmpty() ? "" : Separator) + List[Index];
+			if (!Text.IsEmpty() && Text.Len() + Entry.Len() > Limit)
+				break;
+			Text += Entry;
+		}
+		return Text;
 	}
 
 	FString Join(TArray<FString> List, FString Separator)

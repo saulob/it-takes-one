@@ -90,17 +90,16 @@ class MenuTests(unittest.TestCase):
         self.assertLess(name_end, const["PanelBaseWidth"] - const["ValueColumn"] - const["ShortcutGap"], "the longest name ends before the shortcut column")
         self.assertGreater(shortcut_start, 40, "the longest shortcut fits")
 
-    def test_report_puzzle_left_the_menu_and_f5_stays(self):
+    def test_the_menu_captures_a_bug_report_and_f5_stays(self):
         self.assertNotIn("Report Puzzle", MENU)
-        self.assertNotIn("EItoMenuAction::Report", MENU)
-        self.assertNotIn("Report,", body(MENU, "enum EItoMenuAction"))
+        self.assertIn('"Capture Bug Report"', body(MENU, "void AddSection("))
         self.assertIn('ReadKey(n"ItoReportKey", "F5", bReportKey)', HUD)
         self.assertIn('ActionName="ItoReportKey"', INPUT_INI)
         self.assertIn("ItoReport::Request(", body(HUD, "bool Press("))
 
     def test_navigation_indices_follow_the_rows(self):
         actions = re.findall(r'AddRow\(Rows, EItoMenuRow::Action, "([^"]+)"', MENU)
-        self.assertEqual(actions, ["Reset to Defaults", "Close Menu"], "the shortcut rows are informational, only these two execute")
+        self.assertEqual(actions, ["Capture Bug Report", "Reset to Defaults", "Close Menu"], "the shortcut rows are informational, only these execute")
         self.assertEqual(re.findall(r'AddShortcut\(Rows, "([^"]+)"', MENU), ["Recall Companion", "Switch Character", "Assist Puzzle"])
         self.assertIn("ItoMenu::NextSelectable(Rows, Selected, Direction)", body(MENU, "void Move("))
         self.assertIn("% Rows.Num()", body(MENU, "int NextSelectable("), "navigation wraps over the built rows, not fixed indices")

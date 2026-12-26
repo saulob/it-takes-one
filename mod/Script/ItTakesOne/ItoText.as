@@ -117,6 +117,68 @@ namespace ItoText
 		WidgetBlueprint::DrawCustomShape(Context, Corners, Color);
 	}
 
+	// Advance widths of the printable ASCII characters in Roboto Bold, the font the engine resolves, in thousandths of the em.
+	const FString Advances = "249272406595594739657216347348418545258436291403574574574574574574574574574574284274509577517499887636637636662556556666706293555637556870706688637704637618574687636881636636568278421278438446331537564516564523349564564267265536267865564564564564352516348564511736511511511330253330648";
+	const int WidestAdvance = 887;
+
+	// Slate font sizes are points at 96 DPI.
+	float MeasureWidth(FString Text, int Size)
+	{
+		int Total = 0;
+		for (int Index = 0; Index < Text.Len(); ++Index)
+		{
+			const int Glyph = String::GetCharacterAsNumber(Text, Index) - 32;
+			int Advance = WidestAdvance;
+			if (Glyph >= 0 && Glyph * 3 < Advances.Len())
+			{
+				Advance = 0;
+				for (int Digit = 0; Digit < 3; ++Digit)
+					Advance = Advance * 10 + String::GetCharacterAsNumber(Advances, Glyph * 3 + Digit) - 48;
+			}
+			Total += Advance;
+		}
+		return Total * Size / 750.f;
+	}
+
+	float LineHeight(int Size)
+	{
+		return Size * 1.6f;
+	}
+
+	void Wrap(FString Text, int Size, float MaxWidth, TArray<FString>& Lines)
+	{
+		FString Line = "";
+		FString Word = "";
+		for (int Index = 0; Index <= Text.Len(); ++Index)
+		{
+			const FString Letter = Index < Text.Len() ? Text.Mid(Index, 1) : " ";
+			if (Letter != " ")
+			{
+				if (!Word.IsEmpty() && MeasureWidth(Word + Letter, Size) > MaxWidth)
+				{
+					if (!Line.IsEmpty())
+						Lines.Add(Line);
+					Lines.Add(Word);
+					Line = "";
+					Word = "";
+				}
+				Word += Letter;
+				continue;
+			}
+			if (Word.IsEmpty())
+				continue;
+			if (!Line.IsEmpty() && MeasureWidth(Line + " " + Word, Size) > MaxWidth)
+			{
+				Lines.Add(Line);
+				Line = "";
+			}
+			Line = Line.IsEmpty() ? Word : Line + " " + Word;
+			Word = "";
+		}
+		if (!Line.IsEmpty())
+			Lines.Add(Line);
+	}
+
 	// Width estimate for left-aligned layout; DrawTextFormatted does not measure.
 	float EstimateWidth(FString Text, int Size)
 	{

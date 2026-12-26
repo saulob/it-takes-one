@@ -68,7 +68,7 @@ class RequestTests(unittest.TestCase):
         refusal = body(REPORT, "FString Refusal(")
         for token in ("ItoSolo::IsSessionActive()", "Game::IsInLoadingScreen()", "Gameplay::IsGamePaused()"):
             self.assertIn(token, refusal)
-        self.assertIn('ItoContext::ShowToast("Report not taken: " + Why', body(REPORT, "bool Request("))
+        self.assertIn('Notify(State, "Unable to capture bug report", "Reason: " + Why, "");', body(REPORT, "bool Request("))
 
     def test_f5_reaches_the_report_on_both_paths(self):
         self.assertIn('ActionName="ItoReportKey",bShift=False,bCtrl=False,bAlt=False,bCmd=False,Key=F5', INPUT_INI)
@@ -79,7 +79,7 @@ class CaptureTests(unittest.TestCase):
     def test_the_hud_and_id_are_on_screen_before_the_shot(self):
         request = body(REPORT, "bool Request(")
         self.assertIn('ItoContext::SetReport(State.Id, "capturing");', request)
-        self.assertIn("State.Stage = EItoReportStage::WaitingForHud;", request)
+        self.assertIn("State.Stage = bFromMenu ? EItoReportStage::WaitingForGame : EItoReportStage::WaitingForHud;", request)
         tick = body(REPORT, "void Tick(")
         self.assertIn("Now - State.RequestedAt >= HudSettle && int(Time::GetFrameNumber()) - State.RequestFrame >= HudFrames", tick)
         self.assertNotIn("Delay", tick, "waits across ticks without blocking the game thread")
@@ -99,6 +99,7 @@ class CaptureTests(unittest.TestCase):
         finish = body(REPORT, "void Finish(")
         self.assertIn('Field(Id, "end", "screenshot failed " + Detail);', finish)
         self.assertIn('"saved without screenshot"', finish)
+        self.assertIn('"Bug report captured without a screenshot"', finish)
         self.assertIn("State.Stage = EItoReportStage::Idle;", finish)
 
     def test_context_fields(self):

@@ -233,6 +233,8 @@ function Get-ItoReport($Run, [string]$State, [switch]$Terminal) {
     "Not run: $(Get-ItoCount $suites 'NOT RUN')"
     "Skipped: $(Get-ItoCount $suites 'SKIPPED')"
     "Tests: $([int]($suites | Measure-Object Ran -Sum).Sum) run, $([int]($suites | Measure-Object Skipped -Sum).Sum) of them skipped (a skipped test proves nothing)"
+    $proofs = @($suites | ForEach-Object { $_.Counterproofs } | Where-Object { $_ })
+    if ($proofs.Count) { "Counterproofs: $(($proofs | Measure-Object Detected -Sum).Sum) of $(($proofs | Measure-Object Total -Sum).Sum) detected" }
     "Duration: $(Format-ItoTime $Run.Clock.Elapsed.TotalSeconds)"
     if ($Run.Error) { "Runner error: $(Limit-ItoText $Run.Error)" }
     if (-not $Terminal -and @($Run.Versions).Count) {

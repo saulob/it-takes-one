@@ -640,11 +640,12 @@ def solve(needed, height, ceiling=75.0, force=FORCE, speed=SPEED, gravity=G, off
             continue
         predicted = offset * math.cos(rad) + speed * (v + math.sqrt(disc)) / gravity
         error = abs(predicted - needed)
-        if best is None or error < best[0]:
-            best = (error, pitch, predicted)
-            if error <= tolerance:
-                return pitch
-    return None
+        if best is not None and error >= best[0]:
+            if best[0] <= tolerance:
+                break
+            continue
+        best = (error, pitch, predicted)
+    return best[1] if best is not None and best[0] <= tolerance else None
 
 
 class Planner:
@@ -971,7 +972,7 @@ class LandingPlannerTests(unittest.TestCase):
         self.assertIn("float PitchCeiling = 75.f", HOSE)
         self.assertIn("FMath::Min(MaxPitch, PitchCeiling)", body(HOSE, "bool SolvePitch("))
         ceiling = body(HOSE, "void WatchPitchCeiling(")
-        for token in ("Hose.ItoAssistStick.Y < CeilingStick", "CeilingWatch < CeilingTime", "PitchCeilings.Add(System::GetPathName(Hose), Pitch)", "Plans.Empty();",
+        for token in ("Hose.ItoAssistStick.Y < CeilingStick", "CeilingWatch < CeilingTime", "PitchCeilings.Add(NozzleKey(Hose, Exhaust), Pitch)", "Plans.Empty();",
                       "StageCandidate(Hose, false, Reason)"):
             self.assertIn(token, ceiling)
         for name in ("LaunchForce", "Grate", "BehindBoss", "84500", "83850", "ChickenWire", "Planks"):

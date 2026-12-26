@@ -52,7 +52,7 @@ void DrawDescription(trg::Ui& ui, BugReport& report) {
 void DrawGameplay(trg::Ui& ui, BugReport& report) {
     const std::vector<GameplayReport> own = report.gameplays();
     if (own.empty()) return;
-    ui.RowLeft("Without a gameplay report", "This session has reports made with F5 in the game.");
+    ui.RowLeft("Without a gameplay report", "This session has reports captured in the game.");
     ui.RowControl();
     ImGui::BeginDisabled(report.locked());
     ImGui::AlignTextToFramePadding();
@@ -62,7 +62,7 @@ void DrawGameplay(trg::Ui& ui, BugReport& report) {
         std::string facts;
         if (!own[i].chapter.empty()) facts += "Chapter: " + own[i].chapter + "\n";
         if (!own[i].checkpoint.empty()) facts += "Checkpoint: " + own[i].checkpoint + "\n";
-        facts += "Captured with F5, " + own[i].written;
+        facts += "Captured in the game, " + own[i].written;
         ui.RowLeft("Gameplay report", facts.c_str());
         ui.RowControl();
         ImGui::PushID(own[i].id.c_str());

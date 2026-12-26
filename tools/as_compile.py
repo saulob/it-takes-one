@@ -1033,6 +1033,15 @@ def cmd_version(args: argparse.Namespace) -> int:
         return EXIT_NO_VERDICT
 
 
+SET_TITLES = {"A": "A original scripts", "B": "B confirmed revision", "C": "C current sources", "D": "D invalid fixtures"}
+
+
+def print_step(done: int, total: int, label: str) -> None:
+    """For the progress panel of tools\\test.ps1, which asks for it."""
+    if os.environ.get("ITO_TEST_STEPS"):
+        print(f"@@ito-step done={done} total={total} label={label}", flush=True)
+
+
 def cmd_regression(args: argparse.Namespace) -> int:
     prepared, game = Path(args.prepared).resolve(), Path(args.game).resolve()
     probe, message = resolve_exe(prepared)
@@ -1068,7 +1077,8 @@ def cmd_regression(args: argparse.Namespace) -> int:
                 current_tree = compose(ROOT / "tools", game, scratch / "current", cache)
             return current_tree
 
-        for name in sets:
+        for position, name in enumerate(sets):
+            print_step(position, len(sets), SET_TITLES.get(name, name))
             if name == "A":
                 verdict = run("A original scripts", game / SCRIPT_DIR, set(), lambda rel: f"{SCRIPT_DIR}/{rel}")
                 outcome[name] = "ok" if verdict.code == EXIT_COMPILED else "FAILED"

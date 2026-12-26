@@ -12,15 +12,15 @@
  	void ActivatePiston()
  	{
 +		// Restarting a held piston would drop it to the bottom first.
-+		if (bItoHeld)
++		if (bItoHoldRaised)
 +		{
-+			ItoLog::Info("Piston", Name.ToString() + " activated again while held raised; it stays up");
++			ItoLog::Info("Piston", Name.ToString() + " activated again while its hold is active; it stays up");
 +			return;
 +		}
  		LaunchTimeLike.PlayFromStart();
  		UHazeAkComponent::HazePostEventFireForget(PistonActivateAudioEvent, this.GetActorTransform());
  	}
-@@ -35,4 +44,55 @@
+@@ -35,4 +44,89 @@
  		float CurHeight = FMath::Lerp(0.f, 800.f, CurValue);
  		PistonRoot.SetRelativeLocation(FVector(0.f, 0.f, CurHeight));
  	}
@@ -28,6 +28,7 @@
 +	bool bItoHoldRaised = false;
 +	bool bItoHeld = false;
 +	bool bItoStoppedRising = false;
++	bool bItoLowering = false;
 +	float ItoHoldHeight = 800.f;
 +
 +	bool ItoRequestHold(float Height)
@@ -35,22 +36,54 @@
 +		if (!ItoSolo::ShouldAdapt(this, "PistonHold"))
 +			return false;
 +		bItoHoldRaised = true;
++		bItoLowering = false;
 +		ItoHoldHeight = FMath::Clamp(Height, 0.f, 800.f);
 +		return true;
 +	}
 +
-+	// Stops the original timeline once its rise reaches the hold height, so the piston keeps the collision and squish volumes
-+	// of its own movement; nothing moves it afterwards.
++	// A held piston travels to another hold height along its original timeline.
++	void ItoMoveHold(float Height)
++	{
++		if (!bItoHeld)
++			return;
++		bItoLowering = Height < ItoHoldHeight;
++		ItoHoldHeight = FMath::Clamp(Height, 0.f, 800.f);
++		bItoHeld = false;
++		if (bItoLowering)
++			LaunchTimeLike.Reverse();
++		else
++			LaunchTimeLike.Play();
++	}
++
++	// Stops the original timeline where it reaches the hold height, so the piston keeps the collision and squish volumes of
++	// its own movement.
 +	bool ItoHoldIfRaised()
 +	{
-+		if (!bItoHoldRaised || bItoHeld || !LaunchTimeLike.IsPlaying() || LaunchTimeLike.IsReversed())
++		if (!bItoHoldRaised || bItoHeld)
++			return false;
++		// A long frame can carry the piston past its hold; it travels back instead of jumping there under a player.
++		if (bItoLowering && !LaunchTimeLike.IsPlaying())
++		{
++			bItoLowering = false;
++			LaunchTimeLike.Play();
++			return false;
++		}
++		if (!LaunchTimeLike.IsPlaying() || LaunchTimeLike.IsReversed() != bItoLowering)
 +			return false;
 +		const bool bPlateau = LaunchTimeLike.GetValue() >= 0.999f;
-+		if (!bPlateau && PistonRoot.RelativeLocation.Z < ItoHoldHeight)
++		if (bPlateau && !bItoLowering && ItoHoldHeight < 799.f)
++		{
++			bItoLowering = true;
++			LaunchTimeLike.Reverse();
++			return false;
++		}
++		const float Current = PistonRoot.RelativeLocation.Z;
++		if (bItoLowering ? Current > ItoHoldHeight : !bPlateau && Current < ItoHoldHeight)
 +			return false;
 +		LaunchTimeLike.Stop();
 +		bItoStoppedRising = !bPlateau || ItoHoldHeight < 799.f;
 +		UpdateLaunch(ItoHoldHeight / 800.f);
++		bItoLowering = false;
 +		bItoHeld = true;
 +		return true;
 +	}
@@ -62,6 +95,7 @@
 +		const bool bWasHeld = bItoHeld;
 +		bItoHoldRaised = false;
 +		bItoHeld = false;
++		bItoLowering = false;
 +		if (!bWasHeld)
 +			return;
 +		if (bItoStoppedRising)

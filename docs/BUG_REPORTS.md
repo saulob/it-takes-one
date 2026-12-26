@@ -18,6 +18,9 @@ How the Bug Report page, its online service and the dashboard work, and how to m
 * The newest five game sessions are listed, older ones that have a recent F5 report, and launcher logs of attempts in which the game
   did not start. Only these files can be chosen. When the last update of the launcher failed, the newest launcher log is listed as
   **Update problem** and takes the update lines of `launcher_window.log` along.
+* An F5 report is made in the game with F5 or **Capture Bug Report** in the Mod Menu and stays on the PC. Its facts name what is
+  unavailable or inactive instead of leaving it empty, keep the last failure of an assist, and list the newest events first. A
+  capture whose screenshot failed is kept and says so.
 * A report is about one log. The launcher log, version check and window log of the same session are added to it, cut to the
   lines of that session. Everything added is in the preview.
 * **Prepare** filters the text and writes a draft. **Send** takes that draft, checked by its SHA-256, and never reads a log again.
