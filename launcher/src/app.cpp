@@ -18,10 +18,12 @@
 #include <trg/settings.h>
 
 #include "art.h"
+#include "folder_browser.h"
+#include "fonts.h"
 #include "icons.h"
 #include "info.h"
 #include "page.h"
-#include "process.h"
+#include "updater/update_paths.h"
 #include "updater/update_ui.h"
 
 namespace ito {
@@ -75,7 +77,7 @@ std::string PlayNote(const Model& model) {
     return "Plays " + GameVersion(model.installed()->version);
 }
 
-// Why the launcher cannot restart now, as far as the window knows without asking Windows.
+// Why the launcher cannot restart now, as far as the window knows without asking the system.
 std::string RestartBlocked(const Model& model, const BugReport& report) {
     if (model.game_running() || model.phase() == Phase::kPlaying) return "Close the game first. The update waits.";
     if (model.busy()) return "The mod is being changed. The update waits.";
@@ -89,7 +91,7 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
     BugReport report(std::move(options.report_backend), options.root);
     trg::update::UpdateController* const updater = options.updater.get();
     Icons icons(host.renderer());
-    const std::string licenses = Narrow((options.root / L"app" / L"licenses").wstring());
+    const std::string licenses = trg::update::Utf8Path(options.resources / L"app" / L"licenses");
 
     trg::LauncherConfig config;
     config.branding.title = kHeaderTitle;
@@ -101,7 +103,7 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
     config.branding.shade_title_side = false;
     config.branding.fade_into_page = false;
     config.theme = LauncherTheme();
-    config.fonts = trg::LoadSystemFonts(trg::layout::kTextBody);
+    config.fonts = LoadFonts(options.resources);
     config.settings = &settings;
     config.sponsor = {"Sponsor on GitHub", kSponsorUrl, icons.Heart()};
     PageActions actions;
@@ -124,7 +126,11 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
     config.play_pulse = false;
     config.note = "";
     trg::Launcher launcher(std::move(config));
-    actions.browse = [&] { host.BrowseFolder(model.source()); };
+    FolderBrowser folders;
+    actions.browse = [&] {
+        if (options.gaming_mode) folders.Open(model.source());
+        else host.BrowseFolder(model.source());
+    };
     actions.reveal = options.reveal ? std::move(options.reveal) : [](const std::string& path) { trg::OpenInFileManager(path); };
     actions.open = [](const std::string& path) { trg::OpenUrl(path); };
 
@@ -191,7 +197,14 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
                 host.Restore();
             }
         }
-        if (handover.Update(Handover::Clock::now())) host.Minimize();
+        if (handover.Update(Handover::Clock::now()) || (model.play_stage() != PlayStage::kStarting && handover.EngineRuns(Handover::Clock::now()))) {
+            if (!options.gaming_mode) host.Minimize();
+        }
+        if (options.show_requested && options.show_requested()) host.Restore();
+        if (host.TakeBrowseFailure()) {
+            Note(options, "the system has no folder window; the launcher shows its own");
+            folders.Open(model.source());
+        }
         if (host.TakeDeviceReset()) {
             Note(options, "the graphics device started over; the textures are made again");
             icons.Forget();
@@ -224,7 +237,7 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
             }
         }
         const WindowState state = host.State();
-        ObservePlacement(placement, state);
+        if (!options.gaming_mode) ObservePlacement(placement, state);
         if (!opened) opened = placement;
         if (state.minimized) return;
 
@@ -232,14 +245,21 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
         launcher.config().pages[kPlayPage].blurb = model.installed() ? "" : kPlayBlurb;
         launcher.config().note = play_page ? "" : PlayNote(model);
         launcher.config().hints = !play_page ? "Enter  Select        Esc  Back" : model.can_play() ? "Enter  Play        Esc  Quit" : "Enter  Select        Esc  Quit";
+        if (options.gaming_mode) launcher.config().hints = play_page && model.can_play() ? "Start  Play        A  Select" : "A  Select";
         host.BeginFrame();
+        // The controller plays the game now, though this window may still hear it.
+        const bool deaf = options.gaming_mode && model.game_running();
+        if (deaf) ImGui::GetIO().ClearInputKeys();
         // The folder picker owns the input until it closes.
-        ImGui::BeginDisabled(host.browsing());
+        ImGui::BeginDisabled(host.browsing() || deaf);
+        const bool choosing = folders.active();
         trg::Result result = launcher.Frame();
         if (updater) {
             update_action(trg::update::DrawUpdateBanner(updater->snapshot(), launcher.config().theme, launcher.config().fonts, HeaderTextRight(launcher.config())));
         }
         ImGui::EndDisabled();
+        if (const std::optional<std::string> folder = folders.Draw(launcher.config().fonts, launcher.config().theme, ImGui::GetStyle().FontScaleDpi * ImGui::GetStyle().FontScaleMain); folder && !closing) model.ChooseFolder(*folder);
+        if (choosing || deaf) result = trg::Result::kNone;
         // On the other pages Escape goes back and Enter only presses what is focused.
         if (!play_page && result == trg::Result::kQuit && ImGui::IsKeyPressed(ImGuiKey_Escape, false)) {
             launcher.GoToPage(kPlayPage);
@@ -288,17 +308,18 @@ void RunWindow(Host& host, AppOptions& options, trg::TextFileSettings& settings,
 bool RunApp(AppOptions options, std::string* error) {
     std::error_code ignored;
     std::filesystem::create_directories(options.root / L"user", ignored);
-    trg::TextFileSettings settings(Narrow((options.root / L"user" / L"launcher.ini").wstring()));
+    trg::TextFileSettings settings(trg::update::Utf8Path(options.root / L"user" / L"launcher.ini"));
     const WindowPlacement placement = ReadPlacement(settings);
 
     Note(options, "opening, mod " + options.version);
     Host host;
+    host.gaming_mode = options.gaming_mode;
     if (!host.Open("It Takes One", placement, options.software_renderer, error)) {
         Note(options, "no window: " + *error);
         return false;
     }
     if (options.opened) options.opened(host);
-    if (!options.desktop) options.desktop = WindowsDesktop();
+    if (!options.desktop) options.desktop = SystemDesktop();
     Note(options, "window open, renderer " + host.graphics().selected);
     Note(options, Describe(host.graphics()));
     const WindowState state = host.State();

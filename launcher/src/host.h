@@ -25,6 +25,7 @@ bool WakesWindow(const SDL_Event& event);
 
 class Host {
 public:
+    Host();
     ~Host() { Close({}); }
 
     bool Open(const char* title, const std::optional<WindowPlacement>& restore, bool software, std::string* error);
@@ -46,6 +47,7 @@ public:
     void BrowseFolder(const std::string& start);  // the answer arrives through TakeFolder
     std::optional<std::string> TakeFolder();
     bool browsing() const { return browsing_; }
+    bool TakeBrowseFailure();  // true once, when the system showed no folder window
     WindowState State() const;
     void* native_window() const;
     SDL_Renderer* renderer() const { return renderer_; }
@@ -54,6 +56,10 @@ public:
     // Whether the graphics device started over since the last call, which leaves every texture empty.
     bool TakeDeviceReset() { return std::exchange(device_reset_, false); }
 
+    bool gaming_mode = false;  // set before Open
+    // Shows the system's folder window, or answers without a list when there is none.
+    void (*show_dialog)(void (*chosen)(void* self, const char* const* files, int filter), void* self, SDL_Window* window, const char* start);
+    bool unhurried = true;  // off for the tests that only count frames
     bool rasterize = true;  // off for the tests that only measure the layout
 
 private:
@@ -64,8 +70,9 @@ private:
     SDL_Window* window_ = nullptr;
     SDL_Renderer* renderer_ = nullptr;
     bool started_ = false, context_ = false, sdl_backend_ = false, renderer_backend_ = false;
-    bool close_requested_ = false, browsing_ = false, device_reset_ = false;
+    bool close_requested_ = false, browsing_ = false, browse_failed_ = false, device_reset_ = false;
     const char* close_origin_ = "";
+    const void* focused_ = nullptr;  // the part of the page that had the focus last
     Graphics graphics_;
     FramePacer pacer_;
     std::function<void()> live_draw_;

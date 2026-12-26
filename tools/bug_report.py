@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import crash_report  # noqa: E402
+import linux_facts  # noqa: E402
 import session  # noqa: E402
 import start_times  # noqa: E402
 from common import MOD_VERSION, is_link  # noqa: E402
@@ -292,8 +293,7 @@ def related(logs: Path, path: Path, text: str) -> list[tuple[str, str, str]]:
 
 def system_facts() -> dict[str, str]:
     if sys.platform != "win32":
-        import platform
-        return {"operating_system": platform.platform(terse=True), "cpu": platform.machine()}
+        return linux_facts.system_facts()
     import ctypes
     import winreg
 
@@ -408,7 +408,7 @@ def problem_type(game: bool, text: str, facts: dict, f5: PuzzleReport | None, de
     if facts.get("crash"):
         return "crash"
     outcome = facts.get("outcome", "")
-    if outcome in (session.NOT_CREATED, session.START_FAILED, session.UNPROVEN):
+    if outcome in (session.NOT_CREATED, session.NEVER_APPEARED, session.TIMED_OUT, session.START_FAILED, session.UNPROVEN):
         return "startup"
     if "had not responded" in facts.get("window_state", ""):
         return "freeze"

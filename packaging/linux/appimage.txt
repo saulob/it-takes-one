@@ -1,0 +1,6 @@
+# What tools/package-linux.sh writes the AppImage with: appimagetool, and the runtime at the front of the file (AppImage/type2-runtime 20251108 with
+# the patch that unpacks it when FUSE is missing), taken from the UbuntuBuild runtime store.
+tool_version = 1.9.1
+tool_url = https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage
+tool_sha256 = ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0
+runtime_sha256 = 9e458da0e30e2dd06a206af0f345d98a872bf7c1ce69eba31d44e139488e4ab8

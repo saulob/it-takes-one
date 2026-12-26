@@ -1,0 +1,25 @@
+{
+  "GE-Proton11-19": {
+    "kind": "GE-Proton",
+    "origin": "https://github.com/GloriousEggroll/proton-ge-custom",
+    "url": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-19/GE-Proton11-19-x86_64.tar.gz",
+    "published": "https://github.com/GloriousEggroll/proton-ge-custom/releases/download/GE-Proton11-19/GE-Proton11-19-x86_64.sha512sum",
+    "size": 599002993,
+    "sha256": "84f8a906b3bf0597489050ddc709f205ba13668debeb412e26c921675b877f9f",
+    "sha512": "b50f3727df97500a25964e17325383498a9aab774851197cb08f78b3c4dd91a05b40b299b33816eb5dfbadabe8bb8ac988a1cd9890c9aef3c5c2eee596e71dc5",
+    "folder": "GE-Proton11-19-x86_64",
+    "unpacked": 1644428700,
+    "needs": "SteamLinuxRuntime_4"
+  },
+  "SteamLinuxRuntime_4": {
+    "kind": "Steam Linux Runtime 4.0",
+    "origin": "https://repo.steampowered.com/steamrt4/images/4.0.20261110.268882/",
+    "url": "https://repo.steampowered.com/steamrt4/images/4.0.20261110.268882/SteamLinuxRuntime_4.tar.xz",
+    "published": "https://repo.steampowered.com/steamrt4/images/4.0.20261110.268882/SHA256SUMS",
+    "size": 175327868,
+    "sha256": "44ac1a893aab6d8b602e08f36e857c1aaae268a7842731683b09db83dc627f24",
+    "folder": "SteamLinuxRuntime_4",
+    "unpacked": 712046938,
+    "appid": "4183110"
+  }
+}

@@ -25,11 +25,11 @@ MARKER = ".ito_part"
 FILES = "files.txt"  # in app/; launcher/updater/install_transaction.cpp reads it
 PENDING = "trg-updater.pending"
 PLATFORM = "windows-x64"
-TOOLS = ("api_model.py", "api_surface.py", "bug_report.py", "common.py", "compile_dialog.py", "crash_report.py", "fast_start.py", "game_discovery.py", "game_versions.py", "install_profile.py", "launcher_backend.py",
-         "local_folders.py", "mechanism_catalog.py", "overlay.py", "patcher.py", "prepare_game.py", "processes.py", "progress.py", "report_flow.py", "report_history.py", "report_http.py",
+TOOLS = ("api_model.py", "api_surface.py", "bug_report.py", "common.py", "compile_dialog.py", "crash_report.py", "fast_start.py", "game_discovery.py", "game_launch.py", "game_versions.py", "install_profile.py",
+         "launcher_backend.py", "linux_facts.py", "linux_processes.py", "local_folders.py", "mechanism_catalog.py", "overlay.py", "patcher.py", "prepare_game.py", "processes.py", "progress.py", "proton.py", "report_flow.py", "report_history.py", "report_http.py",
          "report_privacy.py", "report_service.py", "script_cache.py", "session.py",
          "start_diagnosis.py", "start_times.py", "start_watch.py",
-         "steam_library.py", "title_screen.py", "ue_assets.py", "ue_kismet.py", "update_game.py")
+         "steam_library.py", "title_screen.py", "tls_authorities.py", "ue_assets.py", "ue_kismet.py", "update_game.py")
 RUNTIME_NEEDED = ("python.exe", "LICENSE.txt")
 PARTS = ("app", "runtime", UPDATER, EXE)
 # Windows refuses to rename or delete what another program, a virus scanner or the search indexer for instance, has open.
@@ -68,9 +68,9 @@ def fill_app(app: Path, licenses: list[tuple[str, Path]]) -> None:
         shutil.copyfile(ROOT / "tools" / name, app / "tools" / name)
     shutil.copytree(ROOT / "mod", app / "mod", copy_function=shutil.copyfile, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     (app / "config").mkdir()
-    (app / "config" / "profiles.json").write_text(json.dumps(player_profiles(), indent=2) + "\n", encoding="utf-8")
+    (app / "config" / "profiles.json").write_text(json.dumps(player_profiles(), indent=2) + "\n", encoding="utf-8", newline="\n")
     shutil.copyfile(ROOT / "config" / "api_surface.json", app / "config" / "api_surface.json")
-    (app / "config" / "mod.json").write_text(json.dumps({"digest": overlay.compute_mod_digest()}) + "\n", encoding="utf-8")
+    (app / "config" / "mod.json").write_text(json.dumps({"digest": overlay.compute_mod_digest()}) + "\n", encoding="utf-8", newline="\n")
     (app / "licenses").mkdir()
     for name, source in licenses:
         shutil.copyfile(source, app / "licenses" / f"{name}.txt")

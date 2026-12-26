@@ -2,11 +2,11 @@
 
 # It Takes One - Solo Campaign Mod
 
-### Experience It Takes Two on your own with an automated companion, character switching, puzzle assistance, fullscreen camera adaptations and a dedicated Windows launcher
+### Experience It Takes Two on your own with an automated companion, character switching, puzzle assistance, fullscreen camera adaptations and a dedicated launcher
 
 [![Latest release](https://img.shields.io/github/v/release/saulob/it-takes-one?style=for-the-badge&label=release&color=b8321f&labelColor=542719&include_prereleases&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/total?style=for-the-badge&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
-![Platform](https://img.shields.io/badge/platform-Windows%20x64-b8321f?style=for-the-badge&labelColor=542719)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20Experimental%20%7C%20Steam%20Deck%20Experimental-b8321f?style=for-the-badge&labelColor=542719)
 
 <sub><b>It Takes Two must be installed separately.</b> This free, unofficial mod uses your existing game installation, keeps its own saves and leaves your original game files unchanged. No original game files are included.</sub>
 
@@ -19,6 +19,8 @@
 <p align="center">
   <a href="#download">Download</a> ·
   <a href="#installing">Installing</a> ·
+  <a href="#linux-experimental">Linux</a> ·
+  <a href="#steam-deck-experimental">Steam Deck</a> ·
   <a href="#controls">Controls</a> ·
   <a href="#mod-menu">Mod Menu</a> ·
   <a href="#game-compatibility">Compatibility</a> ·
@@ -37,7 +39,8 @@
 - **Camera adaptations**: the whole screen for the character you control, with dynamic and shared cameras where a sequence needs them
 - **Companion recall**: bring the companion to you, or make it let go of what it holds
 - **Built-in Mod Menu**: optional movement and player settings, all off by default
-- **Dedicated Windows launcher**: install, reinstall, remove and play, with keyboard, mouse or controller
+- **Dedicated launcher**: install, reinstall, remove and play, with keyboard, mouse or controller, on Windows and, experimentally, as
+  a native program on Linux and Steam Deck
 - **Automatic game detection**: finds the Steam copy and recognizes the game version
 - **Faster startup**: the launcher prepares the mod's scripts once, so the game does not have to at every start
 - **Separate save files**: your original saves are never changed by the mod
@@ -47,8 +50,10 @@
 ## What you need
 
 - Windows 10 or 11, 64-bit (x64)
+- Or, experimentally, 64-bit x86 Linux with glibc 2.31 or newer (such as Ubuntu 20.04 or later) or a Steam Deck, with Steam and Proton
 - A full installation of It Takes Two for PC
-- About 200 MB free, plus about 2.5 GB for a few minutes while the game is prepared
+- About 200 MB free, plus about 2.5 GB for a few minutes while the game is prepared. Linux needs about 800 MB more for the mod's own
+  Proton folder
 
 No Python or development tools are needed. The mod uses your existing game installation without copying it.
 
@@ -56,7 +61,8 @@ No Python or development tools are needed. The mod uses your existing game insta
 
 ### [Download the latest release](https://github.com/saulob/it-takes-one/releases/latest)
 
-Get the `windows-x64.zip` file. Every version and its notes are on the [Releases](https://github.com/saulob/it-takes-one/releases)
+On Windows, get the `windows-x64.zip` file. On Linux and Steam Deck, get the `x86_64.AppImage` file; a release without that file is for
+Windows only. Every version and its notes are on the [Releases](https://github.com/saulob/it-takes-one/releases)
 page. Download only from there.
 
 ## Screenshots
@@ -68,6 +74,8 @@ page. Download only from there.
 <img width="1585" height="872" alt="2026-12-24_19-24" src="https://github.com/user-attachments/assets/c66bf8d3-42e0-413d-a4b8-cab59acbdd90" />
 
 ## Installing
+
+These steps are for Windows. For the others, see [Linux](#linux-experimental) and [Steam Deck](#steam-deck-experimental).
 
 1. Extract the ZIP into a writable folder, outside the game folder and with a short path (64 characters at most). Do not use
    `Program Files`
@@ -114,6 +122,43 @@ longer be kept apart from your original ones. Turn the setting off:
 5. Click **Apply** and **OK**, then **Try Again**.
 
 The launcher changes no Windows setting. You can also use another copy of the game, such as the Steam version.
+
+## Linux (Experimental)
+
+The launcher is a native Linux program in one AppImage file. It needs no Wine, Python or other package. It Takes Two itself is still the
+Windows game and runs through Steam's Proton. This support is checked by automated tests, but it has not yet been confirmed in play on
+real Linux PCs. Please send a [bug report](#bug-report) with what you find.
+
+1. Install It Takes Two with Steam and start it once from there. This installs Proton and what it needs. Then close the game.
+2. Put the AppImage in a folder of your own, such as one in your home folder.
+3. Make it executable: right-click it and allow it to run as a program in **Properties**, or use a terminal:
+
+   ```sh
+   chmod +x ItTakesOne-v*-x86_64.AppImage
+   ```
+
+4. Open it, click **Detect Steam** or select your It Takes Two game folder, then **Install Mod** and **PLAY**. Keep Steam open.
+
+- **Steam**: the system's own Steam and the Flatpak version are searched, with every library Steam knows, also on other drives and
+  memory cards. Any other copy can be selected by hand.
+- **Proton**: the launcher uses the version you chose for the game in Steam (**Properties > Compatibility**), official or
+  GE-Proton. It never changes that choice, and says so when that version is not installed.
+- **Separate from Steam's own Proton folder**: the mod runs in a Proton folder of its own, so your original saves stay untouched. It is
+  made at the first installation. Launch options you typed in Steam are not used.
+- **Your files**: saves, settings and logs are in a folder named `ItTakesOne` beside the AppImage. When the AppImage is somewhere that
+  cannot be written, they are in `~/.local/share/ItTakesOne`. Move the AppImage and that folder together.
+
+## Steam Deck (Experimental)
+
+The same AppImage is meant for the Steam Deck and other SteamOS devices. It has not been tested on a real Steam Deck yet.
+
+1. Switch to **Desktop Mode** and follow the [Linux steps](#linux-experimental) up to **Install Mod**.
+2. In Steam, still in Desktop Mode, choose **Games > Add a Non-Steam Game to My Library**, select **Browse** and pick the AppImage.
+3. Return to **Gaming Mode** and start It Takes One from your library, under **Non-Steam**. Leave Proton off for this entry: the
+   launcher is a Linux program and starts the game with Proton by itself.
+
+The whole launcher can be used with the controls: move with the D-pad, choose with A, go back with B and press the main button, such as
+**PLAY**, with Start. In the game, use the Xbox column of the [controls](#controls); LS and RS are pressed as L3 and R3.
 
 ## Playing solo
 
@@ -196,7 +241,7 @@ details.
 ## Saves and settings
 
 Everything the mod writes stays in the It Takes One folder: saves and settings in `user`, logs in `logs`. You can move the whole
-folder. **About** has buttons that open the mod, save, game and logs folders.
+folder. On Linux it is the `ItTakesOne` folder [beside the AppImage](#linux-experimental). **About** has buttons that open the mod, save, game and logs folders.
 
 The mod uses its own saves. The first installation copies your original saves and settings there; after that, neither side
 changes the other. The mod's saves are not in the Steam Cloud.
@@ -222,7 +267,10 @@ a link to the release notes:
 You can keep playing without updating. Your saves, settings, reports, logs and the chosen game folder stay as they are. If a file
 cannot be replaced or the new version cannot be opened, the previous one is put back by itself, and the launcher says so.
 
-**If an update was interrupted,** for instance by a power cut, open It Takes One again: it puts the previous version back first. If
+On Linux the new AppImage takes the place and the name of the one you opened, and `ItTakesOne` is not touched. If it is on a disk or in a
+folder that cannot be written, the launcher says so; move it to a folder of your own.
+
+**If an update was interrupted on Windows,** for instance by a power cut, open It Takes One again: it puts the previous version back first. If
 the launcher does not open, open `trg-updater.exe` in its folder once, which does the same. If neither helps, download the release
 and extract it over the It Takes One folder, keeping `user` and `logs`. What happened is in `logs\launcher_window.log`.
 
@@ -248,20 +296,33 @@ correction needs your test, answer **Yes, fixed** or **No, still happening**. Th
 
 You can also open an [issue on GitHub](https://github.com/saulob/it-takes-one/issues).
 
+## Troubleshooting
+
+| What happens | What to do |
+|---|---|
+| The game is not found | Click **Browse Game Folder** and choose the folder that contains `Nuts` |
+| **Linux:** the AppImage does not open | Check that it is allowed to run. On a system without FUSE it unpacks itself, which takes a little longer |
+| **Linux:** Proton or the Steam Linux Runtime is not installed | Start It Takes Two once from Steam, close it and try again |
+| **Linux:** Steam is not running | Open Steam, then click **PLAY** again |
+| **Linux:** the drive has no symbolic links | Put the AppImage on a Linux drive. Your game can stay where it is |
+| **Linux:** the game closes before the title screen | Send a bug report with that session's log. It has the Proton version, how far the start got and how the game ended. Choosing another Proton version for the game in Steam can help |
+
+If you used the Windows version of It Takes One through Proton before, use the AppImage instead. The launcher itself does not need Proton.
+
 ## Known limitations
 
 - Some cooperative sequences may still need character switching, companion recall or manual help
 - Some camera transitions and scripted sequences may behave unexpectedly
 - Compatibility may vary between game versions
 - Online multiplayer is not available while playing with the mod
-- Windows x64 only
+- Linux and Steam Deck support is experimental, and Faster startup has not been confirmed in the game there
 - The game window may stay black for a moment while loading, longer on a slow disk
 - A game set to run as administrator is not started; see [Administrator permission required](#administrator-permission-required)
 - The mod's saves are not in the Steam Cloud
 
 ## Building from source
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The sections of the campaign and their tests are listed in
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and, for the AppImage, [docs/LINUX.md](docs/LINUX.md). The sections of the campaign and their tests are listed in
 [docs/CAMPAIGN_MATRIX.md](docs/CAMPAIGN_MATRIX.md).
 
 ## Sponsoring
@@ -282,6 +343,7 @@ development, you can sponsor the developer on GitHub.
 | SDL3 | Sam Lantinga | Zlib |
 | LLVM libraries | The LLVM Project | Apache 2.0 with LLVM exception |
 | mingw-w64, winpthreads | mingw-w64 project | MIT and others |
+| DejaVu fonts | DejaVu project | Bitstream Vera and public domain |
 | Python | Python Software Foundation | PSF |
 | miniz | Rich Geldreich | MIT |
 | Heart icon | SVG Repo | CC0 |
@@ -293,8 +355,8 @@ The license texts ship with the program. The launcher is built with the
 
 Original code in this project is licensed under the GNU General Public License v2.0 or later (GPL-2.0-or-later). See [LICENSE](LICENSE).
 
-The bug reporting service in `server/it-takes-one-bug-reports` is licensed under GPL-2.0-only and is not part of the Windows
-distribution.
+The bug reporting service in `server/it-takes-one-bug-reports` is licensed under GPL-2.0-only and is not part of the
+distributed programs.
 
 Third-party libraries and components remain subject to their respective licenses.
 

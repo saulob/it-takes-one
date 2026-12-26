@@ -28,7 +28,6 @@ SCRIPT = f"Nuts/Script/{TARGET_SCRIPT}"
 IGNORE = overlay.LAUNCH_ARGUMENTS[0]
 
 
-@unittest.skipUnless(sys.platform == "win32", "needs Windows")
 class FastStartCase(LauncherCase):
     def setUp(self):
         super().setUp()
@@ -130,12 +129,12 @@ class InstallTests(FastStartCase):
 
         def look(stage, environment, _log):
             seen.update(names={path.relative_to(stage).as_posix() for path in stage.rglob("*") if path.is_file() and not path.is_relative_to(stage / overlay.PAK_FOLDER)},
-                        linked=common.is_link(stage / overlay.PAK_FOLDER), environment=environment, stage=stage)
+                        linked=common.is_link(stage / overlay.PAK_FOLDER), environment=environment.environment, stage=stage)
             return made.compile_stage(stage)
         self.compile = look
         self.install()
         self.assertTrue(seen["linked"])
-        for name in ("USERPROFILE", "LOCALAPPDATA", "APPDATA"):
+        for name in ("USERPROFILE", "LOCALAPPDATA", "APPDATA") if sys.platform == "win32" else ():
             self.assertTrue(seen["environment"][name].startswith(str(seen["stage"] / "Home")), name)
         for name in ("Nuts/Binaries/Win64/steam_appid.txt", "Nuts/Binaries/Win64/needed.dll", install_profile.BINDS, f"User/Saved/Paks/{overlay.PAK_NAME}"):
             self.assertIn(name, seen["names"])
@@ -143,6 +142,7 @@ class InstallTests(FastStartCase):
         self.assertEqual([name for name in seen["names"] if name.endswith((".as", ".bat"))], [])
         self.assertEqual([name for name in seen["names"] if name.endswith(".exe")], [install_profile.EXE], "no other program of the folder comes along")
 
+    @unittest.skipUnless(sys.platform == "win32", "test_linux_install.py has the one of Proton")
     def test_a_hidden_run_that_could_reach_the_players_folders_is_not_made(self):
         with mock.patch.object(backend, "saves_are_isolated", return_value=False):
             self.install()
@@ -252,6 +252,7 @@ class InstallTests(FastStartCase):
         self.install(explicit=True)
         self.assertTrue(self.is_fast())
 
+    @unittest.skipUnless(sys.platform == "win32", "Linux removes files that are open")
     def test_temporary_files_in_use_stop_no_other_command(self):
         self.install()
         self.fast.stage.mkdir()
@@ -542,7 +543,6 @@ stage = pathlib.Path(sys.argv[1]); (stage / 'AS_JITTED_CODE').mkdir(); time.slee
 (stage / 'Nuts/Script/PrecompiledScript.Cache').write_bytes(b'made'); {after}"""
 
 
-@unittest.skipUnless(sys.platform == "win32", "needs Windows")
 class HiddenRunTests(unittest.TestCase):
     """The real process handling, with a console program in place of the game."""
 
@@ -592,7 +592,10 @@ class HiddenRunTests(unittest.TestCase):
         self.assertNotIn(IGNORE, fast_start.ENGINE_ARGUMENTS)
         with mock.patch.object(subprocess, "Popen", side_effect=OSError("stop")) as start, self.assertRaises(OSError):
             fast_start.run_game(self.stage, {}, self.lines.append)
-        self.assertTrue(start.call_args.kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
+        if sys.platform == "win32":
+            self.assertTrue(start.call_args.kwargs["creationflags"] & subprocess.CREATE_NO_WINDOW)
+        else:
+            self.assertTrue(start.call_args.kwargs["start_new_session"])
         self.assertEqual(start.call_args.args[0][0], str(self.stage / install_profile.EXE))
 
 

@@ -18,6 +18,10 @@
   Where the launcher is put, build\launcher by default. An installed game, saves and logs already there are kept.
 .PARAMETER Jobs
   Compiler processes for the launcher, 4 by default.
+.PARAMETER Linux
+  Builds the native Linux launcher instead, in the WSL distribution UbuntuBuild (tools\build.sh). Nothing is packaged or opened.
+.PARAMETER LinuxPackage
+  Builds it and makes its AppImage and checksum in dist (tools\package-linux.sh). Both combine only with -Jobs and -LogDirectory.
 .PARAMETER Prepare
   Updates the development copy of the game and nothing else.
 .PARAMETER Run
@@ -49,6 +53,7 @@
   .\tools\build.ps1
   .\tools\build.ps1 -Run
   .\tools\build.ps1 -LauncherOutput "D:\Games\It Takes One"
+  .\tools\build.ps1 -LinuxPackage
   .\tools\build.ps1 -Prepare
   .\tools\build.ps1 -CompileOnly
   .\tools\build.ps1 -RunGame -Scope 0 -Solo 1
@@ -57,6 +62,8 @@
 param(
     [switch]$Prepare,
     [switch]$Run,
+    [switch]$Linux,
+    [switch]$LinuxPackage,
     [switch]$RunGame,
     [switch]$CompileOnly,
     [string]$Game,
@@ -103,13 +110,22 @@ function Stop-Build([string]$Text, [int]$Code = 1) {
 
 if ($RunGame -and $CompileOnly) { Write-Host 'error: -RunGame and -CompileOnly cannot be combined' -ForegroundColor Red; exit 2 }
 if ($RunGame -and $Compiler -and -not $Executable) { Write-Host 'error: -Compiler needs -Executable with -RunGame' -ForegroundColor Red; exit 2 }
-$launcherOptions = @('Run', 'LauncherOutput', 'Jobs')
+$launcherOptions = @('Run', 'LauncherOutput', 'Jobs', 'Linux', 'LinuxPackage')
 $neutralOptions = @('LogDirectory') + $launcherOptions + [Management.Automation.PSCmdlet]::CommonParameters
 $gameOptions = @($PSBoundParameters.Keys | Where-Object { $_ -notin $neutralOptions })
 if ($gameOptions.Count -and @($launcherOptions | Where-Object { $PSBoundParameters.ContainsKey($_) }).Count) {
     $hint = if ($Run) { '; -RunGame starts the development copy of the game' } else { '' }
-    Write-Host "error: -Run, -LauncherOutput and -Jobs belong to the launcher and cannot be combined with -$($gameOptions[0])$hint" -ForegroundColor Red
+    Write-Host "error: -Run, -LauncherOutput, -Linux, -LinuxPackage and -Jobs belong to the launcher and cannot be combined with -$($gameOptions[0])$hint" -ForegroundColor Red
     exit 2
+}
+if (($Linux -or $LinuxPackage) -and ($Run -or $LauncherOutput)) { Write-Host 'error: -Linux and -LinuxPackage combine only with -Jobs and -LogDirectory' -ForegroundColor Red; exit 2 }
+if ($Linux -or $LinuxPackage) {
+    . (Join-Path $PSScriptRoot '_linux.ps1')
+    Start-ItoBuildLog $LogDirectory $(if ($LinuxPackage) { 'Linux package' } else { 'Linux launcher' })
+    $code = Invoke-ItoLinuxScript $(if ($LinuxPackage) { 'package-linux.sh' } else { 'build.sh' }) @('--jobs', "$([Math]::Min($Jobs, 4))")
+    if ($code) { Stop-Build "$(if ($LinuxPackage) { 'the Linux package was not made' } else { 'the Linux launcher does not compile' }) (exit code $code)" $code }
+    Stop-ItoBuildLog 0
+    exit 0
 }
 if (-not $gameOptions.Count) {
     . (Join-Path $PSScriptRoot '_launcher_build.ps1')

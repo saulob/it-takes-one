@@ -56,12 +56,25 @@ def missing_parts(game: Path) -> list[str]:
     return missing
 
 
+def in_other_case(game: Path) -> str:
+    """The first part of the way to the executable that is there under a name in another case, which only Windows takes for the same."""
+    folder = game
+    for part in Path(EXE).parts:
+        if not (folder / part).exists():
+            names = [name for name in os.listdir(folder) if name.lower() == part.lower()] if folder.is_dir() else []
+            return f"{names[0]} instead of {part}" if names else ""
+        folder /= part
+    return ""
+
+
 def structure(game: Path) -> dict | None:
     """Why the folder cannot be a complete copy of the game, or None. No file is opened."""
     if not game.is_dir():
         return rejected(game, "not_game", "The folder does not exist.")
     absent = [f"missing {rel}" for rel in missing_parts(game)]
     if not (game / EXE).is_file():
+        if other := in_other_case(game):
+            return rejected(game, "incomplete", "The files of this copy have names in another case, which Linux does not take for the game's. Copy the game again.", f"found {other}")
         if not (game / "Nuts").is_dir():
             with os.scandir(game) as entries:
                 empty = next(entries, None) is None

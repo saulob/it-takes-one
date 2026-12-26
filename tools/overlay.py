@@ -56,7 +56,8 @@ def compute_mod_digest() -> str:
     """<what the scripts are made from>.<the other files of mod/ and the tools that make the pak>. A new version number alone changes
     neither, so an update of the launcher makes no pak and no scripts again."""
     scripts, others = [], []
-    for path in sorted(pg.MOD.rglob("*")):
+    # The order Windows gives paths, on every system, so that both name the same mod alike.
+    for path in sorted(pg.MOD.rglob("*"), key=lambda path: [part.lower() for part in path.parts]):
         if path.is_file() and "__pycache__" not in path.parts:
             rel = path.relative_to(pg.MOD)
             (scripts if rel.parts[0] in SCRIPT_SOURCES else others).append(f"{rel.as_posix()}\0{_file_identity(path)}")

@@ -32,12 +32,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bug_report  # noqa: E402
 import fast_start  # noqa: E402
 import game_discovery  # noqa: E402
+import game_launch  # noqa: E402
 import game_versions  # noqa: E402
 import install_profile  # noqa: E402
+import linux_facts  # noqa: E402
 import overlay  # noqa: E402
 import prepare_game as pg  # noqa: E402
 import processes  # noqa: E402
 import progress  # noqa: E402
+import proton  # noqa: E402
 import report_flow  # noqa: E402
 import report_http  # noqa: E402
 import report_service  # noqa: E402
@@ -46,6 +49,7 @@ import session  # noqa: E402
 import start_diagnosis  # noqa: E402
 import start_watch  # noqa: E402
 import steam_library  # noqa: E402
+import tls_authorities  # noqa: E402
 from common import MOD_VERSION, ROOT, assert_safe_target, is_link, overlaps, read_json, write_json  # noqa: E402
 
 EXIT_OK, EXIT_FAIL, EXIT_USAGE, EXIT_CANCELLED = 0, 1, 2, 4
@@ -53,7 +57,10 @@ PREFIX = "@ito"
 MIB = 1024 ** 2
 SPACE_MARGIN = 64 * MIB  # logs, save backups and the caches the game writes
 # The mod's event files have names of up to LONGEST_EVENT_NAME characters under user/, and the game has no long path support.
-MAX_ROOT = 64
+# Under Proton the game sees them below a folder of its prefix, whatever the launcher's own is.
+ON_WINDOWS = sys.platform == "win32"
+SYSTEM = "Windows" if ON_WINDOWS else "The system"
+MAX_ROOT = 64 if ON_WINDOWS else 1000
 LONGEST_EVENT_NAME = 147
 # NVIDIA's library inside the game creates its log folder only when the one above it is there, as it is in the profile of a player.
 PROFILE_FOLDERS = ("AppData/Local/NVIDIA Corporation", "AppData/Local/Temp", "AppData/LocalLow", "AppData/Roaming", "Documents", "Saved Games")
@@ -161,13 +168,21 @@ class Lock:
         self.path = layout.lock
         self.handle = None
 
+    @staticmethod
+    def _hold(handle, hold: bool) -> None:
+        if ON_WINDOWS:
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK if hold else msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB if hold else fcntl.LOCK_UN)
+
     def acquire(self) -> bool:
-        import msvcrt
         self.path.parent.mkdir(parents=True, exist_ok=True)
         handle = open(self.path, "a+b")
         try:
-            handle.seek(0)
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            self._hold(handle, True)
         except OSError:
             handle.close()
             return False
@@ -180,10 +195,8 @@ class Lock:
         return self
 
     def __exit__(self, *_exc):
-        import msvcrt
         if self.handle:
-            self.handle.seek(0)
-            msvcrt.locking(self.handle.fileno(), msvcrt.LK_UNLCK, 1)
+            self._hold(self.handle, False)
             self.handle.close()
             self.handle = None
 
@@ -314,9 +327,10 @@ def identify(layout: Layout, game: Path, log: Log) -> dict:
 
 def needed_space(layout: Layout, game: Path) -> int:
     """Bytes the installation writes: the pak twice while the old one is kept, and the first copy of the saves."""
-    source = None if any(layout.saves.glob("*.Nuts")) else real_saves()
+    source = None if any(layout.saves.glob("*.Nuts")) else original_saves(game)
     saves = sum(path.stat().st_size for path in source.rglob("*") if path.is_file()) if source is not None and source.is_dir() else 0
-    return 2 * overlay.expected_size(game) + saves + SPACE_MARGIN
+    prefix = 0 if ON_WINDOWS or (layout.user / "proton" / "pfx").is_dir() else proton.PREFIX_SPACE
+    return 2 * overlay.expected_size(game) + saves + SPACE_MARGIN + prefix
 
 
 def free_space(layout: Layout) -> int:
@@ -329,6 +343,16 @@ def free_space(layout: Layout) -> int:
 def real_saves() -> Path | None:
     base = os.environ.get("LOCALAPPDATA")
     return Path(base) / "ItTakesTwo" if base else None
+
+
+def original_saves(game: Path) -> Path | None:
+    return real_saves() if ON_WINDOWS else proton.original_saves(game)
+
+
+def saves_signature(folder: Path | None) -> dict[str, tuple[int, int]]:
+    """Names, sizes and times of the player's own saves, to tell whether something wrote there while the mod ran."""
+    files = folder.rglob("*") if folder is not None and folder.is_dir() else []
+    return {path.relative_to(folder).as_posix(): (info.st_size, info.st_mtime_ns) for path in files if path.is_file() and (info := path.stat())}
 
 
 def create_profile(layout: Layout) -> None:
@@ -452,7 +476,7 @@ def build(layout: Layout, game: Path, identity: dict, patched: dict, patches: di
 
     def prepare_user() -> None:
         create_profile(layout)
-        seed_saves(layout, real_saves(), log)
+        seed_saves(layout, original_saves(game), log)
 
     summary = {key: value if isinstance(value, int) else len(value) for key, value in patches.items() if key not in ("originals", "sources")}
     done = layout.overlay.replace(files, {
@@ -548,12 +572,35 @@ def install(layout: Layout, folder: Path, log: Log, cancelled=None, fault=None, 
     return put_in_place(layout, folder, log, wanted, cancelled, fault, explicit)
 
 
-def hidden_environment(home: Path) -> dict:
+def compatibility(layout: Layout, game: Path, links: dict[str, Path], log: Log) -> proton.Launch:
+    """Proton ready to start a program that finds these folders in its Local AppData."""
+    try:
+        return proton.prepare(layout.root, game, links, log.write, needs_steam=bool(install_profile.steam_buildid(game)))
+    except proton.Unavailable as error:
+        raise LauncherError(error.message, *error.details, kind=error.kind) from None
+
+
+def hidden_launch(layout: Layout, game: Path, home: Path, log: Log) -> game_launch.Direct:
     stage = types.SimpleNamespace(home=home, saves=home / "AppData" / "Local" / "ItTakesTwo")
     create_profile(stage)
+    if not ON_WINDOWS:
+        try:
+            return compatibility(layout, game, {proton.SAVES: stage.saves, fast_start.STAGE_LINK: home.parent / "User"}, log)
+        except LauncherError as error:
+            raise fast_start.PreparationError("; ".join([error.message, *error.details])) from None
     if not saves_are_isolated(stage):
         raise fast_start.PreparationError("Windows would not keep the hidden run apart from the player's folders")
-    return child_environment(stage)
+    return game_launch.Direct(child_environment(stage))
+
+
+def game_launcher(layout: Layout, game: Path, log: Log) -> game_launch.Direct:
+    """How this start of the game is made, only once it is certain that the mod's saves stay apart from the original ones."""
+    if not ON_WINDOWS:
+        return compatibility(layout, game, {proton.SAVES: layout.saves, proton.LOGS: layout.logs}, log)
+    if not saves_are_isolated(layout):
+        raise LauncherError("Could not start the game. Windows would not keep the mod's saves apart from the original ones.",
+                            "Local AppData is set to a fixed folder for this Windows user", kind="saves")
+    return game_launch.Direct(child_environment(layout))
 
 
 def prepare_scripts(layout: Layout, game: Path, log: Log, repair: bool) -> None:
@@ -569,6 +616,13 @@ def prepare_scripts(layout: Layout, game: Path, log: Log, repair: bool) -> None:
     if open_games := processes.running_under(game):
         log.write(f"prepared scripts: left for the next PLAY, the game is running (PID {', '.join(map(str, open_games))})")
         return
+    if not ON_WINDOWS:
+        try:
+            compatibility(layout, game, {}, log)
+        except LauncherError as error:
+            # Not a failure of these scripts: Steam may only be closed.
+            log.write("; ".join([f"prepared scripts: left for the next PLAY, {error.message}", *error.details]))
+            return
     log.write(f"prepared scripts: to be made, {reason}")
     emit("optimizing")
     needed, free = fast_start.needed_space(game, layout.overlay.pak), free_space(layout)
@@ -578,7 +632,7 @@ def prepare_scripts(layout: Layout, game: Path, log: Log, repair: bool) -> None:
         layout.fast.record(state, fast_start.NO_SPACE, reason, needed=needed)
         log.write(f"prepared scripts: {reason}")
         return
-    done = layout.fast.prepare(state, layout.overlay.pak, game, hidden_environment, log.write, reason)
+    done = layout.fast.prepare(state, layout.overlay.pak, game, lambda home: hidden_launch(layout, game, home, log), log.write, reason)
     log.write(f"prepared scripts: made in {done['seconds']:.2f} s, {done['bytes']} bytes")
 
 
@@ -639,6 +693,8 @@ def use_steam(layout: Layout, folder: Path, log: Log, cancelled=None, fault=None
 def installed_game(state: dict) -> Path:
     game = Path(state["game"])
     if not (game / install_profile.EXE).is_file():
+        if not ON_WINDOWS and not game.parent.is_dir():
+            raise LauncherError("The folder of the game is not available. Connect its drive, then try again.", str(game), kind="missing_game")
         raise LauncherError("Game executable not found.", str(game), kind="missing_game")
     return game
 
@@ -812,10 +868,25 @@ def start_failure(outcome: session.Outcome, executable: Path, details: list[str]
     if code in (start_diagnosis.ERROR_FILE_NOT_FOUND, start_diagnosis.ERROR_PATH_NOT_FOUND):
         return LauncherError("Game executable not found.", *details, kind="missing_game", path=executable)
     if code == start_diagnosis.ERROR_ACCESS_DENIED:
-        return LauncherError("Windows denied access to the game. Check that your antivirus or the folder's permissions let ItTakesTwo.exe run.",
+        return LauncherError(f"{SYSTEM} denied access to the game. Check that your antivirus or the folder's permissions let ItTakesTwo.exe run.",
                              *details, kind="start", path=executable)
-    reason = f" Windows reported error {code}; the log has the details." if code else ""
+    reason = f" Windows reported error {code}; the log has the details." if code else "" if ON_WINDOWS else " The compatibility tool of Steam could not be run."
     return LauncherError(f"Could not start the game.{reason}", *details, kind="start", path=executable)
+
+
+def without_mod(outcome: session.Outcome, details: list[str]) -> LauncherError | None:
+    """Under Proton nothing tells the player why the game closed, so the window does. None after an ordinary session."""
+    ran = outcome.game_seconds or outcome.seconds
+    if outcome.state == session.NEVER_APPEARED:
+        return LauncherError("Proton ended before the game started. Start It Takes Two once from Steam, then close it and try again.", *details, kind="start")
+    if outcome.state == session.TIMED_OUT:
+        return LauncherError("The game did not start in time. Close Steam, open it again and press PLAY.", *details, kind="start")
+    if outcome.state == session.CRASHED or outcome.code and outcome.state != session.INTERRUPTED:
+        reached = "" if outcome.events else " before the mod answered"
+        return LauncherError(f"The game closed with an error after {ran:.0f} seconds{reached}. The Bug Report page has the log of this session.", *details, kind="start")
+    if outcome.state == session.UNPROVEN or not outcome.events and outcome.seconds < session.QUICK_SECONDS:
+        return LauncherError(f"The game closed after {ran:.0f} seconds, before the mod answered. The Bug Report page has the log of this session.", *details, kind="start")
+    return None
 
 
 def scripts_facts(layout: Layout, usable: bool, why: str) -> list[str]:
@@ -849,9 +920,7 @@ def play(layout: Layout, log: Log, executable: Path | None = None, arguments: li
         if not now and (reason := layout.fast.wanted(state, free_space(layout))):
             raise LauncherError("The game has to be prepared first.", reason, kind="unprepared")
         create_profile(layout)
-        if not saves_are_isolated(layout):
-            raise LauncherError("Could not start the game. Windows would not keep the mod's saves apart from the original ones.",
-                                "Local AppData is set to a fixed folder for this Windows user", kind="saves")
+        launch = game_launcher(layout, game, log)
         path = reserve_log(layout.logs, "it_takes_one")
         header = session.SessionLog(path)
         now = datetime.datetime.now().astimezone()
@@ -875,27 +944,31 @@ def play(layout: Layout, log: Log, executable: Path | None = None, arguments: li
         emit("scripts", ready=int(fast))
         log.write("game scripts: prepared before" if fast else f"game scripts: compiled at this start, {why}")
         backup_saves(layout, path, header.write)
-        environment = child_environment(layout)
-        for fact in environment_facts(layout, environment):
+        for fact in environment_facts(layout, launch.environment) if ON_WINDOWS else linux_facts.lines(MOD_VERSION):
             header.write(f"[session] environment {fact}")
         header.close()
+        untouched = original_saves(game)
+        before = saves_signature(untouched)
         log.write(f"ready to start after {time.monotonic() - began:.2f} s, session log {path.name}")
 
         def on_start(pid: int) -> None:
             log.write(f"game started, PID {pid}")
             emit("started", pid=pid, log=path)
 
-        options = [*([] if fast else overlay.LAUNCH_ARGUMENTS), f"-UserDir={layout.saves}"] if executable is None else list(arguments or [])
+        options = [*([] if fast else overlay.LAUNCH_ARGUMENTS), f"-UserDir={launch.path(layout.saves)}"] if executable is None else list(arguments or [])
         program = executable or game / install_profile.EXE
         outcome = session.run(argparse.Namespace(log=str(path), save_dir=str(layout.saves), exe=str(program), pak=layout.overlay.pak, abslog=executable is None,
-                                                 follow=executable is None, arguments=options, environment=environment, on_start=on_start,
+                                                 follow=executable is None, arguments=options, launch=launch, on_start=on_start,
                                                  movie=movie if movie.is_file() else None, scripts=layout.fast.read()["origin"] if fast else "", from_play=True,
                                                  on_stage=lambda stage: emit("game", stage=stage)))
         try:
             session.prune_events(layout.logs / "ito_events")
         except OSError as error:
             log.write(f"old event files stay: {error}")
-        code = session.exit_text(outcome.code)
+        changed = {name for name, _value in before.items() ^ saves_signature(untouched).items()}
+        if changed:
+            log.write(f"warning: {len(changed)} file(s) of the original saves changed while the mod ran; the mod does not write there, another copy of the game or Steam's cloud may have")
+        code = outcome.code_text()
         if outcome.state == session.NOT_CREATED:
             log.write(f"session {path.name}: {outcome.state}, {outcome.error or 'unknown error'}")
         else:
@@ -914,10 +987,34 @@ def play(layout: Layout, log: Log, executable: Path | None = None, arguments: li
             log.write(f"prepared scripts dropped: {refused}")
             if not outcome.events:
                 raise LauncherError("The game closed while it was starting. Press PLAY to start it again.", refused, *details, kind="scripts")
+        if launch.indirect and (failure := without_mod(outcome, details)):
+            raise failure
         if outcome.code != 0:
             # The game or Windows has told the player already; the line lets the bug report find the attempt.
             log.write(f"error: the game ended with {details[0]}; {details[1]}")
         return outcome.code
+
+
+def check(layout: Layout, log: Log) -> None:
+    """What a start needs, looked at without starting anything, for a terminal."""
+    facts = [f"folder: {layout.root}", f"space: {free_space(layout) / MIB:.0f} MB free"]
+    if not ON_WINDOWS:
+        facts += linux_facts.lines(MOD_VERSION)
+        facts.append(f"certificates: {next(iter(tls_authorities.files()), 'none')}")
+        source = (layout.overlay.read() or {}).get("game") or load_config(layout).get("source") or (known_steam(layout) or {}).get("path")
+        steams = proton.steam_folders()
+        facts += [f"Steam: {path}{', Flatpak' if steam_library.is_flatpak(path) else ''}" for path in steams] or ["Steam: not found"]
+        try:
+            steam, libraries = proton.steam_of(Path(source or "/"), steams)
+            tool = proton.select(steam, libraries)
+            runtime = proton.runtime_of(tool, libraries)
+            facts.append(f"Steam client: {'open' if proton.steam_process(steam) else 'closed'}")
+            facts += [f"Proton: {tool.name} ({tool.version()}), {tool.why}", f"container: {runtime.name if runtime else 'none'}"]
+        except (proton.Unavailable, OSError, ValueError) as error:
+            facts.append(f"Proton: {error}")
+    for fact in facts:
+        log.write(fact)
+        emit("fact", text=session.redact(fact))
 
 
 def watch_input(cancelled: threading.Event, closing_cancels: bool = True) -> None:
@@ -954,7 +1051,7 @@ def open_log(layout: Layout, chosen: Path | None) -> Log:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["status", "detect", "install", "update", "uninstall", "play", *REPORT_COMMANDS])
+    parser.add_argument("command", choices=["check", "status", "detect", "install", "update", "uninstall", "play", *REPORT_COMMANDS])
     parser.add_argument("--root", type=Path, default=ROOT.parent)
     parser.add_argument("--game", type=Path)
     parser.add_argument("--steam", action="store_true", help="install: --game is the Steam installation found earlier")
@@ -985,7 +1082,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in ("install", "update", "detect"):
             cancelled = threading.Event()
             threading.Thread(target=watch_input, args=(cancelled, args.command != "detect"), daemon=True).start()
-        if args.command == "status":
+        if args.command == "check":
+            check(layout, log)
+        elif args.command == "status":
             status(layout, log)
         elif args.command == "detect":
             saved, progress.current = progress.current, Reporter(log, cancelled.is_set)
@@ -1013,7 +1112,7 @@ def main(argv: list[str] | None = None) -> int:
     except LauncherError as error:
         failure = error
     except PermissionError as error:
-        failure = LauncherError("Windows denied access to a file. Move the launcher to a folder you can write to.", str(error), kind="access")
+        failure = LauncherError(f"{SYSTEM} denied access to a file. Move the launcher to a folder you can write to.", str(error), kind="access")
     except (pg.PrepareError, OSError, ValueError) as error:
         failure = LauncherError("The operation failed.", f"{type(error).__name__}: {error}")
     except Exception as error:  # noqa: BLE001 - the window always gets an answer and the log the reason

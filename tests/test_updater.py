@@ -28,6 +28,8 @@ CODE = {name: text for name, text in SOURCES.items() if name.endswith((".cpp", "
 LAUNCHER = {path.name: path.read_text(encoding="utf-8") for path in (ROOT / "launcher/src").glob("*.*") if path.suffix in (".cpp", ".h")}
 CMAKE = (ROOT / "launcher/CMakeLists.txt").read_text(encoding="utf-8")
 BUILD = (ROOT / "tools/_launcher_build.ps1").read_text(encoding="utf-8")
+# What reads the environment: where the AppImage, the player's files and the display are. Never an address.
+ENVIRONMENT = ("update_platform.cpp", "data_root.cpp", "environment_linux.cpp", "folder_browser.cpp", "gaming_mode.h")
 LEVEL = ".//{urn:schemas-microsoft-com:asm.v3}requestedExecutionLevel"
 
 
@@ -40,7 +42,10 @@ class ShippedTests(unittest.TestCase):
 
     def test_no_shipped_program_can_be_pointed_elsewhere(self):
         for name, text in {**CODE, **LAUNCHER}.items():
-            self.assertNotRegex(text, r"getenv|GetEnvironmentVariable|127\.0\.0\.1|localhost", name)
+            self.assertNotRegex(text, r"GetEnvironmentVariable|127\.0\.0\.1|localhost", name)
+            if name not in ENVIRONMENT:
+                self.assertNotIn("getenv", text, name)
+        self.assertEqual(re.findall(r"getenv\(([^)]*)\)", CODE["update_platform.cpp"]), ['"APPIMAGE"', '"APPDIR"'])
         settings = LAUNCHER["update_config.cpp"]
         for name in ("url_filter", "allowed_hosts", "release_json_override", "sha256_override"):
             self.assertNotIn(name, settings)
@@ -82,7 +87,8 @@ class ShippedTests(unittest.TestCase):
         self.assertLessEqual({"user", "logs", "saves"}, set(re.findall(r'"([^"]+)"', folders)))
 
     def test_the_updater_needs_no_library_beside_it(self):
-        self.assertIn("target_link_libraries(ito_installer PUBLIC shell32)", CMAKE)
+        self.assertIn("set(ITO_SHELL shell32)", CMAKE.split("if(WIN32)")[2].split("else()")[0])
+        self.assertIn("target_link_libraries(ito_installer PUBLIC ${ITO_SHELL})", CMAKE)
         self.assertIn("target_link_libraries(trg-updater PRIVATE ito_installer)", CMAKE)
         self.assertIn("LOAD_LIBRARY_SEARCH_SYSTEM32", SOURCES["helper_main.cpp"])
 

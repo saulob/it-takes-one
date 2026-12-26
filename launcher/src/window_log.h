@@ -30,7 +30,11 @@ private:
     void FinishStep();
     void Watch();
 
+#ifdef _WIN32
     void* file_ = nullptr;
+#else
+    int file_ = -1;
+#endif
     const std::chrono::milliseconds late_;
     std::mutex mutex_;
     std::condition_variable changed_;

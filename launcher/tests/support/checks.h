@@ -2,10 +2,7 @@
 // "<name> ... ok (n ms)".
 #pragma once
 
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
+#include "platform.h"
 
 #include <cstdio>
 #include <string>
@@ -32,12 +29,12 @@ inline void Fail(const char* file, int line, const std::string& what, const std:
 template <typename Test>
 void Run(const char* name, Test test) {
   const int before = failures;
-  const ULONGLONG began = GetTickCount64();
+  const unsigned long long began = platform::Ticks();
   scenario.clear();
   std::printf("%s\n", name);
   test();
   scenario.clear();
-  std::printf("%s ... %s (%llu ms)\n", name, failures == before ? "ok" : "FAIL", GetTickCount64() - began);
+  std::printf("%s ... %s (%llu ms)\n", name, failures == before ? "ok" : "FAIL", platform::Ticks() - began);
   ++ran;
 }
 
@@ -64,6 +61,7 @@ inline int Report() {
     }                                               \
   } while (0)
 
+#ifdef _WIN32
 // For a condition whose failure leaves a Windows error code behind.
 #define CHECK_WIN(cond)                                                                             \
   do {                                                                                              \
@@ -72,3 +70,4 @@ inline int Report() {
       checks::Fail(__FILE_NAME__, __LINE__, #cond, "Windows error " + std::to_string(check_error)); \
     }                                                                                               \
   } while (0)
+#endif

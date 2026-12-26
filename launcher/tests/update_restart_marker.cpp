@@ -1,62 +1,89 @@
 // Run in place of a restarted launcher: writes down what it was started with.
-#ifndef WIN32_LEAN_AND_MEAN
-#define WIN32_LEAN_AND_MEAN
-#endif
-#ifndef NOMINMAX
-#define NOMINMAX
-#endif
-#include <windows.h>
-#include <shellapi.h>
+#include "support/platform.h"
 
-#include <cstdlib>
-#include <filesystem>
+#ifdef _WIN32
+#include <shellapi.h>
+#endif
+
+#include <cstdio>
 #include <fstream>
-#include <string>
-#include <string_view>
+#include <vector>
 
 namespace {
 
-std::string Utf8(const wchar_t* text) {
-  const int length = WideCharToMultiByte(CP_UTF8, 0, text, -1, nullptr, 0, nullptr, nullptr);
-  if (length <= 1) {
-    return {};
+std::vector<std::string> Arguments(int argc, char** argv) {
+  std::vector<std::string> arguments;
+#ifdef _WIN32
+  (void)argc, (void)argv;
+  int count = 0;
+  wchar_t** wide = CommandLineToArgvW(GetCommandLineW(), &count);
+  for (int i = 0; wide && i < count; ++i) {
+    arguments.push_back(platform::Utf8(wide[i]));
   }
-  std::string result(size_t(length), '\0');
-  WideCharToMultiByte(CP_UTF8, 0, text, -1, result.data(), length, nullptr, nullptr);
-  result.resize(size_t(length - 1));
-  return result;
+  LocalFree(wide);
+#else
+  arguments.assign(argv, argv + argc);
+#endif
+  return arguments;
+}
+
+std::string Variable(const char* name) {
+#ifdef _WIN32
+  wchar_t value[32768];
+  const std::string text(name);
+  const DWORD length = GetEnvironmentVariableW(std::wstring(text.begin(), text.end()).c_str(), value, DWORD(std::size(value)));
+  return length ? platform::Utf8(std::wstring(value, length)) : std::string();
+#else
+  const char* value = std::getenv(name);
+  return value ? value : "";
+#endif
+}
+
+int Mark(const std::vector<std::string>& arguments) {
+#ifndef _WIN32
+  if (const char* code = std::getenv("ITO_MARKER_FAILS")) {
+    return std::atoi(code);
+  }
+#endif
+  const bool hold = arguments.size() >= 4 && arguments[1] == "--hold";
+  if (arguments.size() < 2) {
+    return 2;
+  }
+  std::ofstream out(platform::FromUtf8(arguments[hold ? 3 : 1]), std::ios::binary | std::ios::trunc);
+  if (!out) {
+    return 3;
+  }
+  out << "argc=" << arguments.size() << '\n';
+  for (size_t i = 1; i < arguments.size(); ++i) {
+    out << "arg" << i << '=' << arguments[i] << '\n';
+  }
+  out << "temp=" << Variable("TMP") << '\n';
+#ifndef _WIN32
+  out << "self=" << platform::Utf8(platform::Self()) << '\n';
+  for (const char* name : {"APPIMAGE", "APPDIR", "ARGV0", "OWD", "LD_LIBRARY_PATH"}) {
+    out << name << '=' << Variable(name) << '\n';
+  }
+  std::error_code ec;
+  int open = 0;
+  for (const auto& entry : std::filesystem::directory_iterator("/proc/self/fd", ec)) {
+    if (std::atoi(entry.path().filename().c_str()) > 2) {
+      ++open;
+    }
+  }
+  out << "descriptors=" << open - 2 << '\n';  // this file and the listing itself
+#endif
+  out << "done=1\n";
+  out.close();
+  if (hold) {
+    platform::Pause(std::atoi(arguments[2].c_str()));
+  }
+  return 0;
 }
 
 }  // namespace
 
-int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) {
-  int count = 0;
-  wchar_t** arguments = CommandLineToArgvW(GetCommandLineW(), &count);
-  if (!arguments) {
-    return 2;
-  }
-  const bool hold = count >= 4 && std::wstring_view(arguments[1]) == L"--hold";
-  const int output_index = hold ? 2 : 1;
-  if (count <= output_index) {
-    LocalFree(arguments);
-    return 2;
-  }
-  std::ofstream out(std::filesystem::path(arguments[output_index]), std::ios::binary | std::ios::trunc);
-  if (!out) {
-    LocalFree(arguments);
-    return 3;
-  }
-  out << "argc=" << count << '\n';
-  for (int i = 1; i < count; ++i) {
-    out << "arg" << i << '=' << Utf8(arguments[i]) << '\n';
-  }
-  std::wstring temporary(32768, L'\0');
-  temporary.resize(GetEnvironmentVariableW(L"TMP", temporary.data(), DWORD(temporary.size())));
-  out << "temp=" << Utf8(temporary.c_str()) << '\n';
-  out << "done=1\n";
-  if (hold) {
-    Sleep(static_cast<DWORD>(std::wcstoul(arguments[2], nullptr, 10)));
-  }
-  LocalFree(arguments);
-  return 0;
-}
+#ifdef _WIN32
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int) { return Mark(Arguments(0, nullptr)); }
+#else
+int main(int argc, char** argv) { return Mark(Arguments(argc, argv)); }
+#endif

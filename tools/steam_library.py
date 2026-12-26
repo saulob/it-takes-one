@@ -1,4 +1,5 @@
-"""Finds It Takes Two in the Steam libraries of this PC. Reads the registry and Steam's own text files; writes nothing."""
+"""Finds It Takes Two in the Steam libraries of this PC. Reads the registry, on Linux Steam's usual folders, and Steam's own text files;
+writes nothing."""
 from __future__ import annotations
 
 import os
@@ -10,6 +11,11 @@ APP_ID = "1426210"
 CONTENT_DEPOT = "1426211"
 MAX_TEXT = 8 * 1024 * 1024
 MAX_DEPTH = 32
+FLATPAK_ID = "com.valvesoftware.Steam"
+# Below the player's home. Several may be links to one folder.
+LINUX_FOLDERS = (".steam/steam", ".steam/root", ".local/share/Steam", ".steam/debian-installation",
+                 f".var/app/{FLATPAK_ID}/data/Steam", f".var/app/{FLATPAK_ID}/.local/share/Steam", f".var/app/{FLATPAK_ID}/.steam/steam",
+                 "snap/steam/common/.local/share/Steam")
 _ESCAPES = {"n": "\n", "t": "\t", "\\": "\\", '"': '"'}
 
 
@@ -99,10 +105,21 @@ def _text(data: dict, name: str) -> str:
     return value.strip() if isinstance(value, str) else ""
 
 
+def linux_folders(environment=os.environ) -> list[str]:
+    """Where Steam keeps its files on Linux: as a package of the system, on SteamOS, from Flathub and as a snap."""
+    home = environment.get("HOME") or os.path.expanduser("~")
+    found = [os.path.join(environment["XDG_DATA_HOME"], "Steam")] if environment.get("XDG_DATA_HOME", "").startswith("/") else []
+    return [path for path in [*found, *(os.path.join(home, name) for name in LINUX_FOLDERS)] if os.path.isdir(os.path.join(path, "steamapps")) or os.path.isdir(os.path.join(path, "config"))]
+
+
+def is_flatpak(steam: Path) -> bool:
+    return f"/.var/app/{FLATPAK_ID}/" in f"{Path(steam).as_posix()}/"
+
+
 def read_registry() -> list[str]:
     """Steam's folder as every registry view records it, the user's first."""
     if sys.platform != "win32":
-        return []
+        return linux_folders()
     import winreg
     found = []
     for hive, key, name in ((winreg.HKEY_CURRENT_USER, r"Software\Valve\Steam", "SteamPath"),
@@ -118,8 +135,13 @@ def read_registry() -> list[str]:
     return found
 
 
+def _plain(path: Path) -> str:
+    """On Linux the folder itself, because Steam's own names for it are links."""
+    return os.path.normpath(path) if sys.platform == "win32" else os.path.realpath(path)
+
+
 def _key(path: Path) -> str:
-    return os.path.normcase(os.path.normpath(path))
+    return os.path.normcase(_plain(path))
 
 
 def _unique(paths) -> list[Path]:
@@ -127,8 +149,24 @@ def _unique(paths) -> list[Path]:
     for path in paths:
         if _key(path) not in seen:
             seen.add(_key(path))
-            out.append(Path(os.path.normpath(path)))
+            out.append(Path(_plain(path)))
     return out
+
+
+def apps(library: Path) -> Path:
+    """The library's folder of games; an early Steam for Linux wrote its name in another case."""
+    old = Path(library) / "SteamApps"
+    return old if not (Path(library) / "steamapps").is_dir() and old.is_dir() else Path(library) / "steamapps"
+
+
+def _outside(steam: Path, path: Path) -> Path:
+    """A library as seen from outside the sandbox of Flatpak, where the player's home is the folder Flatpak keeps for Steam."""
+    text = steam.as_posix()
+    if path.is_dir() or not is_flatpak(steam):
+        return path
+    home, own = text.partition("/.var/app/")[0], text.partition(f"/{FLATPAK_ID}/")[0] + f"/{FLATPAK_ID}"
+    moved = Path(own + path.as_posix().removeprefix(home))
+    return moved if path.as_posix().startswith(f"{home}/") and moved.is_dir() else path
 
 
 def libraries(steam: Path, notes: list[str] | None = None) -> list[Path]:
@@ -136,7 +174,7 @@ def libraries(steam: Path, notes: list[str] | None = None) -> list[Path]:
     ("1" { "path" "D:\\Games" })."""
     notes = notes if notes is not None else []
     found = [steam]
-    for source in (steam / "steamapps" / "libraryfolders.vdf", steam / "config" / "libraryfolders.vdf"):
+    for source in (apps(steam) / "libraryfolders.vdf", steam / "config" / "libraryfolders.vdf"):
         if not source.is_file():
             continue
         try:
@@ -149,7 +187,7 @@ def libraries(steam: Path, notes: list[str] | None = None) -> list[Path]:
                 continue
             path = _text(value, "path") if isinstance(value, dict) else value.strip()
             if path and Path(path).is_absolute():
-                found.append(Path(path))
+                found.append(_outside(steam, Path(path)))
     return _unique(found)
 
 
@@ -169,10 +207,10 @@ class SteamInstall:
 def read_manifest(library: Path) -> SteamInstall | None:
     """The game as Steam records it in one library; None when it is not there. The manifest also holds the owner's account
     id, which is never copied out of it."""
-    source = library / "steamapps" / f"appmanifest_{APP_ID}.acf"
+    source = apps(library) / f"appmanifest_{APP_ID}.acf"
     if not source.is_file():
         return None
-    broken = SteamInstall(library / "steamapps" / "common", library)
+    broken = SteamInstall(apps(library) / "common", library)
     try:
         state = _section(read_vdf(source), "appstate")
     except (OSError, VdfError) as error:
@@ -186,7 +224,7 @@ def read_manifest(library: Path) -> SteamInstall | None:
         broken.problem = "the Steam manifest names no valid folder"
         return broken
     build = _text(state, "buildid")
-    install = SteamInstall(library / "steamapps" / "common" / folder, library, build if build.isdigit() else "",
+    install = SteamInstall(apps(library) / "common" / folder, library, build if build.isdigit() else "",
                            {depot: _text(value, "manifest") for depot, value in _section(state, "installeddepots").items()
                             if isinstance(value, dict) and depot.isdigit() and _text(value, "manifest").isdigit()})
     if not install.path.is_dir():
@@ -207,7 +245,8 @@ def find_installs(registry=read_registry) -> tuple[list[SteamInstall], list[str]
         except OSError as error:
             notes.append(f"library {library}: {error.strerror or error}")
             continue
-        notes.append(f"library {library}: {'not here' if install is None else install.problem or 'game found'}")
+        missing = "not here" if library.is_dir() else "not available, its drive may not be connected"
+        notes.append(f"library {library}: {missing if install is None else install.problem or 'game found'}")
         if install and _key(install.path) not in seen:
             seen.add(_key(install.path))
             installs.append(install)

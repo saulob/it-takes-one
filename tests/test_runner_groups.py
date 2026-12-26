@@ -19,10 +19,15 @@ import processes
 
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 RUNNER = ROOT / "tools" / "test.ps1"
-SETS = ("campaign-smoke", "campaign-regression", "companion-core", "checkpoint-recovery", "camera-control", "patch-integrity", "save-safety", "versions", "launcher-all", "bug-report-all", "updater-all", "release-all")
-STEPS = re.findall(r"@\{ Name = '([\w-]+)'; Title = .*?\n?.*?Invoke-(?:UnitModule '(\w+)'|Python|LauncherPageTests|CompiledTests)", RUNNER.read_text(encoding="utf-8"))
+SETS = ("campaign-smoke", "campaign-regression", "companion-core", "checkpoint-recovery", "camera-control", "patch-integrity", "save-safety", "versions", "launcher-all", "bug-report-all", "updater-all", "linux-all", "release-all")
+STEPS = re.findall(r"@\{ Name = '([\w-]+)'; Title = .*?\n?.*?Invoke-(?:UnitModule '(\w+)'|Python|LauncherPageTests|CompiledTests|Linux)", RUNNER.read_text(encoding="utf-8"))
+LINUX_WORDS = {name: re.findall(r"'([^']+)'", words) for name, words in re.findall(r"Invoke-Linux '([\w-]+)' @\(([^)]*)\)", RUNNER.read_text(encoding="utf-8"))}
 COMPILES = ("real-compile", "overlay-compile", "engine-prepare", "version-compile")
-NAMES = [name for name, _ in STEPS if name not in COMPILES]
+PROTON = ("linux-proton-setup", "proton-probe-windows", "linux-proton-runtime-60s", "linux-proton-startup-20s-crash", "linux-proton-processes", "linux-proton-isolation",
+          "linux-proton-counterproofs-start", "linux-proton-counterproofs-session")
+NAMED = ("linux-real-installs", "linux-appimage-final", *PROTON)
+NAMES = [name for name, _ in STEPS if name not in COMPILES + NAMED]
+LINUX = [name for name in NAMES if name.startswith("linux-")]
 
 
 def powershell(code):
@@ -149,7 +154,51 @@ class SelectionTests(unittest.TestCase):
 
     def test_every_test_module_belongs_to_a_group(self):
         modules = {path.stem for path in (ROOT / "tests").glob("test_*.py")}
-        self.assertEqual(modules - {module for _, module in STEPS}, set())
+        linux = {word.partition(".")[0] for words in LINUX_WORDS.values() for word in words if word.startswith("test_")}
+        self.assertEqual(modules - {module for _, module in STEPS} - linux - {"test_linux_parity"}, set())
+        self.assertIn("Invoke-UnitModule 'test_linux_parity'", RUNNER.read_text(encoding="utf-8"))
+
+    def test_every_linux_group_asks_for_tests_of_its_own_and_no_class_is_left_out(self):
+        self.assertEqual(sorted(LINUX_WORDS), sorted(name for name in (*LINUX, *NAMED) if name.startswith("linux-")))
+        self.assertEqual({name for name, words in LINUX_WORDS.items() if words[0] == "proton"}, {name for name in PROTON if name.startswith("linux-")} - {"linux-proton-setup"})
+        self.assertEqual([name for name, words in LINUX_WORDS.items() if words[0] == "proton-setup"], ["linux-proton-setup"])
+        asked = [word for words in LINUX_WORDS.values() for word in words if word.startswith("test_")]
+        self.assertEqual(len(asked), len(set(asked)))
+        for path in (ROOT / "tests").glob("test_linux_*.py"):
+            named = {word.partition(".")[2] for word in asked if word.startswith(f"{path.stem}.")}
+            if named:
+                source = path.read_text(encoding="utf-8")
+                self.assertEqual(named, set(re.findall(r"^class (\w+Tests)\(", source, re.M)), path.name)
+        programs = [tuple(words[1:]) for words in LINUX_WORDS.values() if words[0] == "program"]
+        self.assertEqual(sorted(programs), [("ito-launcher-tests", "--bug-report"), ("ito-launcher-tests", "--deck"), ("ito-launcher-tests", "--launcher"), ("ito-launcher-tests", "--updates"),
+                                            ("ito-linux-tests", "--launcher"), ("ito-linux-tests", "--updates")])
+
+    def test_the_linux_issue_takes_both_systems_and_builds_first(self):
+        found = powershell("@{ issue = $script:ItoIssues[1]; second = [bool]$script:ItoIssues[2]['Build']; linux = $script:ItoLinuxGroups; named = $script:ItoNamedGroups } | ConvertTo-Json -Depth 4")
+        self.assertTrue(found["issue"]["Build"])
+        self.assertFalse(found["second"])
+        self.assertEqual((sorted(found["linux"]), sorted(found["named"])), (sorted(LINUX), sorted(NAMED)))
+        self.assertLessEqual({*LINUX, "launcher-ui", "launcher-deck", "updater-install", "multiversion"}, set(found["issue"]["Groups"]))
+        self.assertLessEqual(set(found["issue"]["Groups"]), set(NAMES))
+        self.assertFalse(set(NAMED) & set(found["issue"]["Groups"]))
+
+    def test_the_real_proton_is_a_set_of_its_own_and_in_no_other(self):
+        found = powershell(f"$every = {quoted([*NAMES, *COMPILES, *NAMED])}; $sets = @{{}}; foreach ($set in $script:ItoGroupSets.Keys) {{ $sets[$set] = @(Get-ItoSetGroups $set $every) }}; $sets | ConvertTo-Json -Depth 4")
+        self.assertEqual(sorted(found["linux-proton-real"]), sorted(PROTON))
+        self.assertEqual({name for name, groups in found.items() if set(groups) & set(NAMED)}, {"linux-proton-real"})
+
+    def test_what_was_proved_is_told_for_each_way_of_starting(self):
+        suites = "; ".join(f"New-ItoSuite '{name}' '{name}' '' '' $null" for name in ("launcher", "linux-ui", "linux-game-launch", "linux-proton-setup", "linux-proton-runtime-60s", "linux-proton-isolation"))
+        runner_file = ROOT / "tools" / "_test_runner.ps1"
+        found = powershell(f". '{runner_file}'; $s = @({suites}); foreach ($one in $s) {{ $one.State = 'PASS' }}; $all = @(Get-ItoEvidenceLines $s); $s[4].State = 'BLOCKED'; "
+                           "@{ all = $all; blocked = @(Get-ItoEvidenceLines $s); setup = @(Get-ItoEvidenceLines @($s[3])) } | ConvertTo-Json -Depth 4")
+        lines = {key: dict(re.split(r":\s+", line, maxsplit=1) for line in value) for key, value in found.items()}
+        self.assertEqual([lines["all"][kind] for kind in ("Windows native", "Linux native", "Proton, stand-in", "GE-Proton, real", "Steam Linux Runtime, real")],
+                         ["passed, 1 suite(s)"] * 3 + ["passed, 2 suite(s)"] * 2)
+        self.assertEqual(lines["blocked"]["GE-Proton, real"], "1 of 2 suites passed; linux-proton-runtime-60s BLOCKED")
+        self.assertEqual(lines["setup"]["GE-Proton, real"], "not in this run", "a download proves nothing about a start")
+        for kind in ("Official Proton, real", "Steam client, real", "Steam Deck hardware"):
+            self.assertTrue(all(value[kind].startswith("not executed") for value in lines.values()))
 
     def test_no_module_runs_in_two_groups_and_no_name_is_used_twice(self):
         modules = [module for _, module in STEPS if module]
@@ -288,6 +337,11 @@ elif mode == "refused":
 elif mode == "prepared":
     print("result of A: COMPILED 100 bytes\\nresult of B: NOT SUPPORTED the program cannot be read")
     passed()
+elif mode == "needs":
+    print("BLOCKED: no Proton here")
+    sys.exit(3)
+elif mode == "long":
+    print("test_a (m.T.test_a) ... @@ito-now Proton real | Runtime stability | 23/60 s\\n@@ito-now Proton real | Runtime stability | 24/60 s\\nok\\nRan 1 test in 0.1s\\nOK")
 elif mode == "crash":
     os._exit(-1073741819)
 elif mode in ("source", "huge", "traceback", "two", "unicode"):
@@ -540,6 +594,17 @@ class RunTests(unittest.TestCase):
         self.assertEqual([item["status"] for item in summary(folder)["suites"]], ["FAIL", "BLOCKED"], result.stdout)
         self.assertEqual(result.returncode, 1)
 
+    def test_a_suite_that_finds_nothing_to_run_with_is_blocked_and_what_it_is_at_stays_out_of_the_log(self):
+        result, folder, _ = self.synthetic.run([suite("needs", "needs"), suite("long", "long")])
+        found = summary(folder)
+        self.assertEqual((found["result"], result.returncode), ("INCOMPLETE", 3), result.stdout)
+        self.assertEqual((found["by_name"]["needs"]["status"], found["by_name"]["needs"]["reason"]), ("BLOCKED", "no Proton here"))
+        self.assertEqual(found["by_name"]["long"]["status"], "PASS")
+        log = (folder / "validation.log").read_text(encoding="utf-8")
+        self.assertNotIn("@@ito-now", log)
+        self.assertNotIn("23/60 s", log)
+        self.assertIn("test_a (m.T.test_a) ... ", log)
+
     def test_exit_codes_of_passed_incomplete_and_nothing_verified(self):
         for suites, code, state in (([suite("good", "pass")], 0, "PASSED"), ([suite("good", "pass"), suite("unbuilt", "pass", blocked="x")], 3, "INCOMPLETE"),
                                     ([suite("absent", "skip")], 3, "INCOMPLETE")):
@@ -784,9 +849,18 @@ class EstimateTests(unittest.TestCase):
                 "ConvertTo-Json @(Get-ItoProgressLines $run)")
         lines = powershell(code)
         self.assertTrue(lines[0].endswith("] 50%"), lines[0])
-        self.assertEqual(lines[4:6], ["Completed: 5/10", "Passed: 3 | Failed: 1 | Skipped: 1"])
+        self.assertEqual(lines[4:6], ["Completed: 5/10", "Passed: 3 | Failed: 1 | Skipped: 1 | Not run: 5"])
         self.assertEqual(lines[7], "ETA: Calculating")
 
+
+    def test_the_panel_names_the_platforms(self):
+        tools = str(ROOT / "tools")
+        code = (f"foreach ($n in '_common', '_progress', '_test_runner', '_linux_tests') {{ . (Join-Path '{tools}' \"$n.ps1\") }};"
+                "$suites = @('patcher', 'linux-proton' | ForEach-Object { New-ItoSuite $_ $_ '' 'Tools' $null });"
+                "$run = [pscustomobject]@{ Suites = $suites; Jobs = 2; Running = (New-Object System.Collections.Generic.List[object]); Clock = [Diagnostics.Stopwatch]::StartNew() };"
+                "foreach ($suite in $suites) { $run.Running.Add(@{ Suite = $suite; Step = $null; Activity = ''; Clock = [Diagnostics.Stopwatch]::StartNew() }) };"
+                "@{ panel = (Get-ItoProgressLines $run)[1]; path = ConvertTo-ItoWslPath 'S:\\Meus jogos\\x.AppImage' } | ConvertTo-Json")
+        self.assertEqual(powershell(code), {"panel": "Platform: Linux, Windows | Stage: Tools", "path": "/mnt/s/Meus jogos/x.AppImage"})
 
     def test_a_running_suite_moves_the_percent_and_says_what_it_does(self):
         tools = str(ROOT / "tools")
@@ -794,7 +868,7 @@ class EstimateTests(unittest.TestCase):
         with mock.patch.dict(os.environ, {"ITO_TEST_STEPS": "1"}), contextlib.redirect_stdout(printed):
             as_compile.print_step(2, 4, as_compile.SET_TITLES["C"])
         code = (f"foreach ($n in '_common', '_progress', '_test_runner') {{ . (Join-Path '{tools}' \"$n.ps1\") }};"
-                "function Suite($state, $estimate) { [pscustomobject]@{ Name = 'real-compile'; Stage = 's'; Version = ''; State = $state; Estimate = $estimate } };"
+                "function Suite($state, $estimate) { [pscustomobject]@{ Name = 'real-compile'; Stage = 's'; Platform = 'Windows'; Version = ''; State = $state; Estimate = $estimate } };"
                 "function Look($estimate, $seconds, $lines) {"
                 " $suite = Suite 'RUNNING' $estimate;"
                 " $job = @{ Suite = $suite; Step = $null; Activity = ''; Clock = [pscustomobject]@{ Elapsed = [timespan]::FromSeconds($seconds) } };"
@@ -818,7 +892,23 @@ class CommandTests(unittest.TestCase):
         listed = [line.split()[0] for line in result.stdout.splitlines() if line.strip()]
         self.assertEqual([name for name in listed if name in NAMES], NAMES)
         self.assertEqual([name for name in listed if name in SETS], list(SETS))
+        self.assertEqual([name for name in listed if name in NAMED], list(NAMED))
         self.assertNotIn("==>", result.stdout)
+
+    def test_a_platform_without_groups_of_the_selection_runs_nothing(self):
+        for platform, name in (("linux", "patcher"), ("windows", "linux-proton")):
+            result = runner("-Platform", platform, "-Filter", name)
+            self.assertEqual((result.returncode, result.stdout.strip()), (2, f"nothing of this selection runs on {platform}"))
+
+    def test_without_wsl_the_linux_suites_are_blocked_and_never_passed(self):
+        with isolated_dir("nowsl") as folder:
+            path = os.pathsep.join(entry for entry in os.environ["PATH"].split(os.pathsep) if entry and not (Path(entry) / "wsl.exe").exists())
+            result = subprocess.run([PWSH, "-NoProfile", "-NonInteractive", "-File", str(RUNNER), "-Filter", "linux-proton,linux-parity", "-LogDirectory", str(folder)], capture_output=True, text=True,
+                                    timeout=30, stdin=subprocess.DEVNULL, env=dict(os.environ, PATH=path, ITO_GAME=str(folder / "none")))
+            self.assertEqual(result.returncode, 3, result.stdout + result.stderr)
+            for line in ("VALIDATION INCOMPLETE", "Linux: 0 passed, 0 failed, 2 blocked, 0 skipped, 0 not run, 0 tests", "WSL is not installed"):
+                self.assertIn(line, result.stdout)
+            self.assertRegex(result.stdout.rstrip().splitlines()[-1], r"^Log: .+validation[.]log$")
 
     def test_a_release_set_without_every_version_runs_nothing(self):
         with isolated_dir("release") as folder:
@@ -848,7 +938,7 @@ class CommandTests(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
             self.assertIn("Runner error: ", result.stdout)
             self.assertIn("RUNNER ERROR: ", log.read_text(encoding="utf-8"))
-            self.assertEqual(result.stdout.rstrip().splitlines()[-1], windows(log))
+            self.assertEqual(result.stdout.rstrip().splitlines()[-1], f"Log: {windows(log)}")
 
     def test_a_filter_with_an_unknown_name_stops_before_any_group(self):
         for value in ("nothing-like-this", "script-lint,nothing-like-this"):

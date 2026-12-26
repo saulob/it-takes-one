@@ -236,6 +236,18 @@ function Get-ItoReport($Run, [string]$State, [switch]$Terminal) {
     $proofs = @($suites | ForEach-Object { $_.Counterproofs } | Where-Object { $_ })
     if ($proofs.Count) { "Counterproofs: $(($proofs | Measure-Object Detected -Sum).Sum) of $(($proofs | Measure-Object Total -Sum).Sum) detected" }
     "Duration: $(Format-ItoTime $Run.Clock.Elapsed.TotalSeconds)"
+    if (@($suites | Where-Object { $_.Platform -eq 'Linux' }).Count) {
+        ''
+        foreach ($platform in 'Windows', 'Linux') {
+            $own = @($suites | Where-Object { $_.Platform -eq $platform })
+            if (-not $own.Count) { continue }
+            "${platform}: $(Get-ItoCount $own 'PASS') passed, $(Get-ItoCount $own $script:ItoBadStates) failed, $(Get-ItoCount $own 'BLOCKED') blocked, $(Get-ItoCount $own 'SKIPPED') skipped, $(Get-ItoCount $own 'NOT RUN') not run, $([int]($own | Measure-Object Ran -Sum).Sum) tests"
+        }
+    }
+    if (@($suites | Where-Object { $_.Group -in $script:ItoProtonGroups }).Count) {
+        ''
+        Get-ItoEvidenceLines $suites
+    }
     if ($Run.Error) { "Runner error: $(Limit-ItoText $Run.Error)" }
     if (-not $Terminal -and @($Run.Versions).Count) {
         ''
@@ -292,8 +304,10 @@ function Write-ItoRunnerError($Record, [string]$Root, [string[]]$Output = @()) {
     $short = @('VALIDATION FAILED', '', "Runner error: $(Limit-ItoText $message)")
     $short += @($Output | Where-Object { $_ -match '\berror\b' } | Select-Object -First 5 | ForEach-Object { "  $(Hide-ItoUserName (Limit-ItoText $_))" })
     $paths = @()
+    $log = @()
     try {
         $directory = New-ItoRunDirectory $Root
+        $log = @('', "Log: $(Join-Path $directory 'validation.log')")
         $paths = @('', 'SUMMARY', (Join-Path $directory 'summary.txt'), '', 'FULL LOG', (Join-Path $directory 'validation.log'))
         $all = @("RUNNER ERROR: $message", (Hide-ItoUserName "$($Record.InvocationInfo.PositionMessage)"), (Hide-ItoUserName "$($Record.ScriptStackTrace)"))
         $all += @($Output | ForEach-Object { Hide-ItoUserName $_ })
@@ -301,5 +315,5 @@ function Write-ItoRunnerError($Record, [string]$Root, [string[]]$Output = @()) {
         [IO.File]::WriteAllLines((Join-Path $directory 'validation.log'), [string[]]$all, $utf8)
         [IO.File]::WriteAllLines((Join-Path $directory 'summary.txt'), [string[]]($short + $paths), $utf8)
     } catch { $paths = @('', "the error could not be written under ${Root}: $(Limit-ItoText $_.Exception.Message)") }
-    foreach ($line in $short + $paths) { [Console]::WriteLine($line) }
+    foreach ($line in $short + $paths + $log) { [Console]::WriteLine($line) }
 }

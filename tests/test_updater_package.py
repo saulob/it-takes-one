@@ -141,7 +141,7 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn("trg-updater.exe", release.required_files())
         config = release.UPDATE_CONFIG.read_text(encoding="utf-8")
         self.assertIn('"ItTakesOne-v"', config)
-        self.assertIn(f'"-{package_launcher.PLATFORM}"', config)
+        self.assertIn(f'"-{package_launcher.PLATFORM}.zip"', config)
         header = (ROOT / "launcher/updater/install_transaction.h").read_text(encoding="utf-8")
         self.assertIn(f'kInstalledFileList = "{release.LIST}"', header)
         refused = re.search(r"kProtectedExtensions\[\] = \{(.*?)\};", PATHS, re.S)[1]

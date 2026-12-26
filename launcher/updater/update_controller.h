@@ -29,7 +29,16 @@ enum class UpdateState {
   kFailed,
 };
 
+enum class UpdatePackageKind {
+  kZip,       // unpacked over the installation by the update helper
+  kAppImage,  // one file that takes the place of the running one
+};
+
 struct UpdateConfig {
+  UpdatePackageKind package_kind = UpdatePackageKind::kZip;
+  std::filesystem::path appimage_path;  // of the running AppImage
+  // Told true before the new version is started and false when that failed; the launcher gives up its single instance meanwhile.
+  std::function<void(bool leaving)> before_restart;
   std::string current_version;
   std::string releases_url;
   std::string user_agent;

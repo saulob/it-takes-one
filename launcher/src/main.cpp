@@ -62,12 +62,12 @@ int Run() {
     if (!recovery_error.empty()) log.Write(recovery_error);
 
     ito::AppOptions options;
-    options.root = root;
+    options.root = options.resources = root;
     options.version = ITO_MOD_VERSION;
     options.updater = std::make_unique<trg::update::UpdateController>(ito::MakeUpdateConfig(root, &log));
     options.log = &log;
-    options.backend = std::make_unique<ito::PythonBackend>(root);
-    options.report_backend = std::make_unique<ito::PythonBackend>(root);
+    options.backend = std::make_unique<ito::PythonBackend>(root, root);
+    options.report_backend = std::make_unique<ito::PythonBackend>(root, root);
     // Goes away with the window.
     options.opened = [&](ito::Host& host) {
         SetPropW(static_cast<HWND>(host.native_window()), kWindowProperty, reinterpret_cast<HANDLE>(static_cast<ULONG_PTR>(WindowMark(key))));

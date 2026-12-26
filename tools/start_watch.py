@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import compile_dialog
+import linux_processes
 import processes
 
 PROCESS_QUERY_INFORMATION, PROCESS_VM_READ, PROCESS_QUERY_LIMITED_INFORMATION = 0x0400, 0x0010, 0x1000
@@ -73,7 +74,10 @@ class Work:
 
 
 class Probe:
-    """One process seen from outside. On anything but Windows, or without the right to look, it answers nothing."""
+    """One process seen from outside. Without the right to look it answers nothing. Windows are seen on Windows only: other systems have no
+    way to list them that works in every session."""
+
+    sees_windows = sys.platform == "win32"
 
     def __init__(self, pid: int):
         self.pid, self.handle, self.kernel = pid, None, None
@@ -97,6 +101,9 @@ class Probe:
             self.handle = None
 
     def work(self) -> Work | None:
+        if sys.platform != "win32":
+            seen = linux_processes.work(self.pid)
+            return Work(*seen) if seen else None
         if not self.handle:
             return None
         times, counters = (ctypes.c_ulonglong * 4)(), (ctypes.c_ulonglong * 6)()
@@ -111,6 +118,8 @@ class Probe:
 
     def libraries(self) -> set[str]:
         """Lower-case names of the libraries loaded now."""
+        if sys.platform != "win32":
+            return linux_processes.libraries(self.pid)
         if not self.handle:
             return set()
         modules, needed = (ctypes.c_void_p * 1024)(), ctypes.c_ulong()
@@ -287,7 +296,7 @@ class StartWatch:
         if self.movie is None or "movie closed" in self.keys:
             return
         playing = self.probe.uses(self.movie)
-        window = f"the window is {self.place}" if self.place else "no window is visible"
+        window = f"the window is {self.place}" if self.place else "no window is visible" if self.probe.sees_windows else "windows are not observed on this system"
         if self.hung_since is not None:
             window += " and does not respond"
         if playing and self.movie_since is None:
@@ -315,7 +324,7 @@ class StartWatch:
     def heartbeat(self, now: float) -> None:
         work = self.probe.work()
         visible = [window for window in self.shown.values() if window.visible]
-        window = "no window" if not self.shown else "no visible window" if not visible else f"window {'not responding' if self.hung_since is not None else 'responding'}"
+        window = "windows are not observed on this system" if not self.probe.sees_windows else "no window" if not self.shown else "no visible window" if not visible else f"window {'not responding' if self.hung_since is not None else 'responding'}"
         if work is None:
             self.log.session(f"start +{now:.0f} s: still starting, {window}; its work cannot be read")
             return
@@ -342,7 +351,7 @@ class StartWatch:
         except OSError:
             pass
         self.log.session("start timeline: " + ("; ".join(f"+{at:.1f} s {text}" for at, text in self.in_order()) or "nothing was seen"))
-        missing = [text for key, text in (("visible", "a visible window"), ("menu", "the main menu"), ("event", "an event of the mod")) if key not in self.keys]
+        missing = [text for key, text in (("visible", "a visible window"), ("menu", "the main menu"), ("event", "an event of the mod")) if key not in self.keys and (key != "visible" or self.probe.sees_windows)]
         if self.movie is not None and "movie" not in self.keys:
             missing.append("the opening video")
         if missing:

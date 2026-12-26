@@ -497,6 +497,9 @@ void UpdateController::StartDownload() {
     }
 
     worker_phase_ = 1;
+    if (config.package_kind == UpdatePackageKind::kAppImage) {
+      return IsAppImageFile(download_path) ? std::string() : std::string("The downloaded update is not an AppImage for this system.");
+    }
     ZipLimits limits;
     if (!ExtractZip(download_path, staging_path, limits, error)) {
       return error;
@@ -582,6 +585,20 @@ bool UpdateController::BeginInstall() {
   }
 
   std::string error;
+  if (config_.package_kind == UpdatePackageKind::kAppImage) {
+    if (config_.before_restart) {
+      config_.before_restart(true);
+    }
+    if (!ApplyAppImageUpdate(download_path_, config_.appimage_path, config_.restart_arguments, error)) {
+      if (config_.before_restart) {
+        config_.before_restart(false);
+      }
+      Fail(error, RetryKind::kInstall, false);
+      return false;
+    }
+    Log(config_, "The new AppImage is in place and was started");
+    return true;
+  }
   const std::filesystem::path helper_source = config_.install_dir / "trg-updater.exe";
   const std::filesystem::path helper = workspace_ / "trg-updater.exe";
   std::error_code ec;

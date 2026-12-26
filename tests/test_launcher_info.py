@@ -23,7 +23,7 @@ DOCUMENTS = [ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))]
 
 def table(name):
     body = re.search(rf"{name}\[\] = \{{(.*?)\n\}};", INFO, re.S)[1]
-    return [re.findall(r'"([^"]*)"', line) for line in body.strip().splitlines()]
+    return [re.findall(r'"([^"]*)"', line) for line in body.strip().splitlines() if not line.startswith("#")]
 
 
 def text_of(name):
@@ -68,7 +68,7 @@ class AboutTests(unittest.TestCase):
 
     def test_every_credit_has_its_license_in_the_package(self):
         shipped = LICENSES[LICENSES.index("function Get-ItoLauncherLicenses"):]
-        shipped += " ".join(path.stem for path in (ROOT / "launcher/licenses").glob("*.txt"))
+        shipped += " ".join(path.stem for folder in ("launcher/licenses", "packaging/linux/licenses") for path in (ROOT / folder).glob("*.txt"))
         for name, _author, _license in table("kCredits"):
             if name == "Python":
                 continue  # its LICENSE.txt is part of the runtime folder
@@ -157,8 +157,8 @@ class SimplicityTests(unittest.TestCase):
 class WindowTests(unittest.TestCase):
     def test_the_game_is_brought_forward_in_one_place_and_never_kept_on_top(self):
         sources = {path.name: path.read_text(encoding="utf-8") for path in SOURCES.glob("*.cpp")}
-        self.assertEqual({name for name, text in sources.items() if re.search(r"\bSetForegroundWindow\(", text)}, {"handover.cpp", "main.cpp"})
-        self.assertEqual(len(re.findall(r"\bSetForegroundWindow\(", sources["handover.cpp"])), 1)
+        self.assertEqual({name for name, text in sources.items() if re.search(r"\bSetForegroundWindow\(", text)}, {"desktop_win32.cpp", "main.cpp"})
+        self.assertEqual(len(re.findall(r"\bSetForegroundWindow\(", sources["desktop_win32.cpp"])), 1)
         for name, text in sources.items():
             for call in ("TOPMOST", "ALWAYS_ON_TOP", "SetWindowPos", "BringWindowToTop", "AttachThreadInput"):
                 self.assertNotIn(call, text, name)
@@ -195,7 +195,9 @@ class ReportTests(unittest.TestCase):
         python = [ROOT / "tools" / name for name in package_launcher.TOOLS]
         network = re.compile(r"winhttp|wininet|urllib\.request|http\.client|\bsocket\b|\bcurl\b|webhook", re.I)
         self.assertEqual([path.name for path in [*SOURCES.glob("*.*"), *python] if network.search(path.read_text(encoding="utf-8", errors="replace"))],
-                         ["report_http.py"])
+                         ["process_posix.cpp", "single_instance.cpp", "report_http.py"])
+        for name in ("process_posix.cpp", "single_instance.cpp"):
+            self.assertNotRegex((SOURCES / name).read_text(encoding="utf-8"), r"\bAF_INET|\bgetaddrinfo\b|\bgethostbyname", f"{name} talks to processes of this PC only")
         urls = {url for path in [*SOURCES.glob("*.*"), *python] for url in re.findall(r"https?://[^\s\"')]+", path.read_text(encoding="utf-8", errors="replace"))}
         own = {text_of(name) for name in ("kSponsorUrl", "kProjectUrl", "kDeveloperUrl")}
         self.assertEqual({url for url in urls if "schemas.microsoft.com" not in url} - own - {"https://"}, {report_service.ENDPOINT,

@@ -9,21 +9,28 @@
   reported, not deleted. A run writes validation.log, summary.txt, summary.json and suites\*.log while it goes, also when
   cancelled. The terminal shows each failure once, cut short, with the versions it affects; the logs keep every line.
   Gameplay, UI, controller and audio are validated manually in game.
+  The linux-* groups run the native Linux launcher's tests in the WSL distribution UbuntuBuild, which this script starts by itself;
+  without it, or with test programs older than their sources, they are blocked and say why.
+  linux-proton-setup downloads a pinned GE-Proton and Steam Linux Runtime into this project's folder of UbuntuBuild, about 0.8 GB, and keeps them;
+  linux-proton-real starts a small program of Windows with them, compiled by this script, in the game's place.
 .PARAMETER Filter
   Runs only the groups whose name matches one of these wildcard patterns, or the groups of a set by its exact name: campaign-smoke,
   campaign-regression, companion-core, checkpoint-recovery, camera-control, patch-integrity, save-safety, versions, launcher-all,
-  bug-report-all, updater-all, release-all, release-compile. A group in several sets runs once. A pattern that matches nothing ends the
+  bug-report-all, updater-all, linux-all, linux-proton-real, release-all, release-compile. A group in several sets runs once. A pattern that matches nothing ends the
   run before any test. release-all and release-compile need a folder of every supported version in -Game and run nothing without it.
 .PARAMETER Issue
   Runs only the groups that prove the correction of one or more issues, by number: -Issue 2 or -Issue 2,5. An unknown number ends the
-  run before any test. It cannot be combined with -Filter. The version groups compare every folder of -Game.
+  run before any test. It cannot be combined with -Filter. The version groups compare every folder of -Game. -Issue 1 compiles the test
+  programs of both systems first, as -BuildLauncherTests does.
+.PARAMETER Platform
+  all (the default), windows or linux: which part of the selected groups runs.
 .PARAMETER List
   Lists the groups, the sets and the issues and exits.
 .PARAMETER Detail
   Prints the whole output of every suite instead of the progress panel.
 .PARAMETER BuildLauncherTests
   Compiles the launcher's test programs (ito-launcher-tests, ito-update-tests and ito-update-helper-tests, not the launcher) before the
-  groups run. Without it launcher-ui, bug-report-ui, updater-ui, updater-config and updater-install are blocked when they are missing or
+  groups run, and the ones for Linux when a linux-* group is selected. Without it launcher-ui, launcher-deck, bug-report-ui, updater-ui, updater-config and updater-install are blocked when they are missing or
   older than their sources.
 .PARAMETER UpdaterUI
   Manual test, run by a person: it OPENS THE LAUNCHER. Builds ito-updater-ui and trg-updater and updates a throwaway launcher folder under
@@ -53,6 +60,10 @@
 .EXAMPLE
   .\tools\test.ps1 -Issue 2 -Jobs 4
 .EXAMPLE
+  .\tools\test.ps1 -Issue 1 -Jobs 4
+.EXAMPLE
+  .\tools\test.ps1 -Filter linux-proton, linux-game-launch -Jobs 2
+.EXAMPLE
   .\tools\test.ps1 -Game 'D:\Steam\steamapps\common\ItTakesTwo', 'D:\EA Games\It Takes Two' -Filter versions, campaign-regression
 .EXAMPLE
   .\tools\test.ps1 -RealCompile -Filter real-compile
@@ -74,7 +85,7 @@
 #>
 [CmdletBinding()]
 param([string[]]$Filter = @(), [string[]]$Issue = @(), [switch]$List, [switch]$Detail, [switch]$RealCompile, [switch]$BuildLauncherTests, [switch]$UpdaterUI, [string[]]$Game = @(),
-    [ValidateRange(1, 4)][int]$Jobs = 1, [string]$LogDirectory = '')
+    [ValidateRange(1, 4)][int]$Jobs = 1, [ValidateSet('all', 'windows', 'linux')][string]$Platform = 'all', [string]$LogDirectory = '')
 
 . (Join-Path $PSScriptRoot '_common.ps1')
 . (Join-Path $PSScriptRoot '_test_groups.ps1')
@@ -83,11 +94,13 @@ param([string[]]$Filter = @(), [string[]]$Issue = @(), [switch]$List, [switch]$D
 . (Join-Path $PSScriptRoot '_test_history.ps1')
 . (Join-Path $PSScriptRoot '_test_runner.ps1')
 . (Join-Path $PSScriptRoot '_test_report.ps1')
+. (Join-Path $PSScriptRoot '_linux_tests.ps1')
 $root = $script:RepoRoot
 $buildOutput = New-Object System.Collections.Generic.List[string]
 trap {
     $known = Get-Variable validation -ValueOnly -ErrorAction Ignore
     if (-not $known) { $known = if ($LogDirectory) { Join-Path $LogDirectory 'validation' } else { Join-Path $root 'build\logs\validation' } }
+    if (Get-Command Stop-ItoLinuxHost -ErrorAction Ignore) { Stop-ItoLinuxHost }
     Write-ItoRunnerError $_ $known $buildOutput.ToArray()
     exit 1
 }
@@ -127,6 +140,12 @@ function Invoke-CompiledTests([string]$Target, [string]$Part) {
 # The page tests draw on SDL's dummy driver: no window, sound or real child process of the game.
 function Invoke-LauncherPageTests([string]$Part) { return Invoke-CompiledTests 'ito-launcher-tests' $Part }
 
+# One command of tools\test-linux.sh, blocked with the reason when its host is not there. The host ends the command first.
+function Invoke-Linux([string]$Group, [string[]]$Words, [string[]]$More = @()) {
+    if ($script:ItoLinuxProblem) { return New-Command '' -Blocked $script:ItoLinuxProblem }
+    return New-Command 'wsl.exe' (Get-ItoLinuxWords $Group $(if ($linuxLimits.ContainsKey($Group)) { $linuxLimits[$Group] } else { $linuxSeconds }) ($Words + $More))
+}
+
 # What the version checks of the launcher say about one folder; static identification, not an engine or gameplay check.
 function Get-ItoGameVersion([string]$Folder, [int]$Seconds = 120) {
     $code = 'import json,sys; sys.path.insert(0, sys.argv[1]); from pathlib import Path; import game_versions as g; r = g.inspect(Path(sys.argv[2])); ' +
@@ -153,12 +172,6 @@ function Get-ItoGameVersion([string]$Folder, [int]$Seconds = 120) {
                 "executable $($report.exe_size) bytes, linked $($report.exe_linked)",
                 "mod: $(if ($report.compatible) { 'compatible' } else { "needs an adaptation - $($report.reason)" })") }
     } catch { return @{ Name = 'unidentified'; Info = @("folder $Folder", "identification failed: $($_.Exception.Message)") } }
-}
-
-if ($BuildLauncherTests) {
-    $toolchain = Get-ItoToolchain
-    Sync-ItoDependencies
-    Invoke-ItoLoggedBuild { Invoke-ItoLauncherBuild $toolchain @('ito-launcher-tests', 'ito-update-tests', 'ito-update-helper-tests') } $buildOutput
 }
 
 $steps = @(
@@ -210,6 +223,8 @@ $steps = @(
         Invoke-UnitModule 'test_start_watch' } },
     @{ Name = 'launcher-ui'; Title = 'Launcher pages without a window (SDL dummy driver): protocol, opening that runs only status, Steam asked on request, installation after the click, any version playable once installed, failures with Try Again and Cancel, automatic repair, help before and after the installation, Play and About at 100/150/225% and small sizes, header art, title and author link from 100 to 225%, About buttons and links, contrast, Tab order, Enter and Escape, sponsor link only when pressed, frames at rest, running, minimized and during a move, saved window, simulated backend process'; Run = {
         Invoke-LauncherPageTests '--launcher' } },
+    @{ Name = 'launcher-deck'; Title = 'The launcher on whole screens from 1280x720 to 3840x2160 and ultrawide, and with a controller alone, without a window'; Run = {
+        Invoke-LauncherPageTests '--deck' } },
     @{ Name = 'bug-report-ui'; Title = 'Bug Report page without a window (SDL dummy driver): log list and choice, description limits and Unicode, preview, sending, failures, cancel, closing, My reports, replies and answers, at 100/150/225%, by keyboard alone'; Run = {
         Invoke-LauncherPageTests '--bug-report' } },
     @{ Name = 'updater'; Title = 'What the shipped updater can do, read from its sources and its build: the releases of this project only, no way to point it elsewhere, no administrator rights, nothing ended by force, test programs never shipped, one version number; the manual simulation waits for the helper, keeps its server and names wrong files'; Run = {
@@ -485,7 +500,72 @@ $steps = @(
     @{ Name = 'attic-finale-control'; Title = 'A Grand Finale E5C9A7 (log 088, reports ITO-N5TG6D, ITO-Q37X53, ITO-4J7UYK): the shipped hand-over and switch give the human each of the three walks once, from every checkpoint, with May and Cody as human; no change inside a sequence, no way back to the held character, a controller that does not move, screen and HUD; the original kiss finished by one controller with a leftover task, early release, no hold without the human, two players unchanged, F5 line; the ending loaded directly before a camera exists (log 089)'; Run = {
         Invoke-UnitModule 'test_e5c9a7' } },
     @{ Name = 'scripts'; Title = 'Script checks (script-lint, including ternaries that mix GetName() FName with FString literals, rejected by the game compiler at build 041, number casts that start a concatenation and a parameter named Name in a capability class, both rejected at build 043), manifest, and read-only checks of the real install when present'; Run = {
-        Invoke-UnitModule 'test_scripts' } }
+        Invoke-UnitModule 'test_scripts' } },
+    @{ Name = 'linux-launcher'; Title = 'Native Linux launcher: the folder of the player''s files outside the AppImage, one launcher for each folder, its environment, Gaming Mode, folders of the folder window, the package''s own Python'; Run = {
+        Invoke-Linux 'linux-launcher' @('program', 'ito-linux-tests', '--launcher') } },
+    @{ Name = 'linux-ui'; Title = 'The launcher pages on Linux without a window: the tests of launcher-ui, with the player''s own fonts'; Run = {
+        Invoke-Linux 'linux-ui' @('program', 'ito-launcher-tests', '--launcher') } },
+    @{ Name = 'linux-steam-deck'; Title = 'Steam Deck: every page from 1280x720 to 3840x2160 and ultrawide, everything reached and used with a controller, Gaming Mode, on real ImGui frames without a window'; Run = {
+        Invoke-Linux 'linux-steam-deck' @('program', 'ito-launcher-tests', '--deck') } },
+    @{ Name = 'linux-bug-report-ui'; Title = 'The Bug Report page on Linux without a window: the tests of bug-report-ui'; Run = {
+        Invoke-Linux 'linux-bug-report-ui' @('program', 'ito-launcher-tests', '--bug-report') } },
+    @{ Name = 'linux-updater-ui'; Title = 'The update banner on Linux without a window: the tests of updater-ui'; Run = {
+        Invoke-Linux 'linux-updater-ui' @('program', 'ito-launcher-tests', '--updates') } },
+    @{ Name = 'linux-updater'; Title = 'The update of an AppImage from a server of this PC: the right file, size, SHA-256, replacement, restart from the new file, the old version kept when the new one does not start, read-only and full disks, an interrupted update'; Run = {
+        Invoke-Linux 'linux-updater' @('program', 'ito-linux-tests', '--updates') } },
+    @{ Name = 'linux-python-runtime'; Title = 'The Python of the package: every tool imported without a Python of the system, a foreign one in the environment, a read-only folder, a secure connection, names in the right case, its pinned origin'; Run = {
+        Invoke-Linux 'linux-python-runtime' @('python', 'test_linux_python') } },
+    @{ Name = 'linux-backend'; Title = 'The launcher backend on Linux: start timeline, slow and hung starts, session log, start times, crash reports'; Run = {
+        Invoke-Linux 'linux-backend' @('python', 'test_start_watch', 'test_start_times', 'test_session_log', 'test_crash_report') } },
+    @{ Name = 'linux-steam-discovery'; Title = 'Steam on Linux: installed, SteamOS and Flatpak, more libraries, a card, spaces and Unicode, damaged files, a library that is not connected, a folder chosen by hand'; Run = {
+        Invoke-Linux 'linux-steam-discovery' @('python', 'test_linux_steam.DetectionTests', 'test_steam_detection', 'test_game_discovery') } },
+    @{ Name = 'linux-proton'; Title = 'The compatibility tool: the one chosen in Steam and never another, official, Experimental and GE-Proton, its container, Flatpak, paths by the drives of the prefix, every refusal'; Run = {
+        Invoke-Linux 'linux-proton' @('python', 'test_linux_steam.SelectionTests', 'test_linux_steam.FlatpakCommandTests', 'test_linux_launch.RefusalTests', 'test_linux_launch.PathTests') } },
+    @{ Name = 'linux-game-launch'; Title = 'The start through Proton with stand-ins for Steam, its container, Proton and the game: every argument, a clean environment, the game followed after its starter ended, early ends, other games untouched, two starts at once'; Run = {
+        Invoke-Linux 'linux-game-launch' @('python', 'test_linux_launch.StartTests', 'test_linux_launch.FollowTests', 'test_linux_launch.SessionTests', 'test_linux_launch.CheckTests') } },
+    @{ Name = 'linux-save-isolation'; Title = 'Saves on Linux: written to the launcher''s folder only, the original ones byte for byte, a start refused when they could mix, kept after a reinstallation and a moved folder'; Run = {
+        Invoke-Linux 'linux-save-isolation' @('python', 'test_linux_launch.SaveTests') } },
+    @{ Name = 'linux-install'; Title = 'Installation on Linux: the tests of installation, install-safety and mod-management, links, names in another case, full and read-only disks, the lock'; Run = {
+        Invoke-Linux 'linux-install' @('python', 'test_linux_install.FileTests', 'test_linux_install.CommandTests', 'test_launcher_install', 'test_install_safety', 'test_launcher_mod') } },
+    @{ Name = 'linux-patches'; Title = 'Patches and versions of the game on Linux: the tests of patcher, script-cache, version-detection, multiversion, prepare and incremental'; Run = {
+        Invoke-Linux 'linux-patches' @('python', 'test_patcher', 'test_script_cache', 'test_version_detection', 'test_multiversion', 'test_prepare', 'test_incremental') } },
+    @{ Name = 'linux-real-installs'; Title = 'Every game folder of -Game read by the Linux launcher where UbuntuBuild mounts it: found, named, every patch, the order of the paks and the command Proton would get; read only, no process for the game'; Run = {
+        Invoke-Linux 'linux-real-installs' @('games', 'test_linux_installs') @(@("$($folders.Count)") + @(@($folders) + @($everyFolder | Where-Object { $_ -notin $folders }) | ForEach-Object { ConvertTo-ItoWslPath $_ })) } },
+    @{ Name = 'linux-faster-start'; Title = 'Scripts prepared through Proton by a stand-in for the engine: away from every save, reused, made again when something changed, dropped when the game did not load them; the tests of fast-start. The real engine is not started'; Run = {
+        Invoke-Linux 'linux-faster-start' @('python', 'test_linux_install.PreparationTests', 'test_fast_start') } },
+    @{ Name = 'linux-bug-report'; Title = 'Bug reports on Linux: facts of the system, Proton and Steam Deck, every way a start ends told apart, nothing private; the tests of bug-report, privacy, client, history, feedback, F5 and crash reports'; Run = {
+        Invoke-Linux 'linux-bug-report' @('python', 'test_linux_facts', 'test_bug_report', 'test_report_privacy', 'test_report_client', 'test_report_history', 'test_report_feedback', 'test_report_f5', 'test_report_crash', 'test_log_privacy') } },
+    @{ Name = 'linux-appimage'; Title = 'An AppDir put together by the release script with a stand-in for the launcher: contents, libraries, glibc, licenses, no private path, every planted fault refused, AppRun from an odd folder; not the finished AppImage'; Run = {
+        Invoke-Linux 'linux-appimage' @('python', 'test_linux_package') } },
+    @{ Name = 'linux-parity'; Title = 'The same input on Windows and Linux: detection, installation, the same pak byte for byte, arguments, saves, removal, results of a session, reports, commands and the files of both packages'; Run = {
+        $facts = Invoke-Linux 'linux-parity' @('facts')
+        if ($facts.Blocked) { return $facts }
+        $script:linuxFacts = ConvertTo-Json -Compress @($facts.Arguments)
+        Invoke-UnitModule 'test_linux_parity' } },
+    @{ Name = 'linux-mutations'; Title = 'Breaks the Linux support on purpose in a copy and expects its tests to notice for the right reason'; Run = {
+        Invoke-Linux 'linux-mutations' @('python', 'test_linux_mutations') } },
+    @{ Name = 'linux-mutations-native'; Title = 'Breaks the native launcher and its update on purpose, compiles the broken part and expects its tests to notice'; Run = {
+        Invoke-Linux 'linux-mutations-native' @('python', 'test_linux_mutations_native') } },
+    @{ Name = 'linux-appimage-final'; Title = 'The finished AppImage of dist: its runtime, checksum, contents and start, with and without FUSE; only by this name, after tools\package-linux.sh'; Run = {
+        $image = Join-Path $root "dist\ItTakesOne-v$(Get-ItoModVersion)-x86_64.AppImage"
+        if (-not (Test-Path -LiteralPath $image)) { return New-Command '' -Blocked "$(Split-Path -Leaf $image) is not in dist: tools\build.ps1 -LinuxPackage" }
+        Invoke-Linux 'linux-appimage-final' @('image', (ConvertTo-ItoWslPath $image)) } },
+    @{ Name = 'linux-proton-setup'; Title = 'The real Proton of these tests: pinned downloads kept in this project''s folder of UbuntuBuild, hashes, unpacking that never leaves its folder, interrupted downloads, repair, nothing of it in the packages; downloads what is missing'; Run = {
+        Invoke-Linux 'linux-proton-setup' @('proton-setup', 'test_linux_proton_setup') } },
+    @{ Name = 'proton-probe-windows'; Title = 'The program of the Proton tests run by the launcher on Windows itself: 60 seconds, errors after 20 seconds, a process that makes the game and ends, saves, arguments, the next start'; Run = {
+        if (Test-Path -LiteralPath $protonProbe) { Invoke-UnitModule 'test_probe_windows' } else { New-Command '' -Blocked 'ito-proton-probe is not compiled' } } },
+    @{ Name = 'linux-proton-runtime-60s'; Title = 'The same program for 60 seconds through the launcher, the real GE-Proton and the real Steam Linux Runtime: a sign of life every second, the mod''s answer, saves, log and a normal end'; Run = {
+        Invoke-Linux 'linux-proton-runtime-60s' @('proton', 'test_linux_proton_real.RuntimeTests') } },
+    @{ Name = 'linux-proton-startup-20s-crash'; Title = 'An error and a Windows exception after 20 seconds through the real Proton, before and after the mod answered: told as what they are, nothing left running, the next start works'; Run = {
+        Invoke-Linux 'linux-proton-startup-20s-crash' @('proton', 'test_linux_proton_real.CrashTests') } },
+    @{ Name = 'linux-proton-processes'; Title = 'Processes through the real Proton: one that makes the game and ends, helpers, a start that never becomes the game, a silent one, programs of others untouched'; Run = {
+        Invoke-Linux 'linux-proton-processes' @('proton', 'test_linux_proton_real.ProcessTests') } },
+    @{ Name = 'linux-proton-isolation'; Title = 'Paths with spaces, accents and signs, links, a card, saves by the known folders of Windows, refused writes and the environment of an AppImage, through the real Proton'; Run = {
+        Invoke-Linux 'linux-proton-isolation' @('proton', 'test_linux_proton_real.PathTests', 'test_linux_proton_real.IsolationTests') } },
+    @{ Name = 'linux-proton-counterproofs-start'; Title = 'Breaks the real start on purpose, first half: another Proton, Wine alone, another prefix, lost and invented exit codes, the wrong process, no next start'; Run = {
+        Invoke-Linux 'linux-proton-counterproofs-start' @('proton', 'test_linux_proton_counterproofs.ToolTests', 'test_linux_proton_counterproofs.EndTests', 'test_linux_proton_counterproofs.CountTests') } },
+    @{ Name = 'linux-proton-counterproofs-session'; Title = 'Breaks the real session on purpose, second half: early ends, no signs of life, processes left, ignored limits, lost arguments and lines, other save folders'; Run = {
+        Invoke-Linux 'linux-proton-counterproofs-session' @('proton', 'test_linux_proton_counterproofs.TimeTests', 'test_linux_proton_counterproofs.FileTests') } }
 )
 
 if ($RealCompile) {
@@ -499,12 +579,13 @@ if ($RealCompile) {
         Invoke-Python @((Join-Path $root 'tools\as_compile.py'), 'version', '--game', $Folder) } }
 }
 
-$known = @($steps | ForEach-Object { $_.Name })
+$protonProbe = Join-Path $script:ItoLauncherBuild 'bin\ito-proton-probe.exe'
+$known = @($steps | ForEach-Object { $_.Name } | Where-Object { $_ -notin $script:ItoNamedGroups })
 if ($List) {
     foreach ($step in $steps) { '{0,-16} {1}' -f $step.Name, $step.Title }
     ''
     'sets (-Filter <set>):'
-    foreach ($set in $script:ItoGroupSets.Keys) { '{0,-20} {1} ({2} groups)' -f $set, $script:ItoGroupSets[$set].Title, @(Get-ItoSetGroups $set @($known + $script:ItoCompileGroups | Select-Object -Unique)).Count }
+    foreach ($set in $script:ItoGroupSets.Keys) { '{0,-20} {1} ({2} groups)' -f $set, $script:ItoGroupSets[$set].Title, @(Get-ItoSetGroups $set @($known + $script:ItoCompileGroups + $script:ItoNamedGroups | Select-Object -Unique)).Count }
     ''
     'issues (-Issue <number>):'
     foreach ($number in @($script:ItoIssues.Keys | Sort-Object)) { '{0,-20} {1} ({2} groups)' -f $number, $script:ItoIssues[$number].Title, $script:ItoIssues[$number].Groups.Count }
@@ -519,12 +600,18 @@ if ($Issue.Count) {
     $Filter = @($issues | ForEach-Object { $script:ItoIssues[$_].Groups } | Select-Object -Unique)
 }
 $asked = @(Split-ItoFilter $Filter)
+$named = @($asked) + @($asked | Where-Object { $_ -eq 'linux-proton-real' } | ForEach-Object { $script:ItoProtonGroups })
+$known = @($steps | ForEach-Object { $_.Name } | Where-Object { $_ -in $known -or $_ -in $named })
 $needEngine = @($asked | Where-Object { $_ -in $script:ItoCompileGroups + 'release-compile' })
 if ($needEngine.Count -and -not $RealCompile) { Write-Host "$($needEngine -join ', ') starts the game's executable without a window: add -RealCompile"; exit 2 }
 
 $selection = Select-ItoGroups $known $Filter
 if ($selection.Unmatched.Count) { Write-Host "no group matches: $($selection.Unmatched -join ', ')"; exit 2 }
 $selected = @($steps | Where-Object { $_.Name -in $selection.Names })
+if ($Platform -ne 'all') {
+    $selected = @($selected | Where-Object { ($_.Name -like 'linux-*') -eq ($Platform -eq 'linux') })
+    if (-not $selected.Count) { Write-Host "nothing of this selection runs on $Platform"; exit 2 }
+}
 
 $games = @($Game | ForEach-Object { $_ -split ';' } | Where-Object { $_ } | ForEach-Object { (Resolve-Path -LiteralPath $_).ProviderPath } | Select-Object -Unique)
 foreach ($folder in $games) {
@@ -572,8 +659,32 @@ $selected = @(Expand-ItoGames $selected $games $once | Where-Object { $_.Name -n
 if (-not $selected.Count) { Write-Host 'version-compile needs the folder of another version: -Game'; exit 2 }
 
 $gameSets = @{ 'Version compatibility' = @(Get-ItoSetGroups 'versions' $known); 'Tools and launcher' = $script:ItoToolGroups }
-$alone = 'real-compile', 'overlay-compile', 'engine-prepare', 'version-compile', 'fast-start', 'compile-harness', 'progress', 'session-log', 'build-cli', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'bug-report-ui', 'updater-ui', 'updater-config', 'updater-install', 'bug-report-mutations', 'runner-groups'
+$alone = 'linux-ui', 'linux-mutations-native', 'launcher-deck', 'real-compile', 'overlay-compile', 'engine-prepare', 'version-compile', 'fast-start', 'compile-harness', 'progress', 'session-log', 'build-cli', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'bug-report-ui', 'updater-ui', 'updater-config', 'updater-install', 'bug-report-mutations', 'runner-groups'
 $limits = @{ 'real-compile' = 1800; 'overlay-compile' = 1800; 'version-compile' = 1800; 'api-check' = 1800; 'real-installs' = 1800; 'engine-prepare' = 7200 }
+$linux = @($selected | Where-Object { $_.Name -like 'linux-*' })
+$build = $BuildLauncherTests -or @($issues | Where-Object { $script:ItoIssues[$_]['Build'] }).Count
+if ($build -and $Platform -ne 'linux') {
+    $toolchain = Get-ItoToolchain
+    Sync-ItoDependencies
+    Invoke-ItoLoggedBuild { Invoke-ItoLauncherBuild $toolchain @('ito-launcher-tests', 'ito-update-tests', 'ito-update-helper-tests') } $buildOutput
+}
+if (@($selected | Where-Object { $_.Name -in $script:ItoProtonGroups -and $_.Name -ne 'linux-proton-setup' }).Count) {
+    Invoke-ItoLoggedBuild { Invoke-ItoLauncherBuild (Get-ItoToolchain) @('ito-proton-probe') } $buildOutput
+    $build = $true
+}
+$linuxSeconds = 420
+# A download of some hundred megabytes, and thousands of scripts of each version through the mount of a Windows drive.
+$linuxLimits = @{ 'linux-proton-setup' = 1500; 'linux-real-installs' = 1500 }
+if ($linux.Count) {
+    Write-Host "$(if ($build) { 'Building and preparing' } else { 'Preparing' }) the Linux tests in $script:ItoLinuxDistro"
+    $said = New-Object System.Collections.Generic.List[string]
+    Start-ItoLinuxHost ([bool]$build) 4 { param([string]$Line) $said.Add($Line) }
+    $buildOutput.AddRange($said)
+    if ($script:ItoLinuxProblem) {
+        Write-Host "The Linux suites are blocked: $script:ItoLinuxProblem"
+        foreach ($line in @($said | Where-Object { $_ -match '\berror\b' } | Select-Object -First 5)) { Write-Host "  $(Limit-ItoText $line)" }
+    }
+}
 $suites = @(foreach ($step in $selected) {
         $group = $step.Name -replace '@\d+$', ''
         $folder = if ($games.Count) { $step.Game } elseif ($folders.Count) { $folders[0] } else { '' }
@@ -582,10 +693,14 @@ $suites = @(foreach ($step in $selected) {
         $environment = @{}
         if ($games.Count) { $environment['ITO_GAME'] = $step.Game; $environment['ITO_GAMES'] = $games -join ';'; $environment['ITO_FOLDERS'] = $everyFolder -join ';' }
         if ($group -eq 'engine-prepare') { $environment['ITO_ENGINE_PREPARE'] = '1' }
+        $own = & $step.Run $folder
+        if ($group -eq 'proton-probe-windows') { $environment['ITO_PROTON_PROBE'] = $protonProbe }
+        if ($group -eq 'linux-parity' -and -not $own.Blocked) { $environment['ITO_LINUX_FACTS'] = $script:linuxFacts }
         $stage = 'Campaign regression'
         foreach ($name in $gameSets.Keys) { if ($group -in $gameSets[$name]) { $stage = $name } }
-        $limit = if ($limits.ContainsKey($group)) { $limits[$group] } else { 900 }
-        New-ItoSuite $step.Name $group $version $stage (& $step.Run $folder) $environment (Join-Path $root 'tests') $limit ($group -in $alone) ($group -eq 'python-version')
+        if ($group -like 'linux-*') { $version = '' }
+        $limit = if ($limits.ContainsKey($group)) { $limits[$group] } elseif ($linuxLimits.ContainsKey($group)) { $linuxLimits[$group] + 30 } elseif ($group -like 'linux-*') { $linuxSeconds + 30 } else { 900 }
+        New-ItoSuite $step.Name $group $version $stage $own $environment (Join-Path $root 'tests') $limit ($group -in $alone) ($group -in 'python-version', 'linux-proton-setup')
     })
 
 $command = @('.\tools\test.ps1')
@@ -596,7 +711,8 @@ foreach ($key in $PSBoundParameters.Keys) {
 }
 $interactive = (Test-InteractiveConsole) -and ($env:ITO_PROGRESS_ANIMATE -eq '1' -or [bool]$Host.UI.SupportsVirtualTerminal)
 $title = if ($issues.Count) { "Validation of issue $($issues -join ', ')" } elseif ($Filter.Count) { "Validation of $($Filter -join ',')" } else { 'Full validation' }
-$run = Invoke-ItoTestRun $suites $validation $Jobs $versions ($command -join ' ') $title $interactive $Detail.IsPresent $gaps.Missing
+try { $run = Invoke-ItoTestRun $suites $validation $Jobs $versions ($command -join ' ') $title $interactive $Detail.IsPresent $gaps.Missing }
+finally { Stop-ItoLinuxHost }
 if ($buildOutput.Count) { [IO.File]::WriteAllLines((Join-Path $run.Directory 'build.log'), [string[]]@($buildOutput | ForEach-Object { Hide-ItoUserName $_ })) }
 [Console]::WriteLine("Log: $(Join-Path $run.Directory 'validation.log')")
 exit $run.ExitCode

@@ -19,6 +19,7 @@ def old_format(*paths):
     return f'"LibraryFolders"\n{{\n\t"TimeNextStatsReport"\t\t"1700000000"\n\t"ContentStatsID"\t\t"-123"\n{body}}}\n'
 
 
+@unittest.skipUnless(sys.platform == "win32", "folders of the development PC, which is a Windows one")
 class LocalFoldersTests(unittest.TestCase):
     """Where the development tools look: what this PC's file says, else the install Steam knows."""
 

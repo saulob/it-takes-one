@@ -28,6 +28,14 @@ inline constexpr const char* kInstallFacts[] = {
     "Your mod saves are stored separately",
 };
 
+#ifdef _WIN32
+inline constexpr char kPlatform[] = "Windows x64";
+inline constexpr char kWaitingForStart[] = "Waiting for Windows to start it.";
+#else
+inline constexpr char kPlatform[] = "Linux x86_64 (experimental)";
+inline constexpr char kWaitingForStart[] = "Waiting for Proton to start it.";
+#endif
+
 // Turning off the compatibility setting that makes Windows ask for administrator permission.
 inline constexpr const char* kAdminSteps[] = {
     "Right-click ItTakesTwo.exe",
@@ -51,8 +59,12 @@ inline constexpr Credit kCredits[] = {
     {"TRG Launcher", "TekRantGaming", "MIT"},
     {"Dear ImGui", "Omar Cornut", "MIT"},
     {"SDL3", "Sam Lantinga", "Zlib"},
+#ifdef _WIN32
     {"LLVM libraries", "The LLVM Project", "Apache 2.0 with LLVM exception"},
     {"mingw-w64, winpthreads", "mingw-w64 project", "MIT and others"},
+#else
+    {"DejaVu fonts", "DejaVu project", "Bitstream Vera and public domain"},
+#endif
     {"Python", "Python Software Foundation", "PSF"},
     {"miniz", "Rich Geldreich", "MIT"},
     {"Heart icon", "SVG Repo", "CC0"},

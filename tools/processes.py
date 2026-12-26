@@ -1,4 +1,4 @@
-"""Running processes by executable path (Windows), without starting any tool."""
+"""Running processes by executable path, without starting any tool."""
 from __future__ import annotations
 
 import ctypes
@@ -7,6 +7,9 @@ import sys
 import time
 from ctypes import wintypes
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import linux_processes  # noqa: E402
 
 PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
 FILE_READ_ATTRIBUTES, FILE_SHARE_ALL, OPEN_EXISTING = 0x80, 7, 3
@@ -28,6 +31,9 @@ class Job:
     """Ends every process put into it, and whatever those started, when it is left."""
 
     KILL_ON_CLOSE = 0x2000
+
+    def __new__(cls):
+        return super().__new__(cls if sys.platform == "win32" else SessionJob)
 
     def __init__(self):
         self.kernel = _library()
@@ -62,9 +68,30 @@ class Job:
             process.wait(timeout=30)
 
 
+class SessionJob(Job):
+    """The same where a process is started in a session of its own: the session and its children are what belongs to it."""
+
+    def __init__(self):
+        self.members, self.seen = [], set()
+
+    def add(self, process) -> None:
+        self.members.append(process)
+
+    def _left(self) -> list[int]:
+        for process in self.members:
+            process.poll()
+            self.seen |= {process.pid, *linux_processes.descendants(process.pid), *linux_processes.in_session(process.pid)}
+        return [pid for pid in self.seen if linux_processes.alive(pid)]
+
+    def __exit__(self, *_exc):
+        linux_processes.end(self._left)
+        for process in self.members:
+            process.wait(timeout=30)
+
+
 def executables() -> dict[int, str]:
     if sys.platform != "win32":
-        return {}
+        return linux_processes.executables()
     kernel = _library()
     count = 4096
     while True:
@@ -91,7 +118,7 @@ def executables() -> dict[int, str]:
 def seconds_since_start(pid: int | None = None) -> float | None:
     """How long this process, or the one asked for, has been there."""
     if sys.platform != "win32":
-        return None
+        return linux_processes.seconds_since_start(pid or os.getpid())
     kernel = _library()
     kernel.GetProcessTimes.argtypes = (wintypes.HANDLE,) + (ctypes.c_void_p,) * 4
     handle = kernel.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, pid or os.getpid())
@@ -104,9 +131,9 @@ def seconds_since_start(pid: int | None = None) -> float | None:
     return max(time.time() - (times[0] / 1e7 - 11644473600), 0.0) if known else None
 
 
-def windows_uptime() -> float | None:
+def system_uptime() -> float | None:
     if sys.platform != "win32":
-        return None
+        return linux_processes.uptime()
     kernel = _library()
     kernel.GetTickCount64.restype = ctypes.c_ulonglong
     return kernel.GetTickCount64() / 1000
@@ -121,7 +148,7 @@ def running_file(executable: Path) -> list[int]:
 def file_users(path: Path) -> list[int]:
     """Processes that have the file open. The handle this needs reads no content and shares everything, so nobody is held up by it."""
     if sys.platform != "win32":
-        return []
+        return linux_processes.file_users(path)
     kernel, ntdll = _library(), ctypes.WinDLL("ntdll")
     kernel.CreateFileW.argtypes = (wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD, wintypes.DWORD, wintypes.HANDLE)
     kernel.CreateFileW.restype = wintypes.HANDLE
@@ -144,7 +171,7 @@ def descendants(pid: int, since: float) -> dict[int, str]:
     """PID and name of what the process and its children started after `since` (seconds since 1970) and is still open, also once the
     process itself has ended. An id is used again after its owner ended, so a child is only what was created after its parent."""
     if sys.platform != "win32":
-        return {}
+        return linux_processes.descendants(pid)
 
     class Entry(ctypes.Structure):
         _fields_ = [("size", wintypes.DWORD), ("usage", wintypes.DWORD), ("pid", wintypes.DWORD), ("heap", ctypes.c_size_t), ("module", wintypes.DWORD),

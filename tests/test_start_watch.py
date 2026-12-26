@@ -27,13 +27,13 @@ import session
 import start_watch
 from start_watch import Window, Work
 
-NO_WINDOW = 0x08000000
+NO_WINDOW = 0x08000000 if sys.platform == "win32" else 0
 GAME = Window(1, "UnrealWindow", "It Takes Two  ", True, False, 1920, 1080)
 MENU = "main menu state 0 -> 1 (1 title, 2 menu, 3 chapters, 4 characters)"
 # Leaves a program open that holds one stream of the game, until its file is taken away or half a minute has passed.
 STAY = "import os,sys,time; end=time.time()+30\nwhile os.path.exists(sys.argv[1]) and time.time()<end: time.sleep(0.05)"
 LEAVE = ("import os,subprocess,sys; print('to the end', flush=True); os.set_inheritable({kept_back}, False); "
-         "subprocess.Popen([sys.executable,'-I','-c',{stay!r},sys.argv[1]], stdin=subprocess.DEVNULL, creationflags=0x08000000, close_fds=False, "
+         "subprocess.Popen([sys.executable,'-I','-c',{stay!r},sys.argv[1]], stdin=subprocess.DEVNULL, creationflags=0x08000000 if sys.platform == 'win32' else 0, close_fds=False, "
          "**{{('stdout','stderr')[{kept_back}-1]: subprocess.DEVNULL}})")
 
 
@@ -52,6 +52,8 @@ class Log:
 
 
 class FakeProbe:
+    sees_windows = True
+
     def __init__(self):
         self.shown, self.loaded, self.texts, self.done, self.closed = [], set(), [], Work(0, 0, 0, 0), False
 
@@ -376,7 +378,6 @@ def compute(seconds):
         pass
 
 
-@unittest.skipUnless(sys.platform == "win32", "needs Windows")
 class ProbeTests(unittest.TestCase):
     def test_a_process_without_windows_is_read_and_goes_on(self):
         code = ("import sys,time; end=time.time()+20; print('x', flush=True)\n"
@@ -397,7 +398,7 @@ class ProbeTests(unittest.TestCase):
             after = probe.work()
             self.assertGreater(after.cpu - before.cpu, WORK_SECONDS / 2, "a working process shows its work")
             self.assertGreater(after.memory, 1 << 20)
-            self.assertIn("kernel32.dll", probe.libraries())
+            self.assertTrue(probe.libraries() & {"kernel32.dll", "libc.so.6", "libc-2.31.so"}, probe.libraries())
             self.assertEqual([window for window in probe.windows() if window.visible], [])
             self.assertIsNone(process.poll())
             process.stdin.close()
@@ -411,7 +412,6 @@ class ProbeTests(unittest.TestCase):
         self.assertEqual((probe.work(), probe.libraries(), probe.windows()), (None, set(), []))
 
 
-@unittest.skipUnless(sys.platform == "win32", "needs Windows")
 class LifecycleTests(unittest.TestCase):
     def setUp(self):
         self._dir = isolated_dir("lifecycle")
@@ -434,6 +434,7 @@ class LifecycleTests(unittest.TestCase):
             outcome = session.run(args)
         return outcome, log.read_text(encoding="utf-8"), time.monotonic() - began
 
+    @unittest.skipUnless(sys.platform == "win32", "Proton's prefix tells what was left open, see test_linux_launch.py")
     def test_a_program_that_keeps_an_output_open_holds_nobody_up(self):
         before = processes.descendants(os.getpid(), 0)
         for stream, kept_back in (("stdout", 2), ("stderr", 1), ("stdout", 2)):
@@ -459,12 +460,14 @@ class LifecycleTests(unittest.TestCase):
         for code, expected in (("print('x')", 0), ("raise SystemExit(9)", 9), ("import os; os._exit(-1073741819)", -1073741819)):
             with self.subTest(code):
                 outcome, text, seconds = self.session(code)
-                self.assertEqual(outcome.code & 0xFFFFFFFF, expected & 0xFFFFFFFF)
+                whole = 0xFFFFFFFF if sys.platform == "win32" else 0xFF
+                self.assertEqual(outcome.code & whole, expected & whole)
                 self.assertLess(seconds, 3)
                 self.assertNotIn("stayed open", text)
                 self.assertNotIn("left open", text)
         self.assertEqual((self.saves / "SaveData.Nuts").read_bytes(), b"campaign")
 
+    @unittest.skipUnless(sys.platform == "win32", "counts the handles of Windows")
     def test_sessions_leave_no_handles_behind(self):
         count, own = ctypes.c_ulong(), ctypes.WinDLL("kernel32").GetCurrentProcess
         own.restype = ctypes.c_void_p
@@ -526,7 +529,7 @@ class LifecycleTests(unittest.TestCase):
         with isolated_dir("simulated") as root:
             outcome, text = simulated_session(root)
             self.assertEqual((outcome.code, outcome.state), (0, session.UNPROVEN))
-            self.assertIn("never seen: a visible window, the main menu, an event of the mod", text)
+            self.assertIn(f"never seen: {'a visible window, ' if sys.platform == 'win32' else ''}the main menu, an event of the mod", text)
 
 
 SESSION_LOG = session.SessionLog

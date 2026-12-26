@@ -39,7 +39,8 @@ class SharedTextTests(unittest.TestCase):
         for name, text in self.texts.items():
             if not name.startswith(("tests/", "launcher/tests/")):
                 found = {re.sub(r"[\\/]+", "/", path) for path in folder.findall(text)}
-                self.assertEqual({path for path in found if not path.startswith(("D:/", "C:/msys64"))}, set(), name)
+                self.assertEqual({path for path in found if not path.startswith(("D:/", "C:/msys64"))}
+                                 - ({"C:/windows", "C:/users"} if name == "tools/proton.py" else set()), set(), name)
 
     def test_no_file_names_a_folder_of_this_pc(self):
         folders = {str(path) for path in [*FOLDERS.values(), *REAL_GAMES] if len(str(path)) > 3 and not str(path).startswith(str(ROOT))}

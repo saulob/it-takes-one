@@ -197,7 +197,7 @@ class InstallationTests(VersionsCase):
             self.install(folder)
             args = self.started(folder)
             self.assertEqual(args.arguments, ["-as-ignore-precompiled-data", f"-UserDir={self.layout.saves}"])
-            self.assertEqual({args.environment[name] for name in ("SteamAppId", "SteamGameId")}, {"1426210"})
+            self.assertEqual({args.launch.environment[name] for name in ("SteamAppId", "SteamGameId")}, {"1426210"})
 
     def test_no_platform_program_is_looked_for_or_started(self):
         self.install(self.old)

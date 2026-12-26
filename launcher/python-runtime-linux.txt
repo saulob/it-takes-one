@@ -1,0 +1,4 @@
+# The Python that runs app/tools in the AppImage: python-build-standalone, CPython for x86_64 glibc 2.17 and later, staged by tools/package-linux.sh.
+version = 3.12.16
+url = https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.12.16%2B20261215-x86_64-unknown-linux-gnu-install_only.tar.gz
+sha256 = bcf13b51a5db1de95ae4e72498c0d46f14dd79a7fee55b58cb7f4166687b9093

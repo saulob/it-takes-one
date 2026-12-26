@@ -1,8 +1,23 @@
 # Group sets, selection and results of tools\test.ps1.
 
-$script:ItoToolGroups = @('python-version', 'api-check', 'import-graph', 'check-cache', 'compile-harness', 'crash-report', 'patcher', 'prepare',
+# The native Linux launcher and its tools, run in the WSL distribution UbuntuBuild through tools\test-linux.sh; linux-parity compares both systems.
+$script:ItoLinuxGroups = @('linux-launcher', 'linux-ui', 'linux-steam-deck', 'linux-bug-report-ui', 'linux-updater-ui', 'linux-updater', 'linux-python-runtime', 'linux-backend',
+    'linux-steam-discovery', 'linux-proton', 'linux-game-launch', 'linux-save-isolation', 'linux-install', 'linux-patches', 'linux-faster-start', 'linux-bug-report', 'linux-appimage',
+    'linux-parity', 'linux-mutations', 'linux-mutations-native')
+
+# A real program of Windows in the game's place, started by the launcher directly and through a real GE-Proton in the real Steam Linux Runtime.
+$script:ItoProtonGroups = @('linux-proton-setup', 'proton-probe-windows', 'linux-proton-runtime-60s', 'linux-proton-startup-20s-crash', 'linux-proton-processes', 'linux-proton-isolation',
+    'linux-proton-counterproofs-start', 'linux-proton-counterproofs-session')
+
+# The launcher's start with stand-ins for Steam, its container, Proton and the game.
+$script:ItoStandInGroups = @('linux-proton', 'linux-game-launch', 'linux-save-isolation', 'linux-install', 'linux-faster-start', 'linux-bug-report')
+
+# They need what no other test makes, a finished AppImage or a downloaded Proton, or read whole games through a slow mount. Only their exact name or set selects them.
+$script:ItoNamedGroups = @('linux-appimage-final', 'linux-real-installs') + $script:ItoProtonGroups
+
+$script:ItoToolGroups = $script:ItoLinuxGroups + $script:ItoNamedGroups + @('python-version', 'api-check', 'import-graph', 'check-cache', 'compile-harness', 'crash-report', 'patcher', 'prepare',
     'incremental', 'original-safety', 'progress', 'build-cli', 'session-log', 'log-privacy', 'runner-groups', 'real-compile', 'overlay-compile',
-    'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
+    'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-deck', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
     'bug-report-integration', 'bug-report-mutations', 'issue-2-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1',
     'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod',
     'steam-detection', 'game-discovery', 'version-detection', 'installation', 'install-safety', 'mod-management', 'script-cache', 'fast-start', 'start-times', 'engine-prepare', 'multiversion', 'real-installs', 'patch-compatibility', 'title-screen-parity')
@@ -30,19 +45,26 @@ $script:ItoGroupSets = [ordered]@{
     'versions'            = @{ Title = 'Every game version at hand (-Game): identification, patches, APIs, chapters, title screen and saves'; Groups = @(
             'version-detection', 'multiversion', 'real-installs', 'patch-compatibility', 'api-compatibility', 'campaign-parity', 'title-screen-parity') }
     'launcher-all'        = @{ Title = 'The Windows launcher: pages, opening and closing, start of the game, bug report, Steam and version detection, installation, safety, Play and its package'; Groups = @(
-            'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
+            'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-deck', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
             'steam-detection', 'game-discovery', 'version-detection', 'multiversion', 'real-installs', 'installation', 'install-safety', 'mod-management', 'script-cache', 'fast-start', 'start-times') }
     'bug-report-all'      = @{ Title = 'The whole bug report system: page, privacy, sending, My reports, F5 and crash reports, the service, its dashboard and tools\worker.ps1'; Groups = @(
             'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
             'bug-report-integration', 'bug-report-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1', 'puzzle-report', 'log-privacy') }
     'updater-all'         = @{ Title = 'The update of the launcher: its configuration, installation and recovery, what is kept, its banner, its package and the mod after it'; Groups = @(
             'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod') }
-    'release-all'         = @{ Title = 'Everything a release needs but the game''s own compiler; refuses to start without a folder of every supported version'; Except = $script:ItoCompileGroups; EveryVersion = $true }
+    'linux-all'           = @{ Title = 'The native Linux launcher: pages, controller, its own Python, Steam, Proton, start, saves, installation, prepared scripts, update, reports, package and parity; needs UbuntuBuild'; Groups = $script:ItoLinuxGroups }
+    'linux-proton-real'   = @{ Title = 'The launcher''s start through a real GE-Proton in the real Steam Linux Runtime, with a program of Windows in the game''s place: 60 seconds, errors after 20 seconds, processes, paths, saves, the environment of an AppImage and 22 counter-proofs; needs UbuntuBuild'; Groups = $script:ItoProtonGroups }
+    'release-all'         = @{ Title = 'Everything a release needs but the game''s own compiler; refuses to start without a folder of every supported version'; Except = $script:ItoCompileGroups + $script:ItoNamedGroups; EveryVersion = $true }
     'release-compile'     = @{ Title = 'Everything the game''s own compiler says, every supported version; needs -RealCompile'; Groups = $script:ItoCompileGroups; EveryVersion = $true }
 }
 
-# The groups that prove the correction of one issue, by its number on GitHub; only those of PerVersion repeat for each game folder.
+# The groups that prove the correction of one issue, by its number on GitHub; only those of PerVersion repeat for each game folder. Build
+# compiles the test programs first, as -BuildLauncherTests does.
 $script:ItoIssues = @{
+    1 = @{ Title = 'Linux and Steam Deck: the native launcher, Proton, the AppImage and the same results as on Windows'; Groups = @(
+            'python-version', 'launcher', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-deck', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client',
+            'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod', 'steam-detection', 'game-discovery', 'version-detection', 'installation', 'install-safety',
+            'mod-management', 'script-cache', 'fast-start', 'start-times', 'session-log', 'log-privacy', 'multiversion', 'runner-groups') + $script:ItoLinuxGroups; PerVersion = @(); Build = $true }
     2 = @{ Title = 'Vacuum platform and hose, bug report facts and Capture Bug Report in the menu'; Groups = @(
             'issue-2', 'issue-2-mutations', 'report-toast', 'piston-hold', 'control', 'companion-autonomy', 'menu', 'debug-hud', 'puzzle-report', 'bug-report-f5', 'launcher-info',
             'script-lint', 'import-graph', 'patch-compatibility', 'api-compatibility'); PerVersion = @('api-compatibility') }
@@ -122,6 +144,28 @@ function Expand-ItoGames([object[]]$Steps, [string[]]$Games, [string[]]$Once = $
             @{ Name = $name; Title = $(if ($folders.Count -gt 1) { "$folder - $($step.Title)" } else { $step.Title }); Run = $step.Run; Game = $folder }
         }
     }
+}
+
+# What a run proved about each way of starting the game. The groups of the real Proton are the only evidence for it, and nothing here can speak for
+# what needs a Steam account, the game or a Steam Deck.
+function Get-ItoEvidenceLines([object[]]$Suites) {
+    $real = @($script:ItoProtonGroups | Where-Object { $_ -like 'linux-*' -and $_ -ne 'linux-proton-setup' })
+    $kinds = [ordered]@{
+        'Windows native'          = @($Suites | Where-Object { $_.Platform -eq 'Windows' })
+        'Linux native'            = @($Suites | Where-Object { $_.Platform -eq 'Linux' -and $_.Group -notin $script:ItoProtonGroups + $script:ItoStandInGroups })
+        'Proton, stand-in'        = @($Suites | Where-Object { $_.Group -in $script:ItoStandInGroups })
+        'GE-Proton, real'         = @($Suites | Where-Object { $_.Group -in $real })
+        'Steam Linux Runtime, real' = @($Suites | Where-Object { $_.Group -in $real })
+    }
+    foreach ($kind in $kinds.Keys) {
+        $own = $kinds[$kind]
+        $bad = @($own | Where-Object { $_.State -ne 'PASS' })
+        $word = if (-not $own.Count) { 'not in this run' } elseif ($bad.Count) { "$($own.Count - $bad.Count) of $($own.Count) suites passed; $(@($bad | ForEach-Object { "$($_.Group) $($_.State)" }) -join ', ')" } else { "passed, $($own.Count) suite(s)" }
+        '{0,-27}{1}' -f "${kind}:", $word
+    }
+    '{0,-27}{1}' -f 'Official Proton, real:', 'not executed, Valve hands it out through Steam only'
+    '{0,-27}{1}' -f 'Steam client, real:', 'not executed'
+    '{0,-27}{1}' -f 'Steam Deck hardware:', 'not executed'
 }
 
 # One group's output: Status is pass, fail or skip (nothing in it ran). Skips are counted apart and keep their reasons.

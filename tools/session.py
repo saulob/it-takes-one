@@ -24,10 +24,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import common  # noqa: E402
 import compile_dialog  # noqa: E402
 import crash_report  # noqa: E402
+import game_launch  # noqa: E402
 import processes  # noqa: E402
 import start_diagnosis  # noqa: E402
 import start_times  # noqa: E402
 import start_watch  # noqa: E402
+from game_launch import CREATE_NO_WINDOW, window_options  # noqa: E402, F401
 
 ESCAPES = "-d_u:c/s'q\"Q[b]B#h!e?x+p*a<l>g|v%r;m&n@t{o}C\\k$D~w^y`G"
 DECODE = {ESCAPES[i + 1]: ESCAPES[i] for i in range(0, len(ESCAPES), 2)}
@@ -39,15 +41,19 @@ KEPT_EVENT_SESSIONS = 5
 STAGED_SESSION = re.compile(r"^it_takes_one_(\d{3,})$")
 STAGED_FILES = {"engine.log"}
 STAGING = ".ito_staging"
-CREATE_NO_WINDOW = 0x08000000
-SW_SHOWNORMAL = 1
 POLL_SECONDS = 0.5
 RESTART_SECONDS = 5.0  # how long a game that closed without a sign of the mod is looked for again
 QUICK_SECONDS = 60.0
+APPEAR_SECONDS = 300.0  # for the game's process to appear when another one makes it
+HANDOVER_SECONDS = 3.0  # between the end of that one and the game
+LINGER_SECONDS = 20.0  # for that one to end after the game
+MOST_OUTPUT_LINES = 4000
 OUTPUT_SECONDS = 3.0  # for the last output of a game that ended; a program it left open may keep the pipe for as long as it likes
 
 # What a session is known to have done. An exit code of 0 proves none of it.
 NOT_CREATED = "process not created"
+NEVER_APPEARED = "the game's process never appeared"
+TIMED_OUT = "the game did not start in time"
 START_FAILED = "start failed"
 CRASHED = "crash"
 CLOSED_WITH_ERROR = "closed with an error"
@@ -55,6 +61,11 @@ MOD_CONFIRMED = "mod load confirmed"
 ENGINE_CONFIRMED = "engine start confirmed, mod load not confirmed"
 UNPROVEN = "not enough evidence that the engine started"
 INTERRUPTED = "launcher interrupted"
+# Whose problem it is, for whoever reads the log.
+AREAS = {NOT_CREATED: "the launcher or the system, no process was made", NEVER_APPEARED: "the compatibility tool, it ended before the game's process appeared",
+         TIMED_OUT: "the compatibility tool, it never made the game's process", START_FAILED: "the game, it closed before it did anything", CRASHED: "the game, it crashed",
+         CLOSED_WITH_ERROR: "the game, it closed with an error", MOD_CONFIRMED: "none, the game ran with the mod and was closed",
+         ENGINE_CONFIRMED: "the mod, the game ran without a sign of it", UNPROVEN: "unknown, the game closed without a trace", INTERRUPTED: "the launcher, it stopped following the game"}
 SCRIPT_ORIGIN = re.compile(r"; scripts: (source|prepared [0-9a-f]{12})$")  # what the mod says about the scripts it runs from
 REPORT_ID = re.compile(r"^ITO-[A-HJ-NP-Z2-9]{6}$")
 REPORT_FIELD = re.compile(r"^(ITO-[A-HJ-NP-Z2-9]{6}) ([a-z_]+)=(.*)$", re.S)
@@ -65,7 +76,7 @@ PRIVATE = re.compile(r"steam\s*_?id|7656119\d{10}|password|passwd|token|secret|a
 
 REDACTIONS = (
     (re.compile(r"7656119\d{10}"), "<steam id>"),
-    (re.compile(r"([\\/]Users[\\/]+)[^\\/:*?\"<>|\r\n]+", re.I), r"\1<user>"),
+    (re.compile(r"([\\/](?:Users|home|media)[\\/]+)[^\\/:*?\"<>|\r\n]+", re.I), r"\1<user>"),
     (re.compile(r"(\bLogInit: (?:Computer|User): |\b(?:User ?Name|RunAs User|Computer ?Name|Machine ?(?:Name|Id)|Login ?Id|EpicAccountId)\s*[=:]\s*)[^\s,;]+", re.I), r"\1<hidden>"),
     (re.compile(r"[\w.+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}"), "<e-mail>"),
     (re.compile(r"\b((?:access|auth|session|refresh)?[_-]?(?:token|ticket|password|passwd|secret))(\s*[=:]\s*)[^\s,;]+", re.I), r"\1\2<hidden>"),
@@ -73,7 +84,7 @@ REDACTIONS = (
 
 
 def redact(text: str) -> str:
-    """The line without the account id, the Windows user name, e-mail addresses and credentials; the rest stays readable."""
+    """The line without the account id, the user name, e-mail addresses and credentials; the rest stays readable."""
     for pattern, replacement in REDACTIONS:
         text = pattern.sub(replacement, text)
     return text
@@ -371,6 +382,7 @@ class ReportWriter:
         folder = self.save_dir / "Saved" / "Screenshots" / "WindowsNoEditor"
         found = [folder / name for name in sorted(names)]
         path = reported.strip()
+        # Under Proton the game tells a Windows path, which is no place here; the usual folder is the same one.
         if path and Path(path).is_absolute() and Path(path).name in names:
             found.insert(0, Path(path))
         return found
@@ -528,23 +540,26 @@ def recover_staging(log: SessionLog, root: Path, current: str) -> None:
 
 def pump(stream, log: SessionLog, label: str, counter: dict) -> None:
     for raw in iter(stream.readline, b""):
-        log.write(f"[{label}] {raw.decode('utf-8', errors='replace').rstrip()}")
         counter[label] += 1
+        if counter[label] <= MOST_OUTPUT_LINES:
+            log.write(f"[{label}] {raw.decode('utf-8', errors='replace').rstrip()}")
+        elif counter[label] == MOST_OUTPUT_LINES + 1:
+            log.session(f"{label} of the game goes on; more than {MOST_OUTPUT_LINES} lines are not written down")
     stream.close()
 
 
-def left_open(pid: int, since: float) -> str:
-    return ", ".join(f"{name} (PID {child})" for child, name in sorted(processes.descendants(pid, since).items()))
+def left_open(pid: int, since: float, launch: game_launch.Direct | None = None) -> str:
+    return ", ".join(f"{name} (PID {child})" for child, name in sorted((launch or game_launch.Direct()).left_open(pid, since).items()))
 
 
-def finish_output(log: SessionLog, readers: list[tuple[str, threading.Thread]], pid: int, since: float) -> None:
+def finish_output(log: SessionLog, readers: list[tuple[str, threading.Thread]], pid: int, since: float, launch: game_launch.Direct | None = None) -> None:
     """Waits for the last output of the ended game. Reading goes on beside it while another program holds the pipe, and holds nobody up."""
     until = time.monotonic() + OUTPUT_SECONDS
     for _label, reader in readers:
         reader.join(timeout=max(until - time.monotonic(), 0))
     open_labels = [label for label, reader in readers if reader.is_alive()]
     try:
-        others = left_open(pid, since)
+        others = left_open(pid, since, launch)
     except OSError as error:
         others = f"unknown ({_reason(error)})"
     if open_labels:
@@ -570,6 +585,12 @@ class Outcome:
     events: int = 0
     scripts: str = ""  # where the mod said its scripts came from
     crash_reports: int = 0
+    last_step: str = ""  # the last thing seen of the start
+    game_seconds: float = 0.0  # how long the game's own processes were seen, when another one made them
+    first_code: int | None = None  # of the game's first process, when it went on in another one, whose own code nobody can read
+
+    def code_text(self) -> str:
+        return exit_text(self.code) if self.first_code is None else f"unknown, the game's first process ended with {exit_text(self.first_code)} and another one went on"
 
 
 class Evidence:
@@ -603,15 +624,6 @@ def classify(code: int, events: int, evidence: Evidence, crashes: int) -> str:
     return MOD_CONFIRMED if events else ENGINE_CONFIRMED if evidence.lines else UNPROVEN
 
 
-def window_options(executable: str):
-    """(creation flags, startup information). A console is kept away from console programs only; the game's window is shown as Windows
-    shows any other, whatever the launcher was started with."""
-    if os.name != "nt":
-        return 0, None
-    startup = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=SW_SHOWNORMAL)
-    return CREATE_NO_WINDOW if start_diagnosis.is_console(executable) else 0, startup
-
-
 def say_scripts(log: SessionLog, origin: str, expected: str) -> None:
     """`origin` is a constant inside the scripts that run, so the mod can only say it when the engine loaded those."""
     log.session(f"the mod ran from scripts: {origin}")
@@ -632,6 +644,7 @@ def run(args: argparse.Namespace) -> Outcome:
     known_crashes = {p.name for p in crash_root.iterdir() if p.is_dir()} if crash_root.is_dir() else set()
     started = time.time()
     puzzle_reports = ReportWriter(log, log_path, Path(args.save_dir))
+    launch = getattr(args, "launch", None) or game_launch.Direct(getattr(args, "environment", None))
 
     def on_event(event: Event) -> None:
         puzzle_reports.feed(event)
@@ -668,20 +681,20 @@ def run(args: argparse.Namespace) -> Outcome:
         engine_arguments = list(args.arguments)
         if args.abslog:
             staged.mkdir(parents=True, exist_ok=True)
-            engine_arguments = [f"-ABSLOG={staged / 'engine.log'}"] + engine_arguments
-        command = [args.exe] + engine_arguments
+            engine_arguments = [f"-ABSLOG={launch.path(staged / 'engine.log')}"] + engine_arguments
+        command = launch.command(args.exe, engine_arguments)
         folder = str(Path(args.exe).parent)
         log.session(f"starting {subprocess.list2cmdline(command)}")
         log.session(f"working folder {folder}")
-        level, scopes = start_diagnosis.manifest_level(args.exe), start_diagnosis.admin_scopes(args.exe)
-        flags, startup = window_options(args.exe)
-        log.session(f"method: CreateProcess through Python subprocess, {'no console window' if flags else 'the game opens its own window normally'}, no elevation requested")
-        log.session(f"manifest execution level: {level or 'not available'}")
-        log.session(f"compatibility setting run as administrator: {start_diagnosis.scope_text(scopes) or 'not set'}")
+        for fact in launch.facts(args.exe):
+            log.session(fact)
+        if not launch.indirect:
+            level, scopes = start_diagnosis.manifest_level(args.exe), start_diagnosis.admin_scopes(args.exe)
+            log.session(f"manifest execution level: {level or 'not available'}")
+            log.session(f"compatibility setting run as administrator: {start_diagnosis.scope_text(scopes) or 'not set'}")
         began, created, creating = time.monotonic(), time.time(), True
         process = subprocess.Popen(command, cwd=folder, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                   stderr=subprocess.PIPE, creationflags=flags, startupinfo=startup,
-                                   env=getattr(args, "environment", None))
+                                   stderr=subprocess.PIPE, env=launch.environment, **launch.options(args.exe))
         log.session(f"process created, PID {process.pid}, after {time.monotonic() - began:.2f} s")
         if (waited := processes.seconds_since_start()) is not None and getattr(args, "from_play", False):
             log.session(f"process created {waited:.2f} s after PLAY")
@@ -708,13 +721,61 @@ def run(args: argparse.Namespace) -> Outcome:
                 reached("running", f"mod load evidence {after}: first mod event imported")
             time.sleep(POLL_SECONDS)
 
-        while process.poll() is None:
+        def follow_game() -> None:
+            """Until the game ends, whatever the process that was to make it does. That one may end first, or stay behind."""
+            game, gone, ended = 0, None, None
+            since, handed_over = 0.0, False
+            while True:
+                now = time.monotonic()
+                if game and not launch.alive(game):
+                    outcome.game_seconds += now - since
+                    log.session(f"the game's process ended, PID {game}, {now - since:.1f} s after it was first seen")
+                    # What ends right after the game was a helper of it, not the game.
+                    if handed_over and now - since >= HANDOVER_SECONDS:
+                        outcome.first_code = 0
+                    game = 0
+                if not game and (game := next(iter(launch.running()), 0)):
+                    watcher.follow(start_watch.Probe(game))
+                    if handed_over := "process" in seen:
+                        log.session(f"another process of the game's folder goes on, PID {game}")
+                    seen.add("process")
+                    watcher.mark("process", f"the game's process appeared, PID {game}")
+                    since = now
+                gone = None if game else gone or now
+                if ended is None and process.poll() is not None:
+                    ended = now
+                if game:
+                    watch(game)
+                    continue
+                if "process" not in seen:
+                    for key, text in launch.steps():
+                        watcher.mark(key, text)
+                    if ended is None and now - began > APPEAR_SECONDS:
+                        outcome.state = TIMED_OUT
+                        log.session(f"the game's process did not appear within {APPEAR_SECONDS:.0f} s; what was started is ended")
+                        launch.stop()
+                        return
+                if ended is not None and now - max(ended, gone) > HANDOVER_SECONDS:
+                    return
+                if ended is None and "process" in seen and now - gone > LINGER_SECONDS:
+                    log.session(f"the game ended {LINGER_SECONDS:.0f} s ago and the program that started it did not; it is no longer waited for")
+                    return
+                watch(process.pid)
+
+        if launch.indirect:
+            follow_game()
+        while not launch.indirect and process.poll() is None:
             watch(process.pid)
-        outcome.code = process.returncode
+        outcome.code = process.returncode or 0
+        if outcome.first_code is not None:
+            outcome.first_code, outcome.code = outcome.code, 0
         outcome.seconds = time.monotonic() - began
-        log.session(f"game exited with code {exit_text(outcome.code)} at {datetime.datetime.now():%H:%M:%S}, after {outcome.seconds:.1f} s")
-        watcher.mark("end", f"the game ended with code {exit_text(outcome.code)}", quiet=True)
-        finish_output(log, readers, process.pid, created - 1)
+        outcome.last_step = watcher.last_step()
+        log.session(f"game exited with code {outcome.code_text()} at {datetime.datetime.now():%H:%M:%S}, after {outcome.seconds:.1f} s")
+        if fact := launch.code_fact(outcome.first_code or outcome.code):
+            log.session(fact)
+        watcher.mark("end", f"the game ended with code {outcome.code_text()}", quiet=True)
+        finish_output(log, readers, process.pid, created - 1, launch)
         importer.poll()
         if getattr(args, "follow", False) and outcome.seconds < QUICK_SECONDS and not importer.imported and not evidence.pak_user:
             until = time.monotonic() + RESTART_SECONDS
@@ -749,7 +810,7 @@ def run(args: argparse.Namespace) -> Outcome:
         importer.emit(final=True)
         if watcher is not None:
             watcher.finish()
-            start_watch.import_gfn_log(log, Path(args.save_dir).parent, started)
+            start_watch.import_gfn_log(log, launch.local_data(Path(args.save_dir)), started)
         puzzle_reports.finalize()
         log.session(f"stdout {counts['stdout']} line(s), stderr {counts['stderr']} line(s), consolidated above")
         if importer.imported:
@@ -791,15 +852,21 @@ def run(args: argparse.Namespace) -> Outcome:
             log.session("prepared scripts: not confirmed, the mod did not say which scripts it ran from")
         if watcher is not None:
             try:
-                for line in start_times.report(log_path, processes.windows_uptime()):
+                for line in start_times.report(log_path, processes.system_uptime()):
                     log.session(line)
             except (OSError, ValueError) as error:
                 log.session(f"start times cannot be read: {error}")
         evidence.collect(importer.imported, engine_log, reports)
         if process is not None:
-            outcome.state = INTERRUPTED if code == 130 or outcome.error else classify(code, importer.imported, evidence, reports)
+            if code == 130 or outcome.error:
+                outcome.state = INTERRUPTED
+            elif launch.indirect and outcome.state != TIMED_OUT and "process" not in seen and not (importer.imported or evidence.lines or reports):
+                outcome.state = NEVER_APPEARED
+            elif outcome.state != TIMED_OUT:
+                outcome.state = classify(code, importer.imported, evidence, reports)
         log.session(f"evidence: {'; '.join(evidence.lines) or 'none'}")
-        log.session(f"result: {outcome.state}, session {number}, " + (outcome.error or f"exit code {exit_text(code)}"))
+        log.session(f"problem area: {AREAS[outcome.state]}" + (f"; last step seen: {outcome.last_step}" if outcome.last_step and outcome.state != MOD_CONFIRMED else ""))
+        log.session(f"result: {outcome.state}, session {number}, " + (outcome.error or f"exit code {outcome.code_text()}"))
         log.close()
     return outcome
 

@@ -87,7 +87,7 @@ void DrawAboutPage(trg::Ui& ui, const AboutFacts& facts, const std::string& lice
     ui.InfoGrid({{"Mod version", facts.version},
                  {"Game version", facts.game.empty() ? "Mod not installed" : facts.game},
                  {"Developer", kDeveloper},
-                 {"Platform", "Windows x64"},
+                 {"Platform", kPlatform},
                  {"Launcher renderer", facts.renderer},
                  {"Project", "GitHub"}});
     WebLink(ui, kProjectUrl);

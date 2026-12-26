@@ -4,7 +4,7 @@
 #include <cstdio>
 #include <iterator>
 
-#include "process.h"
+#include "updater/update_paths.h"
 
 namespace ito {
 namespace {
@@ -63,7 +63,7 @@ void BugReport::LogsChanged() {
     if (open_) Queue({Command::kSources, {"report-sources"}});
 }
 
-std::string BugReport::log_path() const { return log() ? Narrow((root_ / L"logs" / Widen(log()->name)).wstring()) : std::string(); }
+std::string BugReport::log_path() const { return log() ? trg::update::Utf8Path(root_ / L"logs" / trg::update::PathFromUtf8(log()->name)) : std::string(); }
 
 std::vector<GameplayReport> BugReport::gameplays() const {
     std::vector<GameplayReport> found;

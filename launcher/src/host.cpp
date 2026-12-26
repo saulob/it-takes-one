@@ -1,6 +1,7 @@
 #include "host.h"
 
 #include <SDL3/SDL.h>
+#include <imgui_internal.h>
 
 #include <algorithm>
 #include <cstdlib>
@@ -14,7 +15,12 @@
 namespace ito {
 namespace {
 
-constexpr char kAccelerated[] = "direct3d11";
+// In the order they are tried. The last one needs no graphics driver.
+#ifdef _WIN32
+constexpr const char* kRenderers[] = {"direct3d11", SDL_SOFTWARE_RENDERER};
+#else
+constexpr const char* kRenderers[] = {"opengl", "opengles2", SDL_SOFTWARE_RENDERER};
+#endif
 constexpr int kStickNoise = 8000;
 constexpr Uint64 kPadPoll = 16 * FramePacer::kMs, kMinimizedPadPoll = 50 * FramePacer::kMs;
 
@@ -65,11 +71,18 @@ void Host::Close(const std::function<void(std::string_view)>& step) {
     if (std::exchange(started_, false)) SDL_Quit();
 }
 
+Host::Host()
+    : show_dialog([](void (*chosen)(void*, const char* const*, int), void* self, SDL_Window* window, const char* start) {
+          SDL_ShowOpenFolderDialog(chosen, self, window, start, false);
+      }) {}
+
 bool Host::Open(const char* title, const std::optional<WindowPlacement>& restore, bool software, std::string* error) {
     const auto fail = [&](const char* what) {
         *error = std::string(what) + ": " + SDL_GetError();
         return false;
     };
+    // Under Gamescope the window may not hold the focus, and SDL would drop the controller's buttons.
+    if (gaming_mode) SDL_SetHint(SDL_HINT_JOYSTICK_ALLOW_BACKGROUND_EVENTS, "1");
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD) && !SDL_Init(SDL_INIT_VIDEO)) return fail("video");
     started_ = true;
 
@@ -83,13 +96,12 @@ bool Host::Open(const char* title, const std::optional<WindowPlacement>& restore
     SDL_free(displays);
     if (areas.empty()) return fail("display");
     const float scale = std::max(SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()), 1.0f);
-    const bool saved = restore && PlacementIsVisible(*restore, areas) && !IsFormerDefault(*restore);
-    const Rect rect = saved ? restore->normal : DefaultPlacement(areas.front(), static_cast<int>(kDefaultWidth * scale), static_cast<int>(kDefaultHeight * scale));
+    const bool saved = !gaming_mode && restore && PlacementIsVisible(*restore, areas) && !IsFormerDefault(*restore);
+    const Rect rect = saved ? restore->normal : gaming_mode ? areas.front() : DefaultPlacement(areas.front(), static_cast<int>(kDefaultWidth * scale), static_cast<int>(kDefaultHeight * scale));
 
-    // The software renderer needs no graphics driver.
     graphics_ = {};
-    graphics_.requested = software ? SDL_SOFTWARE_RENDERER : kAccelerated;
-    for (const char* name : {kAccelerated, SDL_SOFTWARE_RENDERER}) {
+    graphics_.requested = software ? SDL_SOFTWARE_RENDERER : kRenderers[0];
+    for (const char* name : kRenderers) {
         if (software && name != std::string_view(SDL_SOFTWARE_RENDERER)) continue;
         const SDL_PropertiesID props = SDL_CreateProperties();
         SDL_SetStringProperty(props, SDL_PROP_WINDOW_CREATE_TITLE_STRING, title);
@@ -99,13 +111,15 @@ bool Host::Open(const char* title, const std::optional<WindowPlacement>& restore
         SDL_SetNumberProperty(props, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, rect.height());
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, true);
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
+        SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_FULLSCREEN_BOOLEAN, gaming_mode);
         SDL_SetBooleanProperty(props, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
         window_ = SDL_CreateWindowWithProperties(props);
         SDL_DestroyProperties(props);
         if (!window_) return fail("window");
         renderer_ = SDL_CreateRenderer(window_, name);
         if (renderer_ && Draws(renderer_)) break;
-        graphics_.fallback = std::string(name) + (renderer_ ? " cannot draw: " : " cannot start: ") + SDL_GetError();
+        if (!graphics_.fallback.empty()) graphics_.fallback += "; ";
+        graphics_.fallback += std::string(name) + (renderer_ ? " cannot draw: " : " cannot start: ") + SDL_GetError();
         if (renderer_) SDL_DestroyRenderer(std::exchange(renderer_, nullptr));
         SDL_DestroyWindow(std::exchange(window_, nullptr));
     }
@@ -159,7 +173,7 @@ bool Host::NextFrame(bool running) {
         if (close_requested_) return false;
         const bool minimized = (SDL_GetWindowFlags(window_) & SDL_WINDOW_MINIMIZED) != 0;
         const Uint64 now = SDL_GetTicksNS(), wait = pacer_.Wait(now, running, minimized);
-        if (wait == 0) {
+        if (wait == 0 || !unhurried) {
             pacer_.Drawn(now);
             return true;
         }
@@ -192,6 +206,8 @@ void Host::BeginFrame() {
     const float scale = SDL_GetWindowDisplayScale(window_);
     ImGui::GetStyle().FontScaleDpi = scale > 0.0f ? scale : 1.0f;
     ImGui::NewFrame();
+    // ImGui keeps the height the focus had in the sidebar, from which left and right miss the buttons of the page.
+    if (const ImGuiWindow* focused = ImGui::GetCurrentContext()->NavWindow; std::exchange(focused_, focused) != focused && focused) ImGui::NavClearPreferredPosForAxis(ImGuiAxis_Y);
     if (AnyKeyDown()) Wake();  // a held key or stick repeats without events
 }
 
@@ -219,6 +235,7 @@ void Host::FolderChosen(void* self, const char* const* files, int) {
     Host& host = *static_cast<Host*>(self);
     const std::lock_guard lock(host.mutex_);
     host.folder_ = files && *files ? *files : "";
+    host.browse_failed_ = !files;
     SDL_Event event{};
     event.type = SDL_EVENT_USER;
     SDL_PushEvent(&event);
@@ -226,7 +243,7 @@ void Host::FolderChosen(void* self, const char* const* files, int) {
 
 void Host::BrowseFolder(const std::string& start) {
     if (std::exchange(browsing_, true)) return;
-    SDL_ShowOpenFolderDialog(FolderChosen, this, window_, start.empty() ? nullptr : start.c_str(), false);
+    show_dialog(FolderChosen, this, window_, start.empty() ? nullptr : start.c_str());
 }
 
 std::optional<std::string> Host::TakeFolder() {
@@ -234,6 +251,11 @@ std::optional<std::string> Host::TakeFolder() {
     std::optional<std::string> folder = std::exchange(folder_, std::nullopt);
     if (folder) browsing_ = false;
     return folder;
+}
+
+bool Host::TakeBrowseFailure() {
+    const std::lock_guard lock(mutex_);
+    return std::exchange(browse_failed_, false);
 }
 
 WindowState Host::State() const {
@@ -245,7 +267,11 @@ WindowState Host::State() const {
 }
 
 void* Host::native_window() const {
+#ifdef _WIN32
     return SDL_GetPointerProperty(SDL_GetWindowProperties(window_), SDL_PROP_WINDOW_WIN32_HWND_POINTER, nullptr);
+#else
+    return nullptr;
+#endif
 }
 
 }  // namespace ito

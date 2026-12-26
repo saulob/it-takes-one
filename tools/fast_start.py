@@ -17,9 +17,9 @@ import zlib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import game_launch  # noqa: E402
 import overlay  # noqa: E402
 import prepare_game as pg  # noqa: E402
-import processes  # noqa: E402
 import progress  # noqa: E402
 import script_cache  # noqa: E402
 import ue_assets  # noqa: E402
@@ -44,7 +44,8 @@ UNCONFIRMED_SECONDS = 120.0
 MOST_ATTEMPTS = 2  # of a preparation that was cut short and could not say why
 MOST_KEPT = 4  # prepared scripts of other versions of the game
 # Exit codes of a game that was ended from outside: Task Manager, a window that did not answer, the end of the Windows session.
-ENDED_FROM_OUTSIDE = {0x1, 0xCFFFFFFF, 0xC000013A, 0x40010004}
+ENDED_FROM_OUTSIDE = {0x1, 0xCFFFFFFF, 0xC000013A, 0x40010004, 137, 143}
+STAGE_LINK = "ItTakesOneStage"  # under Proton, the name the hidden run finds its folder by
 PROGRAMS = {".exe", ".com", ".bat", ".cmd", ".ps1", ".vbs", ".lnk"}
 NONE, READY, STALE, FAILED, UNSUPPORTED, STARTED, NO_SPACE = "none", "ready", "stale", "failed", "unsupported", "started", "no space"
 
@@ -57,6 +58,8 @@ def identity(installed: dict) -> str:
     """What the prepared scripts are made from; times, textures and documentation are not part of it."""
     scripts = {rel: digest for rel, digest in installed["files"].items() if rel.endswith(".as")}
     parts = [FORMAT, installed.get("engine"), installed["fingerprints"].get(BINDS), overlay.combined(scripts), installed.get("originals", {}).get("sha256")]
+    if sys.platform != "win32":
+        parts.append("proton")  # what the game wrote under the one system is not taken for the other
     return sha256_bytes(json.dumps(parts).encode())
 
 
@@ -168,7 +171,7 @@ class FastStart:
         paks = self.stage / overlay.PAK_FOLDER
         try:
             if is_link(paks):
-                os.rmdir(paks)  # the link, never what it leads to
+                os.rmdir(paks) if sys.platform == "win32" else os.unlink(paks)  # the link, never what it leads to
             remove_own_tree(self.stage, STAGE_MARKER)
         except (OSError, ValueError) as error:
             return f"{type(error).__name__}: {error}"
@@ -180,7 +183,7 @@ class FastStart:
     # ------------------------------------------------------------------------------------------------- preparation
 
     def prepare(self, installed: dict, installed_pak: Path, game: Path, environment, log=print, why: str = "") -> dict:
-        """Has the game compile the installed mod once and stores the result. `environment` makes the game's environment for a profile
+        """Has the game compile the installed mod once and stores the result. `environment` tells how the game is started for a profile
         folder. Raises PreparationError or script_cache.Unsupported, both already recorded."""
         attempts = self.read().get("attempts", 0) if self.status(installed)[0] == STARTED else 0
         self._drop("")
@@ -362,25 +365,28 @@ def needed_space(game: Path, installed_pak: Path) -> int:
 
 
 def make_junction(source: Path, target: Path) -> None:
-    import _winapi
     target.parent.mkdir(parents=True, exist_ok=True)
+    if sys.platform != "win32":
+        os.symlink(source, target, target_is_directory=True)
+        return
+    import _winapi
     _winapi.CreateJunction(str(source), str(target))
 
 
-def run_game(stage: Path, environment: dict, log=print, command: list[str] | None = None, timeout: float | None = None) -> bytes:
+def run_game(stage: Path, environment: "dict | game_launch.Direct", log=print, command: list[str] | None = None, timeout: float | None = None) -> bytes:
     """Runs the stage's copy of the game without a window until it has written its scripts. Neither it nor anything it starts
     outlives this call."""
     executable = stage / EXE
-    command = command or [str(executable), *ENGINE_ARGUMENTS, f"-UserDir={stage / 'User'}"]
+    launch = game_launch.of(environment)
+    command = command or launch.command(executable, [*ENGINE_ARGUMENTS, f"-UserDir={launch.path(stage / 'User')}"])
     results = [stage / overlay.ORIGINAL_CACHE, stage / CACHE_PATH]
     code_folders = [stage / GENERATED_CODE, stage / "Nuts" / GENERATED_CODE, stage / Path(EXE).parent / GENERATED_CODE]
-    startup = subprocess.STARTUPINFO(dwFlags=subprocess.STARTF_USESHOWWINDOW, wShowWindow=0)
     log("starting " + subprocess.list2cmdline(command))
     began, limit = time.monotonic(), TIMEOUT if timeout is None else timeout
     building, size, since = False, -1, began
-    with processes.Job() as job:
-        process = subprocess.Popen(command, cwd=executable.parent, env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                   startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS)
+    with launch.group() as job:
+        process = subprocess.Popen(command, cwd=executable.parent, env=launch.environment, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   **launch.hidden_options())
         job.add(process)
         while process.poll() is None:
             progress.current.check()

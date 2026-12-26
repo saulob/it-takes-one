@@ -2,6 +2,7 @@
 import ast
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -97,6 +98,20 @@ class PackageTests(unittest.TestCase):
         originals = {entry["original_sha256"] for entry in common.read_json(ROOT / "mod" / "manifest.json")["patches"]}
         shipped = {common.sha256_of(path) for path in (self.out / "app").rglob("*") if path.is_file()}
         self.assertFalse(originals & shipped)
+
+    def test_nothing_of_the_proton_tests_ships_or_is_known_to_what_ships(self):
+        self.package()
+        names = re.compile(r"proton(?!\.py$)|steamlinuxruntime|pressure-vessel|^wine|probe", re.I)
+        self.assertEqual([name for name in self.tree() if any(names.search(part) for part in name.split("/"))], [])
+        sources = [ROOT / "tools" / name for name in package.TOOLS] + [ROOT / "tools/build.ps1", ROOT / "tools/package_launcher.py", ROOT / "tools/linux_package.py", ROOT / "tools/package-linux.sh"]
+        sources += [path for folder in ("src", "updater") for path in (ROOT / "launcher" / folder).rglob("*") if path.is_file()]
+        pattern = re.compile(r"ITO_PROTON|ITO_PROBE|proton_env|proton_components|proton[-_]probe|steamrt4/images|proton-ge-custom")
+        self.assertEqual([path.name for path in sources if pattern.search(path.read_text(encoding="utf-8", errors="replace"))], [])
+
+    def test_the_downloads_and_programs_of_the_tests_stay_out_of_git(self):
+        ignored = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+        self.assertIn("/build/", ignored, "where ito-proton-probe.exe is compiled")
+        self.assertRegex((ROOT / "tools/test-linux.sh").read_text(encoding="utf-8"), r"ITO_PROTON_TEST=\$\{UB_PROJECT_CACHE:\?\}/", "the downloads belong outside the repository")
 
     def test_every_tool_a_shipped_tool_imports_is_shipped(self):
         local = {path.stem for path in (ROOT / "tools").glob("*.py")}
@@ -319,6 +334,7 @@ class BuildOptionTests(unittest.TestCase):
             build = "throw 'the launcher does not compile'" if fails else 'Write-Host "LAUNCHER $Output JOBS $Jobs"'
             (tools / "_launcher_build.ps1").write_text(f"function Build-ItoLauncher($Output, $Jobs) {{ {build} }}\n"
                                                        'function Start-ItoLauncher($Launcher) { Write-Host "OPEN $Launcher"; return 7 }\n', encoding="utf-8")
+            (tools / "_linux.ps1").write_text("function Invoke-ItoLinuxScript($Name, $Arguments) { Write-Host \"LINUX $Name $Arguments\"; return " + ("4" if fails else "0") + " }\n", encoding="utf-8")
             (tools / "launch.ps1").write_text("Write-Host 'GAME started'\n", encoding="utf-8")
             (tools / "prepare_game.py").write_text("import sys\nprint('GAME', *sys.argv[1:])\nsys.exit(5)\n", encoding="utf-8")
             (temp / "repo" / "config").mkdir()
@@ -345,6 +361,20 @@ class BuildOptionTests(unittest.TestCase):
         self.assertRegex(text, r"OPEN .*My Launcher.it_takes_one\.exe")
         self.assertLess(text.index("LAUNCHER "), text.index("OPEN "))
         self.assertNotIn("GAME", text)
+
+    def test_the_linux_launcher_and_its_package_are_built_by_their_own_scripts(self):
+        for option, script in (("-Linux", "build.sh"), ("-LinuxPackage", "package-linux.sh")):
+            with self.subTest(option=option):
+                code, text, _temp = self.run_build("build.ps1", option, "-Jobs", "6")
+                self.assertEqual(code, 0, text)
+                self.assertIn(f"LINUX {script} --jobs 4", text)
+                for other in ("LAUNCHER ", "GAME", "OPEN"):
+                    self.assertNotIn(other, text)
+                code, text, _temp = self.run_build("build.ps1", option, fails=True)
+                self.assertEqual(code, 4, text)
+                code, text, _temp = self.run_build("build.ps1", option, "-Run")
+                self.assertEqual(code, 2, text)
+                self.assertNotIn("LINUX", text)
 
     def test_a_failed_build_opens_nothing(self):
         code, text, _temp = self.run_build("build.ps1", "-Run", fails=True)

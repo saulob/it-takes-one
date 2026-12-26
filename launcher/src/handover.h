@@ -22,17 +22,19 @@ struct GameWindow {
 
 enum class InFront { kLauncher, kGame, kOther };
 
-// What the handover asks Windows for.
+// What the handover asks the system for.
 class Desktop {
 public:
     virtual ~Desktop() = default;
+    // Without it the engine's own signs of life take the place of the game's window.
+    virtual bool sees_windows() const { return true; }
     virtual std::vector<GameWindow> Windows(unsigned long pid) = 0;  // visible, top level, without an owner
     virtual InFront Front(unsigned long pid) = 0;
     virtual void LetComeForward(unsigned long pid) = 0;
     virtual bool BringForward(const GameWindow& window) = 0;  // restores a minimized one
 };
 
-std::unique_ptr<Desktop> WindowsDesktop();
+std::unique_ptr<Desktop> SystemDesktop();
 
 // The game's own window among the splash screens, message boxes and helpers of its start.
 std::optional<GameWindow> MainWindow(const std::vector<GameWindow>& windows);
@@ -52,6 +54,8 @@ public:
     bool waiting() const { return pid_ != 0; }
     // True once for each start: the launcher has to minimize now. Nothing touches the focus after that.
     bool Update(Clock::time_point now);
+    // The same, for a desktop that sees no windows: true once, when the engine shows that it runs.
+    bool EngineRuns(Clock::time_point now);
 
 private:
     Desktop& desktop_;

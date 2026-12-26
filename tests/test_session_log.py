@@ -527,6 +527,7 @@ class DiagnosisTests(unittest.TestCase):
                         [self.HINT, "game exited", "exit code 1"])
 
 
+@unittest.skipUnless(sys.platform == "win32", "tools\\play.ps1 needs Windows")
 class LauncherTests(unittest.TestCase):
     def setUp(self):
         self._dir = isolated_dir("session")

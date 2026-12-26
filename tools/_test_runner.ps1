@@ -46,7 +46,7 @@ function ConvertTo-ItoArgumentString([string[]]$Arguments) {
 function New-ItoSuite([string]$Name, [string]$Group, [string]$Version, [string]$Stage, $Command, [hashtable]$Environment = @{},
     [string]$WorkingDirectory = '', [int]$TimeoutSeconds = 900, [bool]$Alone = $false, [bool]$Gate = $false) {
     return [pscustomobject]@{
-        Name = $Name; Group = $Group; Version = $Version; Stage = $Stage; Command = $Command; Environment = $Environment
+        Name = $Name; Group = $Group; Version = $Version; Stage = $Stage; Platform = $(if ($Group -like 'linux-*') { 'Linux' } else { 'Windows' }); Command = $Command; Environment = $Environment
         WorkingDirectory = $WorkingDirectory; TimeoutSeconds = $TimeoutSeconds; Alone = $Alone; Gate = $Gate
         State = 'PENDING'; Seconds = 0.0; Code = $null; Reason = ''; Failures = @(); Log = ''; Ran = 0; Skipped = 0; Skips = @()
         Estimate = $null; Folders = @(); Counterproofs = $null
@@ -157,6 +157,15 @@ function Read-ItoSuiteOutput($Run, $Job) {
             $line = $Job.Pending[$slot].Result
             if ($null -eq $line) { $Job.Pending[$slot] = $null; break }
             $Job.Pending[$slot] = $Job.Readers[$slot].ReadLineAsync()
+            # What a long test is at belongs to the panel only.
+            if ($line -cmatch '^(.*?)@@ito-now (.*)$') {
+                $line = $Matches[1]
+                $Job.Activity = Hide-ItoUserName $Matches[2]
+                if (-not $line.Trim()) { continue }
+                $Job.Lines.Add($line)
+                Add-ItoRunLine $Run $Job $line
+                continue
+            }
             $Job.Lines.Add($line)
             Add-ItoRunLine $Run $Job $line
             Set-ItoActivity $Job $line
@@ -238,6 +247,8 @@ function Resolve-ItoSuite($Run, $Job) {
         elseif ($result.Status -eq 'fail') { $state = 'FAIL' }
         elseif ($result.Status -eq 'skip') { $state = 'SKIPPED'; $reason = @($suite.Skips | ForEach-Object Reason | Select-Object -Unique) -join '; ' }
         else { $state = 'PASS' }
+        $blocked = @($lines | Where-Object { $_ -cmatch '^BLOCKED: ' } | Select-Object -First 1)
+        if ($code -eq 3 -and $blocked.Count) { $state = 'BLOCKED'; $reason = $blocked[0].Substring(9) }
     }
     # Also ends anything the suite left running, so its temp folder is at rest.
     [void][ItoJobObject]::TerminateJobObject($Job.Handle, 1)
@@ -315,6 +326,7 @@ function Get-ItoProgressLines($Run) {
     $counts = 'Passed: {0} | Failed: {1} | Skipped: {2}' -f (Get-ItoCount $Run.Suites 'PASS'), (Get-ItoCount $Run.Suites 'FAIL', 'TIMEOUT', 'CRASHED'), (Get-ItoCount $Run.Suites 'SKIPPED')
     $blocked = Get-ItoCount $Run.Suites 'BLOCKED'
     if ($blocked) { $counts += " | Blocked: $blocked" }
+    $counts += " | Not run: $($total - $done)"
     $percent = Get-ItoRunPercent $Run
     $doing = @(foreach ($job in $running) {
             $parts = @(if ($job.Step) { "step $($job.Step.Done + 1)/$($job.Step.Total) $($job.Step.Label)" }) + @($job.Activity | Where-Object { $_ })
@@ -322,7 +334,7 @@ function Get-ItoProgressLines($Run) {
         })
     return @(
         '{0} {1}%' -f (Format-ProgressBar $percent 100 40), $percent
-        "Stage: $(@($running | ForEach-Object { $_.Suite.Stage } | Select-Object -Unique) -join ', ')"
+        "Platform: $(@($running | ForEach-Object { $_.Suite.Platform } | Sort-Object -Unique) -join ', ') | Stage: $(@($running | ForEach-Object { $_.Suite.Stage } | Select-Object -Unique) -join ', ')"
         "Running: $(@($running | ForEach-Object { '{0} ({1})' -f $_.Suite.Name, (Format-ItoTime $_.Clock.Elapsed.TotalSeconds) }) -join ', ')"
         "Version: $(@($running | ForEach-Object { $_.Suite.Version } | Where-Object { $_ } | Select-Object -Unique) -join ', ')"
         "Completed: $done/$total"
@@ -386,7 +398,7 @@ function Write-ItoSummaryFiles($Run, [string]$State) {
         versions = @($Run.Versions | ForEach-Object { [ordered]@{ name = $_.Name; info = @($_.Info); results = @(Get-ItoInstallationLines $Run.Suites $_['Folder']) } })
         missingVersions = @($Run.Missing); compilation = @(Get-ItoCompileLines $Run.Suites)
         suites = @($Run.Suites | ForEach-Object {
-            [ordered]@{ name = $_.Name; group = $_.Group; version = $_.Version; status = $_.State; exitCode = $_.Code; seconds = $_.Seconds
+            [ordered]@{ name = $_.Name; group = $_.Group; platform = $_.Platform; version = $_.Version; status = $_.State; exitCode = $_.Code; seconds = $_.Seconds
                         tests = $_.Ran; skipped = $_.Skipped; reason = $_.Reason; log = $_.Log
                         failures = @($_.Failures | ForEach-Object { [ordered]@{ test = $_.Test; reason = $_.Reason; cases = @($_.Cases) } }) } })
     }

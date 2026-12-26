@@ -50,7 +50,7 @@ class StartTimesTests(unittest.TestCase):
         self.assertIn("compared with it_takes_one_015.log (scripts compiled at the start, the same installation): main menu 65.6 s, now 32.8 s (-32.8 s, -50%); "
                       "longest time without response 45.7 s, now 5.7 s (-40.0 s, -88%); opening video 13.0 s, now 13.0 s (+0.0 s, +0%)", text)
         self.assertIn("main menu after PLAY 34.3 s", text)
-        self.assertIn("Windows started 10 min before, this program last reached its menu 60 min before (it_takes_one_015.log)", text)
+        self.assertIn(f"{start_times.SYSTEM} started 10 min before, this program last reached its menu 60 min before (it_takes_one_015.log)", text)
         self.assertIn("not only how the scripts were loaded", text)
 
     def test_only_starts_that_can_be_compared_are(self):

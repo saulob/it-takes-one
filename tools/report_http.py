@@ -3,6 +3,7 @@ certificate authorities a new installation of Windows does not have yet, which P
 from __future__ import annotations
 
 import ctypes
+import functools
 import sys
 import threading
 import time
@@ -55,14 +56,26 @@ def post(url: str, headers: dict[str, str], body: bytes, cancel: Cancel | None =
         cancel.stop = None
 
 
+def _hang_up(open_socket) -> None:
+    """Closing it would not wake the thread that waits for the answer."""
+    import socket
+    try:
+        open_socket.shutdown(socket.SHUT_RDWR)
+    except OSError:
+        pass
+
+
 def _post_python(address: urllib.parse.SplitResult, headers: dict[str, str], body: bytes, cancel: Cancel) -> Reply:
     import http.client
     import ssl
+    import tls_authorities
     plain = address.scheme == "http"
     connection = (http.client.HTTPConnection(address.hostname, address.port, timeout=RECEIVE_SECONDS) if plain else
-                  http.client.HTTPSConnection(address.hostname, address.port, timeout=RECEIVE_SECONDS, context=ssl.create_default_context()))
-    cancel.stop = connection.close
+                  http.client.HTTPSConnection(address.hostname, address.port, timeout=RECEIVE_SECONDS, context=tls_authorities.context()))
     try:
+        connection.connect()
+        cancel.stop = functools.partial(_hang_up, connection.sock)
+        cancel.check()
         connection.request("POST", address.path, body, headers)
         answer = connection.getresponse()
         content = answer.read(MOST_REPLY_BYTES + 1)

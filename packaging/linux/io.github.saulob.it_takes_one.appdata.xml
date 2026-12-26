@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.saulob.it_takes_one</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-2.0-or-later</project_license>
+  <name>It Takes One</name>
+  <summary>Play It Takes Two alone, with a companion</summary>
+  <description>
+    <p>
+      An independent fan-made mod that gives It Takes Two a computer-controlled partner, with the launcher that installs and starts it.
+    </p>
+    <p>
+      No game files are included. It Takes Two for Windows must be installed separately, and it runs through Steam's Proton. The original
+      game files and saves are not changed.
+    </p>
+    <p>
+      It Takes Two is a trademark of its rights holders. This project is not affiliated with or endorsed by Hazelight Studios or Electronic Arts.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.saulob.it_takes_one.desktop</launchable>
+  <icon type="stock">it-takes-one</icon>
+  <developer id="io.github.saulob">
+    <name>saulob</name>
+  </developer>
+  <url type="homepage">https://github.com/saulob/it-takes-one</url>
+  <url type="bugtracker">https://github.com/saulob/it-takes-one/issues</url>
+  <url type="donation">https://github.com/sponsors/saulob</url>
+  <categories>
+    <category>Game</category>
+  </categories>
+  <supports>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>gamepad</control>
+  </supports>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="@VERSION@" date="@DATE@"/>
+  </releases>
+</component>

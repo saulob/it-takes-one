@@ -1,3 +1,5 @@
 # Patch context lines reproduce the original scripts byte for byte, including their trailing and mixed whitespace.
 *.diff whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof,-indent-with-non-tab,-tab-in-indent
 launcher/patches/**/*.patch text eol=lf whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof,-indent-with-non-tab,-tab-in-indent
+*.sh text eol=lf
+packaging/linux/** text eol=lf

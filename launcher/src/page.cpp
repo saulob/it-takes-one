@@ -31,9 +31,11 @@ bool MainButton(trg::Ui& ui, const char* label) {
     ui.Spacer(6.0f);
     const bool pressed = ui.ActionButton(label, ImVec2(kActionWidth * ui.scale(), kActionHeight * ui.scale()));
     ImGui::SetItemDefaultFocus();
-    // As with PLAY, Enter needs no focus first; while something is focused it presses that.
-    const bool free = !ImGui::GetIO().NavVisible && !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
-    return pressed || (free && (ImGui::IsKeyPressed(ImGuiKey_Enter, false) || ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false)));
+    // As with PLAY, Enter and A need no focus first; while something is focused they press that. Start always means the main button.
+    const auto down = [](ImGuiKey key) { return ImGui::IsKeyPressed(key, false); };
+    const bool page = !ImGui::IsAnyItemActive() && !ImGui::IsPopupOpen("", ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel);
+    const bool free = page && !ImGui::GetIO().NavVisible;
+    return pressed || (free && (down(ImGuiKey_Enter) || down(ImGuiKey_KeypadEnter) || down(ImGuiKey_GamepadFaceDown))) || (page && down(ImGuiKey_GamepadStart));
 }
 
 void SameLine(trg::Ui& ui) { ImGui::SameLine(0.0f, 12.0f * ui.scale()); }
@@ -42,7 +44,7 @@ void CancelButton(trg::Ui& ui, Model& model) {
     if (SecondButton(ui, "Cancel", 130.0f)) model.Back();
 }
 
-// A yellow card with a shield, for what the player can settle in Windows.
+// A yellow card with a shield, for what the player can settle in the system.
 void AlertCard(trg::Ui& ui, const char* title, const char* text) {
     ui.EndRows();
     const float scale = ui.scale(), pad = 12.0f * scale, left = 52.0f * scale;
@@ -461,7 +463,7 @@ void DrawPlayPage(trg::Ui& ui, Model& model, const PageActions& actions) {
         break;
     case Phase::kPlaying:
         // Still while the game is open, so the window can rest.
-        if (!model.game_running()) ui.StatusCard(trg::Status::kBusy, "Starting the game", "Waiting for Windows to start it.");
+        if (!model.game_running()) ui.StatusCard(trg::Status::kBusy, "Starting the game", kWaitingForStart);
         else if (model.play_stage() == PlayStage::kScripts && model.scripts_ready()) ui.StatusCard(trg::Status::kReady, "Starting the game", "");
         else if (model.play_stage() == PlayStage::kScripts)
             ui.StatusCard(trg::Status::kReady, "Preparing game scripts", "The game is preparing the mod. This may take a moment.");

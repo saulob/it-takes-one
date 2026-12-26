@@ -1,0 +1,22 @@
+#!/bin/sh
+# AppImage entry point. The mount is read-only: the launcher keeps user/ and logs/ in ItTakesOne beside the AppImage file.
+here=$(dirname -- "$(readlink -f -- "$0")")
+export APPDIR="$here"
+
+# libstdc++ and libgcc_s come along only for a system whose own are older than this build's.
+host_has() { # library-file symbol-prefix needed-number
+    [ -n "$1" ] && [ -r "$1" ] || return 1
+    newest=$(grep -a -o -E "$2[0-9]+" "$1" 2>/dev/null | sed "s/^$2//" | sort -n | tail -1)
+    [ -n "$newest" ] && [ "$newest" -ge "$3" ]
+}
+find_library() {
+    for dir in /usr/lib /usr/lib64 /usr/lib/x86_64-linux-gnu /lib/x86_64-linux-gnu /lib64 /usr/local/lib; do
+        [ -r "$dir/$1" ] && { readlink -f -- "$dir/$1"; return; }
+    done
+}
+if ! host_has "$(find_library libstdc++.so.6)" 'GLIBCXX_3\.4\.' @GLIBCXX_NEED@ ||
+   ! host_has "$(find_library libgcc_s.so.1)" 'GCC_' @GCC_NEED@; then
+    export LD_LIBRARY_PATH="$here/usr/lib/compat${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+fi
+
+exec "$here/usr/bin/it_takes_one" "$@"

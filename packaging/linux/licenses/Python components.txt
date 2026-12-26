@@ -1,0 +1,14 @@
+The Python in this package is CPython 3.12.16 as built by python-build-standalone (https://github.com/astral-sh/python-build-standalone,
+release 20261215). Parts it does not use were left out. CPython's own terms are in Python.txt. The libraries built into it:
+
+  OpenSSL 3.5       Apache-2.0                         OpenSSL.txt
+  zlib              Zlib                               zlib.txt
+  bzip2             bzip2-1.0.6                        bzip2.txt
+  XZ Utils          0BSD and public domain             XZ Utils.txt
+  libffi            MIT                                libffi.txt
+  Expat             MIT                                Expat.txt
+  libuuid           BSD-3-Clause                       libuuid.txt
+  libmpdec          BSD-2-Clause                       libmpdec.txt
+
+cacert.pem is the list of certificate authorities of certifi (https://github.com/certifi/python-certifi), MPL-2.0, certifi.txt. It is unchanged
+and used only where the system has no list of its own.

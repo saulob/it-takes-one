@@ -46,6 +46,8 @@ std::string Narrow(std::wstring_view wide) {
     return text;
 }
 
+Argument ArgumentOf(std::string_view utf8) { return Widen(utf8); }
+
 std::wstring CommandLine(const std::vector<std::wstring>& arguments) {
     std::wstring line;
     for (const std::wstring& argument : arguments) {
@@ -73,7 +75,7 @@ std::wstring CommandLine(const std::vector<std::wstring>& arguments) {
 
 ChildProcess::~ChildProcess() { Detach(); }
 
-bool ChildProcess::Start(const std::filesystem::path& program, const std::vector<std::wstring>& arguments, const std::filesystem::path& folder, std::string* error) {
+bool ChildProcess::Start(const std::filesystem::path& program, const std::vector<Argument>& arguments, const std::filesystem::path& folder, std::string* error) {
     Close();
     SECURITY_ATTRIBUTES inherit{sizeof inherit, nullptr, TRUE};
     Handle child_input, own_input, own_output, child_output;
@@ -190,6 +192,7 @@ void ChildProcess::Close() {
     if (reader_.joinable()) reader_.join();
     if (output_) CloseHandle(std::exchange(output_, nullptr));
     if (process_) CloseHandle(std::exchange(process_, nullptr));
+    pid_ = 0;
 }
 
 }  // namespace ito

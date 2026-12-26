@@ -1,15 +1,18 @@
 #include "graphics.h"
 
+#ifdef _WIN32
 #include <windows.h>
 
 #include <d3d11.h>
 #include <dxgi.h>
+#endif
 
 #include <SDL3/SDL.h>
 
 #include "process.h"
 
 namespace ito {
+#ifdef _WIN32
 namespace {
 
 constexpr UINT kMicrosoft = 0x1414, kBasicRender = 0x8C;
@@ -29,10 +32,22 @@ bool ReadAdapter(SDL_Renderer* renderer, std::string* name) {
     *name = Narrow(description.Description);
     return description.VendorId != kMicrosoft || description.DeviceId != kBasicRender;
 }
+#else
+bool ReadAdapter(SDL_Renderer* renderer, std::string* name) {
+    const std::string kind = SDL_GetRendererName(renderer);
+    if (kind != "opengl" && kind != "opengles2") return false;
+    constexpr unsigned kGlRenderer = 0x1F01;
+    const auto text = reinterpret_cast<const unsigned char* (*)(unsigned)>(SDL_GL_GetProcAddress("glGetString"));
+    const unsigned char* found = text ? text(kGlRenderer) : nullptr;
+    if (!found) return false;
+    *name = reinterpret_cast<const char*>(found);
+    return name->find("llvmpipe") == std::string::npos && name->find("softpipe") == std::string::npos;
+}
+#endif
 
 std::string RendererName(const Graphics& graphics) {
     if (graphics.selected == SDL_SOFTWARE_RENDERER) return graphics.fallback.empty() ? "Software (CPU)" : "Software (CPU fallback)";
-    return graphics.selected == "direct3d11" ? "Direct3D 11" : graphics.selected;
+    return graphics.selected == "direct3d11" ? "Direct3D 11" : graphics.selected == "opengl" ? "OpenGL" : graphics.selected == "opengles2" ? "OpenGL ES 2" : graphics.selected;
 }
 
 std::string Describe(const Graphics& graphics) {

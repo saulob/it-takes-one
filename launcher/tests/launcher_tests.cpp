@@ -1,12 +1,18 @@
 // Headless: the protocol, child processes, the state machine, and the page drawn without a window (SDL's dummy video
 // driver and software renderer). The backend is a scripted stand-in or this program itself; no game is started.
-#include <windows.h>
+#include "support/platform.h"
+
+#ifdef _WIN32
 #include <shellapi.h>
+#else
+#include <spawn.h>
+#endif
 
 #include <SDL3/SDL.h>
 #include <imgui_internal.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -15,6 +21,7 @@
 #include <fstream>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -69,10 +76,18 @@ struct Case {
 using ito::Phase;
 using Lines = std::vector<std::string>;
 
-std::filesystem::path Self() {
-    std::wstring path(32768, L'\0');
-    path.resize(GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size())));
-    return path;
+using platform::Self;
+
+#ifdef _WIN32
+constexpr const char *kInterpreter = "python.exe", *kFirstRenderer = "direct3d11", *kModFolder = "D:\\Games\\It Takes One";
+#else
+constexpr const char *kInterpreter = "python3", *kFirstRenderer = "opengl", *kModFolder = "/home/player/It Takes One";
+#endif
+
+std::vector<ito::Argument> Arguments(std::initializer_list<std::string_view> texts) {
+    std::vector<ito::Argument> made;
+    for (const std::string_view text : texts) made.push_back(ito::ArgumentOf(text));
+    return made;
 }
 
 // What each command answers, in order; the test ends a command itself when `hold` is set.
@@ -337,7 +352,7 @@ struct Reporter {
         script.answers = std::move(answers);
         auto made = std::make_unique<ScriptedBackend>(script);
         backend = made.get();
-        report = std::make_unique<ito::BugReport>(std::move(made), L"D:\\Games\\It Takes One");
+        report = std::make_unique<ito::BugReport>(std::move(made), kModFolder);
     }
     void Settle() {
         for (int i = 0; i < 20; ++i) report->Update();
@@ -366,7 +381,7 @@ void BugReportLogsTest() {
     r.Open();
     CHECK(r.Commands() == "sources refresh" && !r.report->loading() && r.report->logs().size() == 2);
     CHECK(r.report->log()->name == "it_takes_one_003.log" && r.report->gameplays().empty() && r.report->gameplay().empty() && !r.report->attached());
-    CHECK(r.report->log_path() == "D:\\Games\\It Takes One\\logs\\it_takes_one_003.log");
+    CHECK(r.report->log_path() == platform::Utf8(std::filesystem::path(kModFolder) / "logs" / "it_takes_one_003.log"));
 
     // A log brings the newest F5 report of its own session, and its crash report only when asked.
     r.report->ChooseLog(1);
@@ -922,7 +937,7 @@ void ShortenedTest() {
     for (float width = 1.0f; width < letters(path); ++width) {
         const std::string text = ito::Shortened(path, width, letters);
         CHECK(letters(text) <= width && text.find("\xE2\x80\xA6") != std::string::npos);
-        CHECK(!ito::Widen(text).empty() && ito::Narrow(ito::Widen(text)) == text);
+        CHECK(!text.empty() && platform::Utf8(ito::ArgumentOf(text)) == text);
     }
     CHECK(ito::Shortened(path, 20.0f, letters).ends_with("Paks"));
 }
@@ -1028,8 +1043,8 @@ void GraphicsTest() {
     // The dummy driver has no window for Direct3D, as a PC without a usable graphics driver.
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
     ito::Host fallback;
-    CHECK(fallback.Open("test", std::nullopt, false, &error) && fallback.graphics().requested == "direct3d11");
-    CHECK(fallback.graphics().selected == "software" ? fallback.graphics().fallback.starts_with("direct3d11 cannot ") : fallback.graphics().fallback.empty());
+    CHECK(fallback.Open("test", std::nullopt, false, &error) && fallback.graphics().requested == kFirstRenderer);
+    CHECK(fallback.graphics().selected == "software" ? fallback.graphics().fallback.starts_with(std::string(kFirstRenderer) + " cannot ") : fallback.graphics().fallback.empty());
 }
 
 void PlayTest() {
@@ -1269,6 +1284,7 @@ void AutomaticPreparationTest() {
     CHECK(loop.script.commands.size() == 4 && loop.model.failure());
 }
 
+#ifdef _WIN32
 void CommandLineTest() {
     const std::vector<std::wstring> arguments{L"plain", L"", L"with space", L"E:\\ends with\\", L"quote\"inside", L"back\\\\\"slash", L"a\\b", L"tab\there", L"caf\u00e9 \u65e5"};
     std::vector<std::wstring> all{L"x.exe"};
@@ -1279,6 +1295,7 @@ void CommandLineTest() {
     for (int i = 0; i < count && i < static_cast<int>(all.size()); ++i) CHECK(all[static_cast<size_t>(i)] == parsed[i]);
     LocalFree(parsed);
 }
+#endif
 
 bool WaitExit(ito::ChildProcess& child, Lines& lines, int* code) {
     for (int i = 0; i < 1000; ++i) {
@@ -1294,66 +1311,78 @@ void ProcessTest() {
     int code = 0;
     Lines lines;
     ito::ChildProcess child;
-    CHECK(child.Start(Self(), {L"--child", L"echo", L"a b", L"\u00e7\\"}, Self().parent_path(), &error));
+    CHECK(child.Start(Self(), Arguments({"--child", "echo", "a b", "\u00e7\\"}), Self().parent_path(), &error));
     CHECK(WaitExit(child, lines, &code) && code == 7);
     CHECK(lines.size() == 3 && lines[0] == "a b" && lines[1] == "\xC3\xA7\\" && lines[2] == "no newline at the end");
     CHECK(!child.TakeExit(&code) && !child.started());
 
     lines.clear();
-    CHECK(child.Start(Self(), {L"--child", L"wait"}, Self().parent_path(), &error));
+    CHECK(child.Start(Self(), Arguments({"--child", "wait"}), Self().parent_path(), &error));
     CHECK(child.Send("cancel\n"));
     CHECK(WaitExit(child, lines, &code) && code == 4 && lines.size() == 1 && lines[0] == "cancel");
 
-    CHECK(child.Start(Self(), {L"--child", L"wait"}, Self().parent_path(), &error));
+    CHECK(child.Start(Self(), Arguments({"--child", "wait"}), Self().parent_path(), &error));
     child.Kill();
     CHECK(!child.started());
 
     // Closing the launcher ends an installation through its input, without killing it.
-    CHECK(child.Start(Self(), {L"--child", L"wait"}, Self().parent_path(), &error));
+    CHECK(child.Start(Self(), Arguments({"--child", "wait"}), Self().parent_path(), &error));
     child.Detach();
     CHECK(!child.started() && !child.Send("x"));
 
     // What the child leaves open neither hides its end nor holds back the launcher, though it still has the output.
     for (int i = 0; i < 3; ++i) {
         lines.clear();
-        const ULONGLONG began = GetTickCount64();
-        CHECK(child.Start(Self(), {L"--child", L"leave"}, Self().parent_path(), &error) && child.pid() != 0);
+        const unsigned long long began = platform::Ticks();
+        CHECK(child.Start(Self(), Arguments({"--child", "leave"}), Self().parent_path(), &error) && child.pid() != 0);
         CHECK(WaitExit(child, lines, &code) && code == 5 && lines.size() == 1 && lines[0] == "left" && child.pid() == 0);
-        CHECK(child.Start(Self(), {L"--child", L"leave"}, Self().parent_path(), &error));
+        CHECK(child.Start(Self(), Arguments({"--child", "leave"}), Self().parent_path(), &error));
         child.Detach();
-        CHECK(GetTickCount64() - began < 2000);
+        CHECK(platform::Ticks() - began < 2000);
     }
 
-    CHECK(!child.Start(L"Z:\\missing\\python.exe", {}, Self().parent_path(), &error) && !error.empty());
-    ito::PythonBackend backend(Self().parent_path() / L"nothing here");
-    CHECK(!backend.Start({"status"}, &error) && error.find("python.exe") != std::string::npos);
+    CHECK(!child.Start(Self().parent_path() / "missing" / "python", {}, Self().parent_path(), &error) && !error.empty());
+    ito::PythonBackend backend(Self().parent_path(), Self().parent_path() / "nothing here");
+    CHECK(!backend.Start({"status"}, &error) && error.find(kInterpreter) != std::string::npos);
 }
 
-int Child(int argc, wchar_t** argv) {
-    const std::wstring mode = argc > 2 ? argv[2] : L"";
-    if (mode == L"echo") {
-        for (int i = 3; i < argc; ++i) std::printf("%s\n", ito::Narrow(argv[i]).c_str());
+// Starts this program again so that it keeps the output open after its parent has ended.
+bool LeaveSleeper() {
+#ifdef _WIN32
+    std::wstring command = ito::CommandLine({Self().wstring(), L"--child", L"sleep"});
+    STARTUPINFOW startup{};
+    startup.cb = sizeof startup;
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdOutput = startup.hStdError = GetStdHandle(STD_OUTPUT_HANDLE);
+    PROCESS_INFORMATION created{};
+    if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &created)) return false;
+    CloseHandle(created.hThread);
+    CloseHandle(created.hProcess);
+    return true;
+#else
+    std::string program = Self().string(), child = "--child", mode = "sleep";
+    char* arguments[] = {program.data(), child.data(), mode.data(), nullptr};
+    pid_t pid = 0;
+    return posix_spawn(&pid, program.c_str(), nullptr, nullptr, arguments, environ) == 0;
+#endif
+}
+
+int Child(const Lines& arguments) {
+    const std::string mode = arguments.size() > 1 ? arguments[1] : std::string();
+    if (mode == "echo") {
+        for (size_t i = 2; i < arguments.size(); ++i) std::printf("%s\n", arguments[i].c_str());
         std::printf("no newline at the end");
         std::fflush(stdout);
         return 7;
     }
-    if (mode == L"sleep") {
-        Sleep(3000);
+    if (mode == "sleep") {
+        platform::Pause(3000);
         return 0;
     }
-    if (mode == L"leave") {
+    if (mode == "leave") {
         std::printf("left\n");
         std::fflush(stdout);
-        std::wstring command = ito::CommandLine({Self().wstring(), L"--child", L"sleep"});
-        STARTUPINFOW startup{};
-        startup.cb = sizeof startup;
-        startup.dwFlags = STARTF_USESTDHANDLES;
-        startup.hStdOutput = startup.hStdError = GetStdHandle(STD_OUTPUT_HANDLE);
-        PROCESS_INFORMATION created{};
-        if (!CreateProcessW(nullptr, command.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW, nullptr, nullptr, &startup, &created)) return 1;
-        CloseHandle(created.hThread);
-        CloseHandle(created.hProcess);
-        return 5;
+        return LeaveSleeper() ? 5 : 1;
     }
     std::string line;
     std::getline(std::cin, line);
@@ -1361,12 +1390,12 @@ int Child(int argc, wchar_t** argv) {
     return 4;
 }
 
-std::filesystem::path LogFolder() { return std::filesystem::temp_directory_path() / (L"ito_window_log_test_" + std::to_wstring(GetCurrentProcessId())); }
+std::filesystem::path LogFolder() { return std::filesystem::temp_directory_path() / ("ito_window_log_test_" + std::to_string(platform::ProcessId())); }
 
 // The lines of the window log without their time and process; the files are removed.
 Lines TakeWindowLog() {
     Lines lines;
-    std::ifstream file(LogFolder() / L"launcher_window.log", std::ios::binary);
+    std::ifstream file(LogFolder() / "launcher_window.log", std::ios::binary);
     for (std::string line; std::getline(file, line);) {
         const size_t text = line.find(": ");
         lines.push_back(text == std::string::npos ? line : line.substr(text + 2));
@@ -1374,7 +1403,7 @@ Lines TakeWindowLog() {
     }
     file.close();
     std::error_code ignored;
-    for (const wchar_t* name : {L"launcher_window.log", L"launcher_window.old.log"}) std::filesystem::remove(LogFolder() / name, ignored);
+    for (const char* name : {"launcher_window.log", "launcher_window.old.log"}) std::filesystem::remove(LogFolder() / name, ignored);
     std::filesystem::remove(LogFolder(), ignored);
     return lines;
 }
@@ -1395,7 +1424,7 @@ void WindowLogTest() {
         log.EndStep();
         std::this_thread::sleep_for(std::chrono::milliseconds(150));
         // build.ps1 -Run writes to the file while the launcher has it open.
-        std::ofstream(LogFolder() / L"launcher_window.log", std::ios::binary | std::ios::app) << "x: from outside\r\n";
+        std::ofstream(LogFolder() / "launcher_window.log", std::ios::binary | std::ios::app) << "x: from outside\r\n";
         log.Step("last");
     }
     const Lines lines = TakeWindowLog();
@@ -1407,11 +1436,11 @@ void WindowLogTest() {
 
     std::error_code ignored;
     std::filesystem::create_directories(LogFolder(), ignored);
-    std::ofstream(LogFolder() / L"launcher_window.log", std::ios::binary) << std::string(600 * 1024, 'x');
+    std::ofstream(LogFolder() / "launcher_window.log", std::ios::binary) << std::string(600 * 1024, 'x');
     { ito::WindowLog(LogFolder()).Write("after a full log"); }
-    CHECK(std::filesystem::file_size(LogFolder() / L"launcher_window.old.log", ignored) == 600 * 1024);
+    CHECK(std::filesystem::file_size(LogFolder() / "launcher_window.old.log", ignored) == 600 * 1024);
     CHECK(TakeWindowLog() == Lines{"after a full log"});
-    { ito::WindowLog(Self() / L"logs").Write("nowhere"); }  // below a file, so there is no such folder
+    { ito::WindowLog(Self() / "logs").Write("nowhere"); }  // below a file, so there is no such folder
 }
 
 struct Scene {
@@ -1522,12 +1551,14 @@ struct Session {
     std::string settings;  // launcher.ini before and after
     ito::WindowLog* log = nullptr;
     std::function<std::unique_ptr<trg::update::UpdateController>()> updates;
+    bool gaming_mode = false;
+    std::function<void(ito::Host&)> opened;
 
     void Run(const std::function<bool(Stage&)>& step) {
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
-        const std::filesystem::path root = std::filesystem::temp_directory_path() / (L"ito_page_test_" + std::to_wstring(GetCurrentProcessId())), ini = root / L"user" / L"launcher.ini";
+        const std::filesystem::path root = std::filesystem::temp_directory_path() / ("ito_page_test_" + std::to_string(platform::ProcessId())), ini = root / "user" / "launcher.ini";
         std::error_code ignored;
-        std::filesystem::create_directories(root / L"user", ignored);
+        std::filesystem::create_directories(root / "user", ignored);
         if (!settings.empty()) std::ofstream(ini, std::ios::binary) << settings;
         trg::SetUrlOpener([this](const std::string& url) { urls.push_back(url); });
         ito::AppOptions options;
@@ -1540,6 +1571,7 @@ struct Session {
         options.software_renderer = true;
         options.log = log;
         options.version = "0.1.0";
+        options.gaming_mode = gaming_mode;
         if (updates) options.updater = updates();
         options.reveal = [this](const std::string& path) { revealed.push_back(path); };
         int frame = 0;
@@ -1550,6 +1582,10 @@ struct Session {
                 std::exit(1);
             }
             host.rasterize = rasterize;
+            host.unhurried = rest;
+            // No test may show the system's folder window.
+            host.show_dialog = [](void (*chosen)(void*, const char* const*, int), void* self, SDL_Window*, const char*) { chosen(self, nullptr, 0); };
+            if (opened) opened(host);
             if (screen.width) SDL_SetWindowSize(SDL_GetRenderWindow(host.renderer()), screen.width, screen.height);
         };
         options.after_frame = [&](ito::Host& host, ito::Model& model, ito::BugReport& report, trg::Launcher& launcher) {
@@ -1557,8 +1593,8 @@ struct Session {
             ImGui::GetStyle().FontScaleMain = screen.scale;
             Stage stage{++frame, host, model, report, launcher};
             if (!rest) host.Wake();
-            const bool done = step(stage) || frame >= 1000;
-            CHECK(frame < 1000);
+            const bool done = step(stage) || frame >= 2500;
+            CHECK(frame < 2500);
             // A running installation would ask before closing.
             if (done && model.phase() == Phase::kInstalling) model.Cancel();
             if (done && model.uninstalling()) backend->End({kOk}, 0);
@@ -1573,7 +1609,7 @@ struct Session {
         settings.assign(std::istreambuf_iterator<char>(left), {});
         left.close();
         std::filesystem::remove(ini, ignored);
-        std::filesystem::remove(root / L"user", ignored);
+        std::filesystem::remove(root / "user", ignored);
         std::filesystem::remove(root, ignored);
     }
 };
@@ -1644,15 +1680,18 @@ void CheckReportScene(std::string_view scene, const ito::BugReport& report) {
     }
 }
 
+// Above the smallest window every page fits; the first screens are the default size at 100, 150 and 225 percent.
+const std::vector<Screen> kWindows = {{1080, 730, 1.0f}, {1620, 1095, 1.5f}, {2430, 1643, 2.25f}, {900, 560, 1.0f}, {1350, 850, 1.5f}, {2560, 1400, 1.0f}, {2025, 1260, 2.25f}};
+// Whole screens: the Steam Deck's, its external displays and common monitors.
+const std::vector<Screen> kDisplays = {{1280, 800, 1.0f}, {1280, 720, 1.0f}, {1366, 768, 1.0f}, {1920, 1080, 1.0f}, {1920, 1080, 1.5f}, {2560, 1440, 1.5f}, {3840, 2160, 2.25f}, {3440, 1440, 1.0f}, {2560, 1080, 1.0f}};
+
 // The Bug Report page is longer than the window and scrolls; it is drawn by a test of its own.
-void PageTest(const std::filesystem::path& images, bool reports) {
-    // Above the smallest window every page fits; the first screens are the default size at 100, 150 and 225 percent.
-    const Screen screens[] = {{1080, 730, 1.0f}, {1620, 1095, 1.5f}, {2430, 1643, 2.25f}, {900, 560, 1.0f}, {1350, 850, 1.5f}, {2560, 1400, 1.0f}, {2025, 1260, 2.25f}};
+void PageTest(const std::filesystem::path& images, bool reports, const std::vector<Screen>& screens) {
     for (const Screen& screen : screens) {
-        const bool small = static_cast<float>(screen.width) < 1080.0f * screen.scale;
+        const bool small = static_cast<float>(screen.width) < 1080.0f * screen.scale || static_cast<float>(screen.height) < 730.0f * screen.scale;
         for (Scene& scene : Scenes()) {
             if ((scene.page == 1) != reports) continue;
-            const ULONGLONG began = GetTickCount64();
+            const unsigned long long began = platform::Ticks();
             const Case scoped(Named(std::string("page ") + scene.name, screen));
             Session session;
             session.script.answers = scene.answers;
@@ -1678,12 +1717,12 @@ void PageTest(const std::filesystem::path& images, bool reports) {
                 if (!images.empty()) {
                     if (SDL_Surface* surface = SDL_GetWindowSurface(SDL_GetRenderWindow(stage.host.renderer()))) {
                         const std::string file = std::string(scene.name) + "_" + std::to_string(screen.width) + "x" + std::to_string(screen.height) + ".bmp";
-                        SDL_SaveBMP(surface, ito::Narrow((images / file).wstring()).c_str());
+                        SDL_SaveBMP(surface, platform::Utf8(images / file).c_str());
                     }
                 }
                 return true;
             });
-            if (verbose) std::printf("  %s %dx%d: %llu ms\n", scene.name, screen.width, screen.height, GetTickCount64() - began);
+            if (verbose) std::printf("  %s %dx%d: %llu ms\n", scene.name, screen.width, screen.height, platform::Ticks() - began);
             CHECK(session.urls.empty());
         }
     }
@@ -1777,6 +1816,294 @@ void KeyboardTest() {
         return stage.frame == 14;
     });
     CHECK((first.script.commands == std::vector<Lines>{{"status"}, {"detect"}}));
+}
+
+// A controller of SDL's own making: its buttons take the same way as those of a real one.
+class Controller {
+public:
+    Controller() {
+        SDL_VirtualJoystickDesc desc;
+        SDL_INIT_INTERFACE(&desc);
+        desc.type = SDL_JOYSTICK_TYPE_GAMEPAD;
+        desc.naxes = SDL_GAMEPAD_AXIS_COUNT;
+        desc.nbuttons = SDL_GAMEPAD_BUTTON_COUNT;
+        desc.name = "Test controller";
+        id_ = SDL_AttachVirtualJoystick(&desc);
+        joystick_ = id_ ? SDL_OpenJoystick(id_) : nullptr;
+        if (!joystick_) Fail(__FILE_NAME__, __LINE__, std::string("no virtual controller: ") + SDL_GetError());
+    }
+    Controller(const Controller&) = delete;
+    Controller& operator=(const Controller&) = delete;
+    void Set(SDL_GamepadButton button, bool down) { SDL_SetJoystickVirtualButton(joystick_, button, down); }
+
+private:
+    SDL_JoystickID id_ = 0;
+    SDL_Joystick* joystick_ = nullptr;  // SDL closes it with the window
+};
+
+// Presses one button for two frames and lets go for two; `Step` once each frame.
+class Presses {
+public:
+    void Push(SDL_GamepadButton button) { button_ = button, left_ = 4; }
+    bool Step(Controller& controller) {  // true when nothing is pressed any more
+        if (!left_) return true;
+        if (left_ == 4) controller.Set(button_, true);
+        if (left_ == 2) controller.Set(button_, false);
+        return --left_ == 0;
+    }
+
+private:
+    SDL_GamepadButton button_ = SDL_GAMEPAD_BUTTON_INVALID;
+    int left_ = 0;
+};
+
+bool FocusedLabel(const char* label) {
+    ImGuiWindow* const window = ImGui::GetCurrentContext()->NavWindow;
+    return window && ImGui::GetCurrentContext()->NavId == ImHashStr(label, 0, window->ID);
+}
+
+ImGuiID FocusedItem() {
+    const ImGuiContext& g = *ImGui::GetCurrentContext();
+    return g.NavId;
+}
+
+// Everything Tab stops at must be within reach of the D-pad, wherever it starts.
+void ControllerReachTest() {
+    const std::set<std::string_view> shown = {"start", "choose", "ready", "installed", "installed-folders", "play-failed", "steam-known", "admin-setting", "report", "report-failed", "report-reply", "about", "about-folders", "about-other-version"};
+    constexpr SDL_GamepadButton kWays[] = {SDL_GAMEPAD_BUTTON_DPAD_DOWN, SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_DPAD_UP, SDL_GAMEPAD_BUTTON_DPAD_LEFT};
+    for (Scene& scene : Scenes()) {
+        if (!shown.contains(scene.name)) continue;
+        const Case scoped(std::string("controller on ") + scene.name);
+        Session session;
+        session.script.answers = scene.answers;
+        session.reports.answers = scene.reports;
+        session.screen = {1280, 800, 1.0f};
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        std::map<ImGuiID, std::string> tabs;
+        const auto where = [] {
+            const ImRect at = FocusedRect();
+            char text[80];
+            std::snprintf(text, sizeof text, " at %.0f,%.0f to %.0f,%.0f", at.Min.x, at.Min.y, at.Max.x, at.Max.y);
+            return FocusedWindow() + text;
+        };
+        std::map<ImGuiID, std::array<ImGuiID, 4>> found;  // where each way leads; 0: not tried
+        ImGuiID from = 0;
+        int way = -1, repeated = 0, pressed = 0, tabbed = 0;
+        session.opened = [&](ito::Host&) { controller = std::make_unique<Controller>(); };
+        session.Run([&](Stage& stage) {
+            if (stage.frame == 1) stage.launcher.GoToPage(scene.page);
+            if (stage.frame == 3 && scene.act) scene.act(stage.model);
+            if (stage.frame == 6 && scene.report) scene.report(stage.report);
+            if (stage.frame < 16) return false;
+            if (repeated < 3) {
+                if (stage.frame % 3) return false;
+                if (const ImGuiID item = stage.frame > 18 ? FocusedItem() : 0; item && !tabs.emplace(item, where()).second) ++repeated;
+                Press(stage.host, SDLK_TAB);
+                tabbed = stage.frame;
+                return false;
+            }
+            if (!presses.Step(*controller) || stage.frame < tabbed + 4) return false;
+            if (ImGui::IsAnyItemActive()) return presses.Push(SDL_GAMEPAD_BUTTON_EAST), false;  // Tab began to write in a text box
+            const ImGuiID now = FocusedItem();
+            if (!now) return presses.Push(kWays[0]), ++pressed > 400;
+            if (from && way >= 0) found[from][static_cast<size_t>(way)] = now;
+            // The nearest item with a way that was not tried yet.
+            std::map<ImGuiID, int> first{{now, -1}};
+            std::deque<ImGuiID> queue{now};
+            int next = -1;
+            while (!queue.empty() && next < 0) {
+                const ImGuiID item = queue.front();
+                queue.pop_front();
+                std::array<ImGuiID, 4>& ways = found[item];
+                for (int i = 0; i < 4 && next < 0; ++i) {
+                    const ImGuiID there = ways[static_cast<size_t>(i)];
+                    if (!there) next = item == now ? i : first[item];
+                    else if (first.emplace(there, item == now ? i : first[item]).second) queue.push_back(there);
+                }
+            }
+            if (next < 0 || ++pressed > 400) return true;
+            from = now, way = next;
+            presses.Push(kWays[next]);
+            return false;
+        });
+        CHECK(tabs.size() >= 4 && pressed <= 400);
+        for (const auto& [item, window] : tabs) {
+            if (!found.contains(item)) Fail(__FILE_NAME__, __LINE__, "the D-pad cannot reach an item that Tab reaches, in " + window);
+        }
+    }
+}
+
+// A closes nothing by itself: it presses what is focused. Start plays.
+void ControllerActionTest() {
+    {
+        const Case scoped("the first installation");
+        Session session;
+        session.script.answers = {{{kNoSource, kOk}}, {{kCandidate, kOk}}, {{}, 0, true}};
+        session.screen = {1280, 800, 1.0f};
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        session.opened = [&](ito::Host&) { controller = std::make_unique<Controller>(); };
+        session.Run([&](Stage& stage) {
+            presses.Step(*controller);
+            if (stage.frame == 10 || stage.frame == 30) presses.Push(SDL_GAMEPAD_BUTTON_SOUTH);
+            return stage.frame == 50;
+        });
+        CHECK(session.script.commands.size() >= 3 && session.script.commands[1] == Lines{"detect"} && session.script.commands[2].front() == "install");
+    }
+    {
+        const Case scoped("Start presses the main button while something else is focused");
+        Session session;
+        session.script.answers = {{{kNoSource, kOk}}, {{kCandidate, kOk}}};
+        session.screen = {1280, 800, 1.0f};
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        session.opened = [&](ito::Host&) { controller = std::make_unique<Controller>(); };
+        session.Run([&](Stage& stage) {
+            presses.Step(*controller);
+            if (stage.frame == 10) presses.Push(SDL_GAMEPAD_BUTTON_DPAD_UP);
+            if (stage.frame == 20) {
+                CHECK(FocusedItem() != 0 && ImGui::GetIO().NavVisible);
+                presses.Push(SDL_GAMEPAD_BUTTON_START);
+            }
+            return stage.frame == 30;
+        });
+        CHECK(session.script.commands.size() == 2 && session.script.commands.back() == Lines{"detect"});
+    }
+    {
+        const Case scoped("Start plays, and a question is answered");
+        Session session;
+        session.script.answers = {{{kInstalledLine, kSource, kOk}}, {{"@ito\tpreparing\treason=Mod content changed"}, 0, true}};
+        session.screen = {1280, 800, 1.0f};
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        session.opened = [&](ito::Host&) { controller = std::make_unique<Controller>(); };
+        session.Run([&](Stage& stage) {
+            presses.Step(*controller);
+            if (stage.frame == 10) presses.Push(SDL_GAMEPAD_BUTTON_START);
+            if (stage.frame == 20) {
+                CHECK(session.script.commands.size() == 2 && session.script.commands.back().front() == "play");
+                SDL_Event close{};
+                close.type = SDL_EVENT_WINDOW_CLOSE_REQUESTED;
+                close.window.windowID = SDL_GetWindowID(SDL_GetRenderWindow(stage.host.renderer()));
+                SDL_PushEvent(&close);
+            }
+            if (stage.frame == 30) {
+                CHECK(ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel));
+                presses.Push(SDL_GAMEPAD_BUTTON_SOUTH);  // Keep Installing
+            }
+            if (stage.frame == 40) CHECK(!ImGui::IsPopupOpen(nullptr, ImGuiPopupFlags_AnyPopupId | ImGuiPopupFlags_AnyPopupLevel) && stage.model.phase() == Phase::kInstalling);
+            return stage.frame == 40;
+        });
+    }
+}
+
+void GamingModeTest() {
+    for (const bool gaming : {true, false}) {
+        const Case scoped(gaming ? "Gaming Mode" : "desktop");
+        Session session;
+        session.gaming_mode = gaming;
+        session.script.answers = {{{kInstalledLine, kSource, kOk}}, {{"@ito\tstarted\tpid=77"}, 0, true}};
+        if (!gaming) session.screens.windows.clear();  // the window would be minimized, and no frame drawn
+        const std::string settings = session.settings = "sound=1\n";
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        session.opened = [&](ito::Host& host) {
+            controller = std::make_unique<Controller>();
+            CHECK(((SDL_GetWindowFlags(SDL_GetRenderWindow(host.renderer())) & SDL_WINDOW_FULLSCREEN) != 0) == gaming);
+        };
+        int page = -1;
+        session.Run([&](Stage& stage) {
+            presses.Step(*controller);
+            if (stage.frame == 5) stage.model.Play();
+            if (stage.frame == 12) {
+                CHECK(stage.model.game_running());
+                page = stage.launcher.page();
+                Press(stage.host, SDLK_ESCAPE);
+            }
+            if (stage.frame == 16) presses.Push(SDL_GAMEPAD_BUTTON_SOUTH);
+            if (stage.frame == 24 && gaming) {
+                // The buttons belong to the game: nothing was pressed or closed here, and the window is still there for its return.
+                CHECK(stage.launcher.page() == page && session.script.commands.size() == 2 && !stage.host.State().minimized);
+            }
+            return stage.frame >= 26 && (!gaming || !session.screens.brought.empty()) && stage.frame % 10 == 0;
+        });
+        CHECK(session.script.commands.size() == 2);
+        if (gaming) CHECK(session.settings == settings && !session.screens.brought.empty());
+    }
+}
+
+// Where the desktop has no folder window, and always in Gaming Mode, the launcher shows its own.
+void FolderWindowTest() {
+    const std::filesystem::path home = std::filesystem::temp_directory_path() / ("ito_folder_test_" + std::to_string(platform::ProcessId()));
+    std::error_code ignored;
+    std::filesystem::create_directories(home / "Games" / "It Takes Two", ignored);
+    const char* const old = std::getenv("HOME");
+    const std::string kept = old ? old : "";
+    platform::SetVariable("HOME", platform::Utf8(home).c_str());
+    for (const bool gaming : {true, false}) {
+        const Case scoped(gaming ? "Gaming Mode" : "a desktop without a folder window");
+        Session session;
+        session.gaming_mode = gaming;
+        session.screen = {1280, 800, 1.0f};
+        session.script.answers = {{{kNoSource, kOk}}, {{kCandidate, kOk}}};
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        session.opened = [&](ito::Host&) { controller = std::make_unique<Controller>(); };
+        const auto popup = [] {
+            const ImGuiContext& g = *ImGui::GetCurrentContext();
+            return g.OpenPopupStack.Size ? g.OpenPopupStack[0].Window : nullptr;
+        };
+        bool browsed = false, sent = false;
+        int answered = 0;
+        session.Run([&](Stage& stage) {
+            const bool still = presses.Step(*controller);
+            if (stage.frame < 8 || !still) return false;
+            if (answered) return stage.frame > answered + 8;
+            if (!browsed) {
+                // "Browse Game Folder" stands beside the main button of the first page.
+                browsed = FocusedLabel("Browse Game Folder");
+                presses.Push(browsed ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_DPAD_RIGHT);
+                return stage.frame > 200;
+            }
+            const ImGuiWindow* const window = popup();
+            if (!window) return stage.frame > 400;
+            const ImRect area = window->Rect();
+            CHECK(area.Min.x >= 0.0f && area.Min.y >= 0.0f && area.Max.x <= 1280.0f && area.Max.y <= 800.0f);
+            if (!sent) {
+                // Up and down stay in the lists; the button lies below them.
+                sent = FocusedLabel("Select this folder");
+                presses.Push(sent ? SDL_GAMEPAD_BUTTON_SOUTH : SDL_GAMEPAD_BUTTON_DPAD_DOWN);
+                return stage.frame > 400;
+            }
+            answered = stage.frame;
+            return false;
+        });
+        CHECK(sent && session.script.commands.size() == 2);
+        CHECK((session.script.commands.back() == Lines{"detect", "--game", platform::Utf8(std::filesystem::weakly_canonical(home))}));
+    }
+    {
+        const Case scoped("A opens, B goes up, Start selects");
+        Session session;
+        session.gaming_mode = true;
+        session.screen = {1280, 720, 1.0f};
+        session.script.answers = {{{kNoSource, kOk}}, {{kCandidate, kOk}}, {{kCandidate, kOk}}};
+        std::unique_ptr<Controller> controller;
+        Presses presses;
+        session.opened = [&](ito::Host&) { controller = std::make_unique<Controller>(); };
+        const SDL_GamepadButton buttons[] = {SDL_GAMEPAD_BUTTON_DPAD_RIGHT, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_SOUTH, SDL_GAMEPAD_BUTTON_EAST, SDL_GAMEPAD_BUTTON_START};
+        size_t next = 0;
+        session.Run([&](Stage& stage) {
+            const bool still = presses.Step(*controller);
+            if (stage.frame < 8 || !still || stage.frame % 8) return false;
+            if (next == std::size(buttons)) return true;
+            presses.Push(buttons[next++]);
+            return false;
+        });
+        CHECK(session.script.commands.size() == 2 && (session.script.commands.back() == Lines{"detect", "--game", platform::Utf8(std::filesystem::weakly_canonical(home) / "Games")}));
+    }
+    platform::SetVariable("HOME", kept.c_str());
+    std::filesystem::remove_all(home, ignored);
 }
 
 // Installation help until the mod is there, playing help from then on, never both.
@@ -1892,23 +2219,18 @@ Usage Rest(bool continuous) {
     session.script.answers = {{{kInstalledLine, kSource, kOk}}};
     session.rasterize = session.rest = true;
     Usage usage;
-    ULONGLONG from = 0, start = GetTickCount64();
-    FILETIME created, ended, kernel, user;
-    const auto cpu = [&] {
-        GetThreadTimes(GetCurrentThread(), &created, &ended, &kernel, &user);
-        return (static_cast<double>(kernel.dwLowDateTime) + static_cast<double>(user.dwLowDateTime)) / 10000.0;
-    };
+    unsigned long long from = 0, start = platform::Ticks();
     double before = 0.0;
     session.Run([&](Stage& stage) {
         if (continuous) stage.host.Wake();
-        const ULONGLONG now = GetTickCount64();
+        const unsigned long long now = platform::Ticks();
         if (!from) {
-            if (now - start > 1300) from = now, before = cpu();
+            if (now - start > 1300) from = now, before = platform::ThreadCpuMs();
             return false;
         }
         ++usage.frames;
         if (now - from < 2000) return false;
-        usage.cpu_ms = cpu() - before;
+        usage.cpu_ms = platform::ThreadCpuMs() - before;
         return true;
     });
     CHECK(session.script.commands == std::vector<Lines>{{"status"}} && session.reports.commands.empty() && session.urls.empty());
@@ -1919,7 +2241,10 @@ void RestTest() {
     const Usage before = Rest(true), after = Rest(false);
     std::printf("  two seconds at rest, software renderer, 1080x730: %d frames and %.0f ms of CPU drawing all the time, %d frames and %.0f ms now\n", before.frames, before.cpu_ms,
                 after.frames, after.cpu_ms);
-    CHECK(after.frames >= 3 && after.frames <= 6 && before.frames > after.frames * 5 && before.frames <= 125);
+    // How often it draws all the time depends on what the processor has left, so that only has to be far beyond the limit at rest.
+    constexpr int kMostAtRest = 6;
+    CHECK(after.frames >= 3 && after.frames <= kMostAtRest);
+    CHECK(before.frames > kMostAtRest * 2 && before.frames <= 125 && before.cpu_ms > after.cpu_ms * 2.0);
 
     // A running command keeps its progress moving; a game that runs does not.
     for (const bool game : {false, true}) {
@@ -1927,12 +2252,12 @@ void RestTest() {
         session.script.answers = game ? std::deque<Script::Answer>{{{kInstalledLine, kSource, kOk}}, {{"@ito\tstarted\tpid=1"}, 0, true}}
                                       : std::deque<Script::Answer>{{{kSource, kOk}}, {{"@ito\tprogress\tstage=x\tdone=1\ttotal=2\tbytes=0\tsize=0"}, 0, true}};
         session.rest = true;
-        ULONGLONG from = 0;
+        unsigned long long from = 0;
         int frames = 0;
         session.Run([&](Stage& stage) {
             if (stage.frame == 3) game ? stage.model.Play() : stage.model.Install();
             if (stage.frame < 4) return false;
-            const ULONGLONG now = GetTickCount64();
+            const unsigned long long now = platform::Ticks();
             if (!from) from = now;
             if (now - from > 700) ++frames;
             return now - from > 1700;
@@ -2018,7 +2343,7 @@ void ShutdownTest() {
     for (const Way& way : ways) {
         const Case scoped(way.requested);
         const int before = failures;
-        ULONGLONG asked = 0;
+        unsigned long long asked = 0;
         Session session;
         session.script.answers = way.answers;
         {
@@ -2028,12 +2353,12 @@ void ShutdownTest() {
                 if (stage.frame == 3 && way.act) way.act(stage.model);
                 if (stage.frame == 8) {
                     way.leave(stage);
-                    asked = GetTickCount64();
+                    asked = platform::Ticks();
                 }
                 return false;
             });
         }
-        CHECK(asked && GetTickCount64() - asked < 2000);
+        CHECK(asked && platform::Ticks() - asked < 2000);
         const Lines lines = TakeWindowLog();
         int last = Find(lines, "opening, mod ");
         CHECK(last == 0);
@@ -2057,7 +2382,7 @@ namespace {
 constexpr std::string_view kBanner = "##update_banner";
 
 struct UpdateFolder {
-    const std::filesystem::path path = std::filesystem::temp_directory_path() / (L"ito_update_ui_" + std::to_wstring(GetCurrentProcessId()));
+    const std::filesystem::path path = std::filesystem::temp_directory_path() / ("ito_update_ui_" + std::to_string(platform::ProcessId()));
     UpdateFolder() { std::filesystem::create_directories(path); }
     ~UpdateFolder() {
         std::error_code ignored;
@@ -2160,7 +2485,7 @@ void CheckBanner(const Screen& screen, const ImGuiWindow& banner, float name_rig
 void SaveBanner(Stage& stage, const std::filesystem::path& images, const std::string& name, const Screen& screen) {
     if (images.empty()) return;
     if (SDL_Surface* surface = SDL_GetWindowSurface(SDL_GetRenderWindow(stage.host.renderer())))
-        SDL_SaveBMP(surface, ito::Narrow((images / ("update-" + name + "_" + std::to_string(screen.width) + "x" + std::to_string(screen.height) + ".bmp")).wstring()).c_str());
+        SDL_SaveBMP(surface, platform::Utf8(images / ("update-" + name + "_" + std::to_string(screen.width) + "x" + std::to_string(screen.height) + ".bmp")).c_str());
 }
 
 // The launcher's own page with `state` in the banner, for as many frames as its height takes to settle.
@@ -2193,7 +2518,7 @@ void UpdateBannerTest(const std::filesystem::path& images) {
             session.rasterize = !images.empty();
             int settled = 0;
             session.Run([&](Stage& stage) {
-                Sleep(2);  // the check reads its release on a thread
+                platform::Pause(2);  // the check reads its release on a thread
                 if (!Logged(log, tag == "v0.2.0" ? "Update available" : "No update available")) return false;
                 if (++settled < 6) return false;
                 const ImGuiWindow* const banner = ShownWindow(kBanner);
@@ -2240,7 +2565,7 @@ void UpdateByKeyboard(const Screen& screen) {
     int tabs = 0;
     bool pressed = false;
     session.Run([&](Stage& stage) {
-        Sleep(10);  // the refused connection takes a moment, and a session has a limit of frames
+        platform::Pause(10);  // the refused connection takes a moment, and a session has a limit of frames
         if (Logged(log, "Update error: ")) return ShownWindow(kBanner) != nullptr;
         if (pressed || !Logged(log, "Update available") || stage.frame % 4) return false;
         if (tabs > 0 && FocusedWindow().find(kBanner) != std::string::npos) {
@@ -2268,7 +2593,7 @@ void UpdateKeyboardTest() {
 
 // The embedded picture is the asset, clear under the name, and placed without stretching.
 void HeaderArtTest() {
-    std::ifstream file(std::filesystem::path(ito::Widen(ITO_SOURCE_DIR)) / L"assets" / L"launcher" / L"header-art.png", std::ios::binary);
+    std::ifstream file(platform::FromUtf8(ITO_SOURCE_DIR) / "assets" / "launcher" / "header-art.png", std::ios::binary);
     const std::string asset((std::istreambuf_iterator<char>(file)), {});
     CHECK(!asset.empty() && asset == std::string(reinterpret_cast<const char*>(ito::kHeaderArtPng), ito::kHeaderArtPngSize));
 
@@ -2384,7 +2709,7 @@ void HeaderPageTest(const std::filesystem::path& images) {
                 CHECK(link_right <= name_right);
                 if (!images.empty()) {
                     if (SDL_Surface* surface = SDL_GetWindowSurface(SDL_GetRenderWindow(stage.host.renderer())))
-                        SDL_SaveBMP(surface, ito::Narrow((images / ("header_" + std::to_string(screen.width) + "x" + std::to_string(screen.height) + ".bmp")).wstring()).c_str());
+                        SDL_SaveBMP(surface, platform::Utf8(images / ("header_" + std::to_string(screen.width) + "x" + std::to_string(screen.height) + ".bmp")).c_str());
                 }
             }
             if (stage.frame == 8) ImGui::GetIO().AddMousePosEvent(link.x, link.y);
@@ -2455,11 +2780,17 @@ void AboutActionsTest() {
 
 }  // namespace
 
+#ifdef _WIN32
 int wmain(int argc, wchar_t** argv) {
-    if (argc > 1 && std::wstring_view(argv[1]) == L"--child") return Child(argc, argv);
+#else
+int main(int argc, char** argv) {
+#endif
+    Lines arguments;
+    for (int i = 1; i < argc; ++i) arguments.push_back(platform::Utf8(argv[i]));
     // tools/test.ps1 runs the tests of the bug report and of the update banner as groups of their own.
-    const std::wstring_view part = argc > 1 ? argv[1] : L"";
-    const std::filesystem::path images = argc > 2 && std::wstring_view(argv[1]) == L"--images" ? argv[2] : L"";
+    const std::string part = arguments.empty() ? std::string() : arguments[0];
+    if (part == "--child") return Child(arguments);
+    const std::filesystem::path images = arguments.size() > 1 && part == "--images" ? platform::FromUtf8(arguments[1]) : std::filesystem::path();
     const std::pair<const char*, std::function<void()>> tests[] = {
         {"protocol", ProtocolTest},
         {"numbers and progress text", FormatTest},
@@ -2484,7 +2815,9 @@ int wmain(int argc, wchar_t** argv) {
         {"a game Windows did not start, and its stages", StartRefusedTest},
         {"the version of a folder chosen earlier", RememberedVersionTest},
         {"scripts prepared by installing and by PLAY, without a question", AutomaticPreparationTest},
+#ifdef _WIN32
         {"command line quoting", CommandLineTest},
+#endif
         {"child processes", ProcessTest},
         {"frames only when they are needed", PacerTest},
         {"colours that can be read", ContrastTest},
@@ -2493,10 +2826,10 @@ int wmain(int argc, wchar_t** argv) {
         {"bug report: the preview is what is sent", BugReportPreviewTest},
         {"bug report: sending, failures, cancel, closing", BugReportSendTest},
         {"bug report: my reports, replies, answers", MyReportsTest},
-        {"bug report: the page at 100, 150 and 225 percent without a window", [&] { PageTest(images, true); }},
+        {"bug report: the page at 100, 150 and 225 percent without a window", [&] { PageTest(images, true, kWindows); }},
         {"bug report: keyboard only", ReportKeyboardTest},
         {"bug report: after a failure", ReportFromFailureTest},
-        {"every other page at 100, 150 and 225 percent without a window", [&] { PageTest(images, false); }},
+        {"every other page at 100, 150 and 225 percent without a window", [&] { PageTest(images, false, kWindows); }},
         {"help before and after the installation", HelpTest},
         {"Tab order, Enter, Escape and the sponsor button", KeyboardTest},
         {"the folder of a refused executable", RevealTest},
@@ -2509,22 +2842,32 @@ int wmain(int argc, wchar_t** argv) {
         {"about: every button and link by keyboard, installed or not", AboutActionsTest},
         {"the window log and its late steps", WindowLogTest},
         {"closing the window ends every part of it", ShutdownTest},
+        {"deck: every page on whole screens from 1280x720 to 3840x2160 and ultrawide", [&] { PageTest(images, false, kDisplays); }},
+        {"deck: the bug report page on the same screens", [&] { PageTest(images, true, kDisplays); }},
+        {"deck: a controller reaches everything on every page", ControllerReachTest},
+        {"deck: a controller plays, scrolls and answers questions", ControllerActionTest},
+        {"deck: Gaming Mode keeps its window and leaves the input to the game", GamingModeTest},
+        {"deck: the launcher's own folder window", FolderWindowTest},
         {"update: the banner from 100 to 225 percent without a window", [&] { UpdateBannerTest(images); }},
         {"update: by keyboard, and a download that fails", UpdateKeyboardTest},
     };
     verbose = !images.empty();
     // The environment too: SDL forgets its hints when a launcher closes.
-    _putenv("SDL_VIDEO_DRIVER=dummy");
-    for (const char* off : {"SDL_JOYSTICK_HIDAPI=0", "SDL_JOYSTICK_RAWINPUT=0", "SDL_JOYSTICK_WGI=0", "SDL_JOYSTICK_GAMEINPUT=0", "SDL_JOYSTICK_DIRECTINPUT=0", "SDL_XINPUT_ENABLED=0"}) _putenv(off);
+    platform::SetVariable("SDL_VIDEO_DRIVER", "dummy");
+#ifdef _WIN32
+    for (const char* off : {"SDL_JOYSTICK_HIDAPI", "SDL_JOYSTICK_RAWINPUT", "SDL_JOYSTICK_WGI", "SDL_JOYSTICK_GAMEINPUT", "SDL_JOYSTICK_DIRECTINPUT", "SDL_XINPUT_ENABLED"}) platform::SetVariable(off, "0");
+#else
+    for (const char* off : {"SDL_JOYSTICK_HIDAPI", "SDL_HIDAPI_UDEV", "SDL_JOYSTICK_LINUX_DEFLECTION"}) platform::SetVariable(off, "0");
+#endif
     int ran = 0;
     for (const auto& [name, test] : tests) {
-        const bool report = std::string_view(name).starts_with("bug report"), update = std::string_view(name).starts_with("update:");
-        if ((part == L"--bug-report" && !report) || (part == L"--updates" && !update) || (part == L"--launcher" && (report || update))) continue;
-        const ULONGLONG began = GetTickCount64();
+        const bool report = std::string_view(name).starts_with("bug report"), update = std::string_view(name).starts_with("update:"), deck = std::string_view(name).starts_with("deck:");
+        if ((part == "--bug-report" && !report) || (part == "--updates" && !update) || (part == "--deck" && !deck) || (part == "--launcher" && (report || update || deck))) continue;
+        const unsigned long long began = platform::Ticks();
         const int before = failures;
         std::printf("%s\n", name);
         test();
-        std::printf("%s ... %s (%llu ms)\n", name, failures == before ? "ok" : "FAIL", GetTickCount64() - began);
+        std::printf("%s ... %s (%llu ms)\n", name, failures == before ? "ok" : "FAIL", platform::Ticks() - began);
         std::fflush(stdout);
         ++ran;
     }

@@ -12,12 +12,14 @@ import session  # noqa: E402
 
 LONGEST_LINE = 4000
 # Ordinary words in a log, and the names of the placeholders themselves.
-GENERIC_NAMES = {"admin", "administrator", "default", "game", "guest", "localhost", "owner", "player", "public", "steam", "user", "windows", "workgroup",
-                 "launcher", "home", "folder", "name", "address", "hidden", "cody", "may"}
+GENERIC_NAMES = {"admin", "administrator", "default", "game", "guest", "root", "localhost", "owner", "player", "public", "steam", "user", "windows", "workgroup",
+                 "launcher", "library", "home", "folder", "deck", "steamdeck", "steamuser", "name", "address", "hidden", "cody", "may"}
 SYSTEM_FOLDERS = {"windows", "program files", "program files (x86)", "programdata"}
 SEPARATOR = r"[\\/]+"
 GAME_PROGRAM = re.compile(r"(?<!\w)([A-Za-z]:[\\/][^:*?\"<>|\r\n]*?)[\\/]+Nuts[\\/]+(?:Binaries|Content|Script)\b", re.I)
+LIBRARY = re.compile(r"(?<![\w.>/])((?:/(?:[^/:\"<>|\r\n]|<user>)+)+?)/+(?=steamapps/|Nuts/(?:Binaries|Content|Script)\b)")
 PROFILE = re.compile(r"(?<!\w)[A-Za-z]:[\\/]+Users[\\/]+[^\\/:*?\"<>|\r\n,;)]+|(?<![\w.])/(?:home|Users)/[^/\s:\"<>|]+", re.I)
+MOUNTED = re.compile(r"(?<![\w.>/])/(?:run/media|media|mnt)/(?:[^/:\"<>|\r\n]+/)+", re.I)
 NETWORK = re.compile(r"(?<![\w:\\/>])\\\\+(?=\w)(?:[^\\/:*?\"<>|\r\n]+[\\/]+)+")
 LOCAL = re.compile(r"(?<!\w)[A-Za-z]:([\\/]+)((?:[^\\/:*?\"<>|\r\n]+[\\/]+)*)")
 AUTHORIZATION = re.compile(r"(\bauthorization[\"']?\s*[=:]\s*).+", re.I)
@@ -56,11 +58,15 @@ def _local(match: re.Match) -> str:
     return "<folder>" + (re.search(SEPARATOR + "$", folders)[0] if folders else separator)
 
 
+def _host_name() -> str:
+    return "" if sys.platform == "win32" else os.uname().nodename.partition(".")[0]
+
+
 class Scrubber:
     def __init__(self, root: Path, environment=os.environ, games=()):
         homes = [environment.get(key, "") for key in ("USERPROFILE", "HOME")]
         self.known = [(str(root), "<launcher>"), *[(str(game), "<game>") for game in games if game], *[(home, "<home>") for home in homes]]
-        names = {environment.get(key, "") for key in ("USERNAME", "USER", "LOGNAME", "COMPUTERNAME", "USERDOMAIN")} | {re.split(SEPARATOR, home.rstrip("\\/"))[-1] for home in homes}
+        names = {environment.get(key, "") for key in ("USERNAME", "USER", "LOGNAME", "COMPUTERNAME", "USERDOMAIN", "HOSTNAME")} | {_host_name()} | {re.split(SEPARATOR, home.rstrip("\\/"))[-1] for home in homes}
         names = sorted((name for name in names if len(name) > 2 and name.lower() not in GENERIC_NAMES), key=len, reverse=True)
         self.names = self._words(map(re.escape, names)) if names else None
         self.split_names = self._words("\n?".join(map(re.escape, name)) for name in names) if names else None
@@ -71,6 +77,10 @@ class Scrubber:
 
     def _folders(self, text: str) -> list[tuple[re.Pattern, str]]:
         known = {**dict(self.known), **{match[1]: "<game>" for match in GAME_PROGRAM.finditer(text)}}
+        # The log has some of them without the player's name already.
+        known.update({session.redact(path): token for path, token in known.items()})
+        for match in LIBRARY.finditer(text):
+            known.setdefault(match[1], "<library>" if text.startswith("steamapps/", match.end()) else "<game>")
         known = {path.rstrip("\\/"): token for path, token in known.items()}
         return [(re.compile(r"(?<!\w)" + SEPARATOR.join(map(re.escape, re.split(SEPARATOR, path))) + r"(?!\w)", re.I), token)
                 for path, token in sorted(known.items(), key=lambda item: len(item[0]), reverse=True) if len(path) > 2]
@@ -86,7 +96,7 @@ class Scrubber:
             text = kept
         for pattern, token in folders:
             text = pattern.sub(lambda _match, token=token: token, text)
-        text = LOCAL.sub(_local, NETWORK.sub(r"<network path>\\", PROFILE.sub("<home>", text)))
+        text = LOCAL.sub(_local, NETWORK.sub(r"<network path>\\", MOUNTED.sub("<folder>/", PROFILE.sub("<home>", text))))
         text = LABELLED.sub(r"\1<hidden>", WEB_TOKEN.sub("<hidden>", BEARER.sub(r"\1<hidden>", AUTHORIZATION.sub(r"\1<hidden>", text))))
         text = STEAM_ID.sub("<steam id>", E_MAIL.sub("<e-mail>", session.redact(text)))
         text = IPV6.sub("<address>", MAC.sub("<address>", IPV4.sub(_address, text)))

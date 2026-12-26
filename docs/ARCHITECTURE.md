@@ -26,7 +26,8 @@ automatic sequence through the original events, and only then the physical compa
 | `mod/catalogs`, `mod/textures`, `mod/input` | Shipped mechanism catalog, title screen images, input layer |
 | `config` | Known versions, the game API the mod uses, compile offsets |
 | `tools` | Launcher backend, installation, patching, logs, tests and build scripts |
-| `launcher` | The Windows window program; `launcher/updater` is its updater |
+| `launcher` | The window program for Windows and Linux; `launcher/updater` is its updater |
+| `packaging/linux` | What the AppImage needs besides the program; see [LINUX.md](LINUX.md) |
 | `tests` | Headless tests, run by `tools/test.ps1` |
 
 No game file is distributed.
@@ -36,6 +37,10 @@ No game file is distributed.
 `launcher/` is the window (TRG Launcher, Dear ImGui and SDL3). `tools/launcher_backend.py` does the work, run by the
 bundled Python, one process per command. Events are lines `@ito`, the event name and `key=value` fields, separated by
 tabs. Exit codes: `0` ok, `1` failure, `2` usage, `4` cancelled.
+
+Windows and Linux share the pages, the helper and the events. The parts that differ are in files of their own (`*_win32.cpp`,
+`*_linux.cpp`, `*_posix.cpp`, `game_launch.py` and `proton.py`). This page describes Windows where the systems differ, and
+[LINUX.md](LINUX.md) describes Linux: files, Steam and Proton, saves, updates, building and packaging.
 
 | Command | Effect |
 |---|---|
@@ -370,6 +375,7 @@ screenshot, under `<logs>\puzzle_reports`. From the menu it waits until the menu
 .\tools\build.ps1 -Prepare          # prepares or updates the development copy
 .\tools\build.ps1 -CompileOnly      # also compiles the scripts with the game's compiler
 .\tools\build.ps1 -RunGame          # also starts the development copy
+.\tools\build.ps1 -Linux            # builds the Linux launcher; -LinuxPackage also makes the AppImage
 ```
 
 `-Run` waits for the launcher's window only and returns its exit code. A game or a folder window opened from it does not keep
@@ -391,7 +397,8 @@ output and the compiler jobs; a rebuild keeps `user` and `logs`. `package_launch
 2. Run `package-release.ps1`. `package_release.py` takes only the files named in `app\files.txt` and checks that the files
    `launcher/src/update_config.cpp` requires are among them. It also looks into every file: game files, long parts of an original
    script, personal folders, credentials and addresses of tests are refused. `-Check <zip>` repeats this for a finished package.
-3. Create the GitHub release `v<version>` with the zip and its `.sha256`, both with their names unchanged. A draft or prerelease
+3. For Linux, run `.\tools\build.ps1 -LinuxPackage` and `.\tools\test.ps1 -Filter linux-appimage-final`.
+4. Create the GitHub release `v<version>` with the zip, the AppImage and the `.sha256` of each, all with their names unchanged. A draft or prerelease
    reaches nobody.
 
 An installed launcher accepts the packages of later versions by the rules it was built with. A renamed program, another name for the
@@ -430,13 +437,15 @@ compilation and keep only the verdict; the prepared scripts are made by the inst
 `tools/test.ps1` runs headless groups. None starts the game except the compile groups, which need `-RealCompile`.
 `-List` shows groups and sets; `-Filter` takes group names, wildcards or a set name (`campaign-smoke`,
 `campaign-regression`, `companion-core`, `checkpoint-recovery`, `camera-control`, `patch-integrity`, `save-safety`,
-`versions`, `launcher-all`, `bug-report-all`, `updater-all`, `release-all`, `release-compile`).
-`-Issue` takes the number of a GitHub issue and runs only the groups that prove its correction.
+`versions`, `launcher-all`, `linux-all`, `bug-report-all`, `updater-all`, `release-all`, `release-compile`).
+`-Issue` takes the number of a GitHub issue and runs only the groups that prove its correction. `-Platform windows` or `linux` keeps the
+groups of one system; the `linux-*` groups run in WSL and are described in [LINUX.md](LINUX.md#tests).
 Game folders given with `-Game` are only read. `-Jobs 1` to `4` runs suites in parallel.
 
 ```powershell
 .\tools\test.ps1 -Filter campaign-smoke
 .\tools\test.ps1 -Issue 2 -Jobs 4
+.\tools\test.ps1 -Issue 1 -Jobs 4
 .\tools\test.ps1 -BuildLauncherTests -Filter updater-all
 .\tools\test.ps1 -Game '<folder A>','<folder B>' -Filter versions,campaign-regression -Jobs 4
 .\tools\test.ps1 -Game '<one folder per version>' -Filter release-all -BuildLauncherTests -Jobs 4

@@ -3,12 +3,14 @@ import contextlib
 import io
 import os
 import stat
+import sys
 import unittest
 from unittest import mock
 
 from helpers import SyntheticSetup, common, isolated_dir
 
 import fast_start
+import game_launch
 import launcher_backend as backend
 import steam_library
 
@@ -42,10 +44,13 @@ def write_manifest(library, text=None, **values):
 
 
 class LauncherCase(unittest.TestCase):
+    library_name = "Steam Library ü"
+    root_name = "It Takes One"
+
     def setUp(self):
         self._dir = isolated_dir("launcher")
         self.temp = self._dir.__enter__()
-        self.library = self.temp / "Steam Library ü"
+        self.library = self.temp / self.library_name
         self.setup = SyntheticSetup(self.library)
         self.game = self.setup.game
         for path in (self.setup.mod / "Script" / "ItTakesOne").glob("*.as"):
@@ -59,14 +64,18 @@ class LauncherCase(unittest.TestCase):
         (self.saves / "Settings.Nuts").write_bytes(b"original settings")
         (self.saves / "steam_autocloud.vdf").write_bytes(b"cloud")
         (self.saves / "Saved" / "Config" / "GameUserSettings.ini").write_bytes(b"[x]")
-        self.root = self.temp / "It Takes One"
+        self.root = self.temp / self.root_name
         self.root.mkdir()
         self.layout = backend.Layout(self.root)
         self.log = backend.Log(backend.reserve_log(self.layout.logs, "launcher"))
         self.events = []
         self._patches = [mock.patch.object(backend, "MAX_ROOT", 1000), mock.patch.object(backend, "emit", self._emit),
                          mock.patch.object(backend, "real_saves", lambda: self.saves), mock.patch.object(backend.session, "RESTART_SECONDS", 0),
-                         mock.patch.object(fast_start, "run_game", lambda *args: self.engine(*args))]
+                         mock.patch.object(fast_start, "run_game", lambda *args, **options: self.engine(*args, **options))]
+        # On Linux these tests are about the launcher; what stands between it and the game has tests of its own (linux_setup.py).
+        self._linux_patches = [] if sys.platform == "win32" else [mock.patch.object(backend, "original_saves", lambda _game: backend.real_saves()), mock.patch.object(backend.proton, "PREFIX_SPACE", 0),
+                                                                  mock.patch.object(backend, "compatibility", lambda layout, *_args: game_launch.Direct(backend.child_environment(layout)))]
+        self._patches += self._linux_patches
         for patch in self._patches:
             patch.start()
         self.before = None

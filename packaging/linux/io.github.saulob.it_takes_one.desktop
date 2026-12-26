@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=It Takes One
+Comment=Launcher of the solo mod for It Takes Two
+Exec=AppRun
+Icon=it-takes-one
+Categories=Game;
+Keywords=It Takes Two;solo;mod;companion;
+Terminal=false
+StartupWMClass=it_takes_one

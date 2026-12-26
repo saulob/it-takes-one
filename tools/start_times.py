@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import datetime
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -22,6 +23,7 @@ CONVENTIONAL = "-as-ignore-precompiled-data"
 MOST_LINES = 20000  # the menu comes long before that
 MOST_LOGS = 40
 MOST_COMPARED = 3  # earlier starts of one kind
+SYSTEM = "Windows" if sys.platform == "win32" else "Linux"
 
 
 @dataclass
@@ -110,7 +112,7 @@ def summary(start: Start) -> list[str]:
 
 
 def conditions(current: Start, before: list[Start], uptime: float | None) -> str:
-    facts = [] if uptime is None else [f"Windows started {uptime / 60:.0f} min before"]
+    facts = [] if uptime is None else [f"{SYSTEM} started {uptime / 60:.0f} min before"]
     try:
         gone = datetime.datetime.fromisoformat(current.started) - datetime.datetime.fromisoformat(before[0].started)
         facts.append(f"this program last reached its menu {gone.total_seconds() / 60:.0f} min before ({before[0].name})")
@@ -132,7 +134,7 @@ def compare(current: Start, before: list[Start]) -> list[str]:
             lines.append(f"compared with {start.name} ({start.kind}, {where}): " + "; ".join(part for part in parts if part))
     if not lines:
         return ["start times are not compared, no earlier start of this version reached the main menu"]
-    return [*lines, "these differences also hold what Windows still had in memory, the disk and other programs, not only how the scripts were loaded"]
+    return [*lines, f"these differences also hold what {SYSTEM} still had in memory, the disk and other programs, not only how the scripts were loaded"]
 
 
 def report(path: Path, uptime: float | None = None) -> list[str]:

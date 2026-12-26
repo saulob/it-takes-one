@@ -24,6 +24,11 @@ bool IsSafeRelativePath(std::string_view path, std::string* reason = nullptr);
 bool IsProtectedRelativePath(std::string_view normalized_path);
 bool PathIsWithin(const std::filesystem::path& path, const std::filesystem::path& root);
 bool IsRegularFile(const std::filesystem::path& path);
+// Whether the file is an AppImage of type 2 for x86-64, by its header and not by its name.
+bool IsAppImageFile(const std::filesystem::path& path);
+// `executable` runs from the mount `appdir` of the file `appimage`, whatever the player called that file.
+bool IsRunningAppImage(const std::filesystem::path& appimage, const std::filesystem::path& appdir,
+                       const std::filesystem::path& executable);
 bool HasReparseAncestor(const std::filesystem::path& path, const std::filesystem::path& root);
 
 bool MarkUpdateWorkspace(const std::filesystem::path& path);

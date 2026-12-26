@@ -1,6 +1,7 @@
 #include "updater/update_paths.h"
 
 #include <algorithm>
+#include <array>
 #include <cctype>
 #include <cwctype>
 #include <fstream>
@@ -8,6 +9,7 @@
 #include <system_error>
 #include <vector>
 
+#ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -15,6 +17,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#endif
 
 namespace trg::update {
 namespace {
@@ -39,16 +42,21 @@ bool IsReservedDeviceName(std::string_view segment) {
 }
 
 bool SameComponent(const std::filesystem::path& left, const std::filesystem::path& right) {
+#ifdef _WIN32
   std::wstring a = left.native();
   std::wstring b = right.native();
   std::transform(a.begin(), a.end(), a.begin(), [](wchar_t c) { return wchar_t(std::towlower(c)); });
   std::transform(b.begin(), b.end(), b.begin(), [](wchar_t c) { return wchar_t(std::towlower(c)); });
   return a == b;
+#else
+  return left == right;
+#endif
 }
 
 // Only links (symbolic links, junctions) count: OneDrive and other cloud folders put reparse points on ordinary
 // files and folders.
 bool IsLinkReparsePoint([[maybe_unused]] const std::filesystem::path& path) {
+#ifdef _WIN32
   const DWORD attributes = GetFileAttributesW(path.c_str());
   if (attributes == INVALID_FILE_ATTRIBUTES || (attributes & FILE_ATTRIBUTE_REPARSE_POINT) == 0) {
     return false;
@@ -60,6 +68,9 @@ bool IsLinkReparsePoint([[maybe_unused]] const std::filesystem::path& path) {
   }
   FindClose(find);
   return IsReparseTagNameSurrogate(data.dwReserved0);
+#else
+  return false;
+#endif
 }
 
 // remove_all may walk through a junction, so a tree holding a link is left alone.
@@ -297,6 +308,29 @@ bool IsRegularFile(const std::filesystem::path& path) {
     return false;
   }
   return !IsLinkReparsePoint(path);
+}
+
+bool IsAppImageFile(const std::filesystem::path& path) {
+  std::ifstream in(path, std::ios::binary);
+  std::array<unsigned char, 20> head{};
+  if (!in.read(reinterpret_cast<char*>(head.data()), std::streamsize(head.size()))) {
+    return false;
+  }
+  constexpr unsigned char kElf64[] = {0x7f, 'E', 'L', 'F', 2, 1};
+  constexpr unsigned char kAppImage2[] = {'A', 'I', 2};
+  constexpr unsigned char kX64 = 0x3e;
+  return std::equal(std::begin(kElf64), std::end(kElf64), head.begin()) &&
+         std::equal(std::begin(kAppImage2), std::end(kAppImage2), head.begin() + 8) && head[18] == kX64 && head[19] == 0;
+}
+
+bool IsRunningAppImage(const std::filesystem::path& appimage, const std::filesystem::path& appdir,
+                       const std::filesystem::path& executable) {
+  if (!appimage.is_absolute() || !appdir.is_absolute() || !executable.is_absolute()) {
+    return false;
+  }
+  std::error_code ec;
+  const std::filesystem::path file = std::filesystem::weakly_canonical(appimage, ec);
+  return !ec && IsRegularFile(file) && !PathIsWithin(file, appdir) && PathIsWithin(executable, appdir);
 }
 
 bool HasReparseAncestor(const std::filesystem::path& path, const std::filesystem::path& root) {
