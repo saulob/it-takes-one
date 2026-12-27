@@ -593,11 +593,6 @@
         "FString(bool) optional from 1"
       ]
     ],
-    "Gameplay.GetPlayerControllerFromID": [
-      [
-        "APlayerController(int)"
-      ]
-    ],
     "Gameplay.IsGamePaused": [
       [
         "bool()"
@@ -747,6 +742,11 @@
     "SceneView.ProjectWorldToScreenPosition": [
       [
         "bool(AHazePlayerCharacter, FVector, FVector2D)"
+      ]
+    ],
+    "String.GetCharacterAsNumber": [
+      [
+        "int(FString, int) optional from 2"
       ]
     ],
     "System.ClearAndInvalidateTimerHandle": [
@@ -3481,12 +3481,6 @@
         "bIsGrounded"
       ]
     },
-    "Cake/LevelSpecific/SnowGlobe/Snowfolk/ConnectedHeightSplineComponent.as": {
-      "known": [
-        "364122b5890b6c6098fe"
-      ],
-      "members": []
-    },
     "Cake/LevelSpecific/SnowGlobe/Village/TownBell.as": {
       "known": [
         "7e319634cbe34a416a09"
@@ -3914,8 +3908,8 @@
     "Rice/MainMenu/LobbyWidget.as": {
       "known": [
         "aac5a638d13daead8533",
-        "998a16024dc39c1cc5c7",
-        "2f8c1962cc84f94ba204"
+        "2f8c1962cc84f94ba204",
+        "998a16024dc39c1cc5c7"
       ],
       "members": [
         "Identity"

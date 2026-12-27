@@ -543,6 +543,7 @@ def put_in_place(layout: Layout, folder: Path, log: Log, wanted, cancelled, faul
             kept = {} if fresh else layout.overlay.patched(previous, game)
             others = {} if fresh else layout.overlay.originals(previous, game)
             patched, report = game_versions.examine(game, identity, kept)
+            log.write(f"  compatibility rules {game_versions.RULES}")
             for line in game_versions.report_lines(report):
                 log.write(f"  {line}")
             if not identity["known"] or not report["compatible"]:

@@ -48,8 +48,8 @@ class VersionTests(unittest.TestCase):
 
 class DocumentationTests(unittest.TestCase):
     def test_the_notes_name_the_files_the_pages_and_the_issues(self):
-        self.assertTrue(NOTES.startswith(f"# It Takes One v{VERSION} - Linux and Steam Deck Support\n"))
-        for part in (*assets(), "https://github.com/saulob/it-takes-one", "https://www.nexusmods.com/ittakestwo/mods/25", "/issues/1", "/issues/2", "experimental"):
+        self.assertTrue(NOTES.startswith(f"# It Takes One v{VERSION} - Linux and Steam Deck Installation Fix\n"))
+        for part in (*assets(), "https://github.com/saulob/it-takes-one", "https://www.nexusmods.com/ittakestwo/mods/25", "/issues/1", "experimental"):
             self.assertIn(part, NOTES)
 
     def test_the_packages_are_kept_out_of_git(self):

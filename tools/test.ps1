@@ -548,6 +548,15 @@ $steps = @(
         Invoke-Linux 'linux-mutations' @('python', 'test_linux_mutations') } },
     @{ Name = 'linux-mutations-native'; Title = 'Breaks the native launcher and its update on purpose, compiles the broken part and expects its tests to notice'; Run = {
         Invoke-Linux 'linux-mutations-native' @('python', 'test_linux_mutations_native') } },
+    @{ Name = 'itb-ne4nad-windows'; Title = 'Report ITB-NE4NAD: script names in another case, the catalog and its generator, 0.2.0 refusing and the current installation completing on every version of -Game'; Run = {
+        Invoke-UnitModule 'test_itb_ne4nad' } },
+    @{ Name = 'itb-ne4nad-mutations'; Title = 'Brings report ITB-NE4NAD back on purpose in a copy and expects its tests to notice for the right reason'; Run = {
+        Invoke-UnitModule 'test_itb_ne4nad_mutations' } },
+    @{ Name = 'linux-itb-ne4nad'; Title = 'Report ITB-NE4NAD on a case-sensitive file system: the same tests and counterproofs over replicas of every version of -Game with the names of the real files'; Run = {
+        $ask = Invoke-Linux 'linux-itb-ne4nad' @('bundle', 'test_itb_ne4nad', 'test_itb_ne4nad_mutations')
+        if ($ask.Blocked) { return $ask }
+        $script:linuxBundle = ConvertTo-Json -Compress @($ask.Arguments)
+        Invoke-UnitModule 'test_itb_ne4nad_linux' } },
     @{ Name = 'linux-appimage-final'; Title = 'The finished AppImage of dist: its runtime, checksum, contents and start, with and without FUSE; only by this name, after tools\package-linux.sh'; Run = {
         $image = Join-Path $root "dist\ItTakesOne-v$(Get-ItoModVersion)-x86_64.AppImage"
         if (-not (Test-Path -LiteralPath $image)) { return New-Command '' -Blocked "$(Split-Path -Leaf $image) is not in dist: tools\build.ps1 -LinuxPackage" }
@@ -662,7 +671,7 @@ if (-not $selected.Count) { Write-Host 'version-compile needs the folder of anot
 
 $gameSets = @{ 'Version compatibility' = @(Get-ItoSetGroups 'versions' $known); 'Tools and launcher' = $script:ItoToolGroups }
 $alone = 'linux-ui', 'linux-mutations-native', 'launcher-deck', 'real-compile', 'overlay-compile', 'engine-prepare', 'version-compile', 'fast-start', 'compile-harness', 'progress', 'session-log', 'build-cli', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'bug-report-ui', 'updater-ui', 'updater-config', 'updater-install', 'bug-report-mutations', 'runner-groups'
-$limits = @{ 'real-compile' = 1800; 'overlay-compile' = 1800; 'version-compile' = 1800; 'api-check' = 1800; 'real-installs' = 1800; 'engine-prepare' = 7200 }
+$limits = @{ 'real-compile' = 1800; 'overlay-compile' = 1800; 'version-compile' = 1800; 'api-check' = 1800; 'real-installs' = 1800; 'engine-prepare' = 7200; 'itb-ne4nad-windows' = 900; 'linux-itb-ne4nad' = 1200 }
 $linux = @($selected | Where-Object { $_.Name -like 'linux-*' })
 $build = $BuildLauncherTests -or @($issues | Where-Object { $script:ItoIssues[$_]['Build'] }).Count
 if ($build -and $Platform -ne 'linux') {
@@ -676,7 +685,7 @@ if (@($selected | Where-Object { $_.Name -in $script:ItoProtonGroups -and $_.Nam
 }
 $linuxSeconds = 420
 # A download of some hundred megabytes, and thousands of scripts of each version through the mount of a Windows drive.
-$linuxLimits = @{ 'linux-proton-setup' = 1500; 'linux-real-installs' = 1500 }
+$linuxLimits = @{ 'linux-proton-setup' = 1500; 'linux-real-installs' = 1500; 'linux-itb-ne4nad' = 900 }
 if ($linux.Count) {
     Write-Host "$(if ($build) { 'Building and preparing' } else { 'Preparing' }) the Linux tests in $script:ItoLinuxDistro"
     $said = New-Object System.Collections.Generic.List[string]
@@ -698,6 +707,7 @@ $suites = @(foreach ($step in $selected) {
         $own = & $step.Run $folder
         if ($group -eq 'proton-probe-windows') { $environment['ITO_PROTON_PROBE'] = $protonProbe }
         if ($group -eq 'linux-parity' -and -not $own.Blocked) { $environment['ITO_LINUX_FACTS'] = $script:linuxFacts }
+        if ($group -eq 'linux-itb-ne4nad' -and -not $own.Blocked) { $environment['ITO_LINUX_BUNDLE'] = $script:linuxBundle }
         $stage = 'Campaign regression'
         foreach ($name in $gameSets.Keys) { if ($group -in $gameSets[$name]) { $stage = $name } }
         if ($group -like 'linux-*') { $version = '' }

@@ -20,7 +20,7 @@ import prepare_game as pg  # noqa: E402
 from common import read_json, sha256_bytes  # noqa: E402
 from install_profile import BINDS, EXE, SCRIPT_DIR  # noqa: E402
 
-RULES = 5  # written in every diagnostic, so that a log says which checks it comes from
+RULES = 6  # written in every diagnostic, so that a log says which checks it comes from
 PAKS = "Nuts/Content/Paks"
 INNER_FOLDERS = 4
 EA_METADATA = "__Installer/installerdata.xml"
@@ -156,6 +156,15 @@ def identify(game: Path) -> dict:
 
 # --------------------------------------------------------------------------------------------------------- compatibility
 
+def absent_original(game: Path, rel: str) -> tuple[str, str, str]:
+    """Why a script to patch is not at its path; only a case-sensitive folder can hold it under another one."""
+    try:
+        other = api_surface.locate_script(game, rel)
+    except api_surface.AmbiguousScript as error:
+        return "ambiguous", rel, ", ".join(error.paths)
+    return ("case", rel, other.relative_to(game).as_posix()) if other else ("missing", rel, "")
+
+
 def examine(game: Path, identity: dict, kept: dict[str, tuple[bytes, str]] | None = None) -> tuple[dict[str, bytes], dict]:
     """(patched scripts, report). The report's `problems` name each part of the mod that needs a change for this version. `kept`: see
     prepare_game.patch_all."""
@@ -163,19 +172,32 @@ def examine(game: Path, identity: dict, kept: dict[str, tuple[bytes, str]] | Non
     surface = read_json(api_surface.SURFACE)
     missing, changed = api_surface.differences(surface, game / BINDS)
     report = {**identity, "patches": patches, "apis": {"missing": missing, "changed": changed}}
-    report["scripts_changed"], report["scripts_missing"] = api_surface.script_differences(surface, game)
+    report["scripts_changed"], troubles, report["scripts_renamed"] = api_surface.check_scripts(surface, game)
+    report["script_troubles"] = troubles
+    report["patches_gone"] = [absent_original(game, line.split(":", 1)[0]) for line in patches["failed"] if line.endswith(": the original script is missing")]
+    report["scripts_renamed"] += [f"{rel} is {other}" for kind, rel, other in report["patches_gone"] if kind == "case"]
+    report["scripts_missing"] = [api_surface.trouble_name(trouble) for trouble in troubles]
     report["problems"] = [*[f"patch does not fit: {line}" for line in patches["failed"]], *[f"API is missing: {name}" for name in report["apis"]["missing"]],
-                          *[f"API changed: {line}" for line in report["apis"]["changed"]], *[f"original script lacks: {line}" for line in report["scripts_missing"]]]
+                          *[f"API changed: {line}" for line in report["apis"]["changed"]], *[api_surface.trouble_line(trouble) for trouble in troubles]]
     report["compatible"] = not report["problems"]
     return files, report
+
+
+FILE_TROUBLES = {"missing": "is missing from the game folder. Verify the game files, then try again.",
+                 "case": "is in the game folder only under a name in another case. Verify the game files, then try again.",
+                 "ambiguous": "is in the game folder more than once, under names that differ only in case. Remove the extra copy.",
+                 "unreadable": "could not be read. Check the permissions of the game folder."}
 
 
 def reason(report: dict) -> str:
     """The first part that needs an adaptation, for the player; the log has all of them."""
     if report["compatible"]:
         return ""
-    patches, apis = report["patches"]["failed"], report["apis"]
-    names = [line.split(":", 1)[0].rsplit("/", 1)[-1] for line in [*patches, *report["scripts_missing"]]] + [line.split(":", 1)[0] for line in [*apis["missing"], *apis["changed"]]]
+    patches, apis, troubles, gone = report["patches"]["failed"], report["apis"], report["script_troubles"], report["patches_gone"]
+    if len(gone) == len(patches) and not apis["missing"] and not apis["changed"] and all(kind in FILE_TROUBLES for kind, _rel, _detail in [*gone, *troubles]):
+        kind, rel, _detail = [*gone, *troubles][0]
+        return f"{rel.rsplit('/', 1)[-1]} {FILE_TROUBLES[kind]}"
+    names = [line.split(":", 1)[0].rsplit("/", 1)[-1] for line in [*patches, *[rel for _kind, rel, _detail in troubles]]] + [line.split(":", 1)[0] for line in [*apis["missing"], *apis["changed"]]]
     names = list(dict.fromkeys(names))
     return f"{names[0]}{f' and {len(names) - 1} more' if len(names) > 1 else ''} changed in this version of the game."
 
@@ -219,7 +241,8 @@ def report_lines(report: dict) -> list[str]:
     return [f"patches: {patches['total']} total, {patches['applied']} applied, {patches['reused']} of them already made, {len(patches['variants'])} in the form for another version, "
             f"{len(patches['adapted'])} placed by context, {len(patches['failed'])} refused",
             *[f"patch form: {line}" for line in patches["variants"]], *[f"patch placed: {line}" for line in patches["adapted"]],
-            *[f"original script differs from every known version: {rel}" for rel in report["scripts_changed"]], *report["problems"]]
+            *[f"original script differs from every known version: {rel}" for rel in report["scripts_changed"]],
+            *[f"original script under a name in another case: {line}" for line in report["scripts_renamed"]], *report["problems"]]
 
 
 def diagnostic(report: dict) -> str:

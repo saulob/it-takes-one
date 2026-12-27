@@ -19,7 +19,7 @@ import processes
 
 PWSH = shutil.which("pwsh") or shutil.which("powershell")
 RUNNER = ROOT / "tools" / "test.ps1"
-SETS = ("campaign-smoke", "campaign-regression", "companion-core", "checkpoint-recovery", "camera-control", "patch-integrity", "save-safety", "versions", "launcher-all", "bug-report-all", "updater-all", "linux-all", "release-all")
+SETS = ("campaign-smoke", "campaign-regression", "companion-core", "checkpoint-recovery", "camera-control", "patch-integrity", "save-safety", "versions", "launcher-all", "bug-report-all", "updater-all", "itb-ne4nad", "linux-all", "release-all")
 STEPS = re.findall(r"@\{ Name = '([\w-]+)'; Title = .*?\n?.*?Invoke-(?:UnitModule '(\w+)'|Python|LauncherPageTests|CompiledTests|Linux)", RUNNER.read_text(encoding="utf-8"))
 LINUX_WORDS = {name: re.findall(r"'([^']+)'", words) for name, words in re.findall(r"Invoke-Linux '([\w-]+)' @\(([^)]*)\)", RUNNER.read_text(encoding="utf-8"))}
 COMPILES = ("real-compile", "overlay-compile", "engine-prepare", "version-compile")
@@ -67,7 +67,7 @@ class SelectionTests(unittest.TestCase):
         for name in SETS:
             with self.subTest(name):
                 chosen = self.names(name)
-                self.assertGreaterEqual(len(chosen), 4)
+                self.assertGreaterEqual(len(chosen), 3)
                 self.assertEqual(len(chosen), len(set(chosen)))
                 self.assertLessEqual(set(chosen), set(NAMES))
                 self.assertNotIn(name, NAMES, "a set never shares its name with a group")
@@ -155,8 +155,11 @@ class SelectionTests(unittest.TestCase):
     def test_every_test_module_belongs_to_a_group(self):
         modules = {path.stem for path in (ROOT / "tests").glob("test_*.py")}
         linux = {word.partition(".")[0] for words in LINUX_WORDS.values() for word in words if word.startswith("test_")}
-        self.assertEqual(modules - {module for _, module in STEPS} - linux - {"test_linux_parity"}, set())
-        self.assertIn("Invoke-UnitModule 'test_linux_parity'", RUNNER.read_text(encoding="utf-8"))
+        # Run on Windows by a Linux group, which first asks the Linux host for the command they start.
+        beside = {"test_linux_parity", "test_itb_ne4nad_linux"}
+        self.assertEqual(modules - {module for _, module in STEPS} - linux - beside, set())
+        for module in beside:
+            self.assertIn(f"Invoke-UnitModule '{module}'", RUNNER.read_text(encoding="utf-8"))
 
     def test_every_linux_group_asks_for_tests_of_its_own_and_no_class_is_left_out(self):
         self.assertEqual(sorted(LINUX_WORDS), sorted(name for name in (*LINUX, *NAMED) if name.startswith("linux-")))

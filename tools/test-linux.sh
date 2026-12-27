@@ -6,7 +6,7 @@
 #   tools/test-linux.sh run DIR NAME SECONDS WORD...  asks the host of DIR for one command, shows its output and ends with its exit code
 #
 # A command is `python MODULE...`, `program NAME ARGUMENT...`, `facts`, `image FILE`, `games MODULE COUNT FOLDER...` with the
-# folders of COUNT different versions first, `proton-setup MODULE...`, which may download the pinned Proton
+# folders of COUNT different versions first, `bundle MODULE... FILE` with packed replicas of game folders, `proton-setup MODULE...`, which may download the pinned Proton
 # of the tests into this project's own cache of UbuntuBuild, or `proton MODULE...`, which ends as blocked without it.
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -93,6 +93,7 @@ command_of() {
             shift 2
             (($#)) || exec "$python" -I -B -u tests/run.py "$module"
             ITO_GAME=$1 ITO_GAMES=$(IFS=:; echo "${*:1:distinct}") ITO_FOLDERS=$(IFS=:; echo "$*") exec "$python" -I -B -u tests/run.py "$module" ;;
+        bundle) shift; ITO_ITB_BUNDLE=${!#} exec "$python" -I -B -u tests/run.py "${@:1:$#-1}" ;;
         facts) exec "$python" -I -B tests/parity_facts.py ;;
         image) exec bash tests/check_appimage.sh "$2" "$python" "$(echo "$UB_RUNTIME_STORE/$(pin packaging/linux/appimage.txt runtime_sha256)/runtime-x86_64")" "$ITO_TEST_APPDIR" ;;
         *) echo "unknown command: $1"; exit 2 ;;

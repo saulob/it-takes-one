@@ -337,6 +337,22 @@ def installed_facts(state: dict | None) -> dict[str, str]:
             "compatibility": _patches(state.get("rules", ""), state.get("patches"))}
 
 
+def launcher_facts(text: str) -> dict[str, str]:
+    """What the launcher log says of the attempt that failed, when nothing is installed or running to ask."""
+    failures = [match.end() for match in re.finditer(r"^\S+ \S+ error: .*$", text, re.M)]
+    text = text[:failures[-1]] if failures else text
+    facts = {"mod_version": _last(text, r"^\S+ \S+ It Takes One launcher, mod ([^,\s]+),")}
+    if version := re.findall(r"^\S+ \S+   version: (.+?), profile ([^,\s]+), chosen by", text, re.M):
+        facts["game_version"], facts["game_profile"] = version[-1]
+    if build := re.findall(r"^\S+ \S+   Steam build: (\S+?), EA version: (.+)", text, re.M):
+        number, ea = build[-1]
+        facts["game_build"] = f"Steam build {number}" if number != "none" else f"EA version {ea.strip()}"
+    rules, counts = _last(text, r"^\S+ \S+   compatibility rules (\S+)"), _last(text, r"^\S+ \S+   patches: (\d+ total, .+)")
+    problems = [line.strip() for line in re.findall(r"^\S+ \S+   ((?:patch does not fit|API is missing|API changed|original script [a-z ]+):.+)", text, re.M)]
+    facts["compatibility"] = "; ".join(part for part in (rules and f"rules {rules}", counts and f"patches: {counts}", *dict.fromkeys(problems)) if part)
+    return {name: value for name, value in facts.items() if value}
+
+
 def _patches(rules: object, patches: object) -> str:
     counts = ", ".join(f"{name} {count}" for name, count in patches.items()) if isinstance(patches, dict) else ""
     return ", ".join(part for part in (f"rules {rules}" if rules else "", f"patches: {counts}" if counts else "") if part)
@@ -449,7 +465,8 @@ def package(logs: Path, saves: Path, scrubber: Scrubber, source: Source, f5: Puz
     raw = read_text(source.path)
     began = _started(raw) if source.game else None
     parts = related(logs, source.path, raw)
-    facts = {**({} if source.game else installed_facts(state)), **{name: value for name, value in (session_facts(source.path, raw) if source.game else {}).items() if value}}
+    said = session_facts(source.path, raw) if source.game else launcher_facts(raw)
+    facts = {**({} if source.game else installed_facts(state)), **{name: value for name, value in said.items() if value}}
     window = logs / WINDOW_LOG
     if _own_file(window):
         facts.update(window_facts(read_text(window), began))

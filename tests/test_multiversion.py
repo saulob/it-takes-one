@@ -241,12 +241,13 @@ class SurfaceTests(unittest.TestCase):
 
     def test_every_import_of_the_mod_is_covered(self):
         surface = common.read_json(api_surface.SURFACE)
-        patched = {entry["path"].removeprefix("Nuts/Script/") for entry in MANIFEST["patches"]}
+        # The engine resolves an import ignoring case; the catalog and the patches name the files as they are on disk.
+        covered = {rel.casefold() for rel in [*surface["scripts"], *[entry["path"].removeprefix("Nuts/Script/") for entry in MANIFEST["patches"]]]}
         for path in sorted((ROOT / "mod/Script/ItTakesOne").glob("*.as")):
             for module in re.findall(r"^\s*import\s+([\w.]+)\s*;", path.read_text(encoding="utf-8"), re.MULTILINE):
                 rel = module.replace(".", "/") + ".as"
                 if not module.startswith("ItTakesOne."):
-                    self.assertTrue(rel in surface["scripts"] or rel in patched, f"{path.name}: {module}; run tools/make_api_surface.py with every version")
+                    self.assertIn(rel.casefold(), covered, f"{path.name}: {module}; run tools/make_api_surface.py with every version")
 
 
 if __name__ == "__main__":

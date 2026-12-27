@@ -3,7 +3,7 @@
 # The native Linux launcher and its tools, run in the WSL distribution UbuntuBuild through tools\test-linux.sh; linux-parity compares both systems.
 $script:ItoLinuxGroups = @('linux-launcher', 'linux-ui', 'linux-steam-deck', 'linux-bug-report-ui', 'linux-updater-ui', 'linux-updater', 'linux-python-runtime', 'linux-backend',
     'linux-steam-discovery', 'linux-proton', 'linux-game-launch', 'linux-save-isolation', 'linux-install', 'linux-patches', 'linux-faster-start', 'linux-bug-report', 'linux-appimage',
-    'linux-parity', 'linux-mutations', 'linux-mutations-native')
+    'linux-parity', 'linux-mutations', 'linux-mutations-native', 'linux-itb-ne4nad')
 
 # A real program of Windows in the game's place, started by the launcher directly and through a real GE-Proton in the real Steam Linux Runtime.
 $script:ItoProtonGroups = @('linux-proton-setup', 'proton-probe-windows', 'linux-proton-runtime-60s', 'linux-proton-startup-20s-crash', 'linux-proton-processes', 'linux-proton-isolation',
@@ -18,7 +18,7 @@ $script:ItoNamedGroups = @('linux-appimage-final', 'linux-real-installs') + $scr
 $script:ItoToolGroups = $script:ItoLinuxGroups + $script:ItoNamedGroups + @('python-version', 'api-check', 'import-graph', 'check-cache', 'compile-harness', 'crash-report', 'patcher', 'prepare',
     'incremental', 'original-safety', 'progress', 'build-cli', 'session-log', 'log-privacy', 'runner-groups', 'real-compile', 'overlay-compile',
     'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-deck', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
-    'bug-report-integration', 'bug-report-mutations', 'issue-2-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1',
+    'bug-report-integration', 'bug-report-mutations', 'issue-2-mutations', 'itb-ne4nad-windows', 'itb-ne4nad-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1',
     'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod', 'release-metadata',
     'steam-detection', 'game-discovery', 'version-detection', 'installation', 'install-safety', 'mod-management', 'script-cache', 'fast-start', 'start-times', 'engine-prepare', 'multiversion', 'real-installs', 'patch-compatibility', 'title-screen-parity')
 
@@ -52,6 +52,8 @@ $script:ItoGroupSets = [ordered]@{
             'bug-report-integration', 'bug-report-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1', 'puzzle-report', 'log-privacy') }
     'updater-all'         = @{ Title = 'The update of the launcher: its configuration, installation and recovery, what is kept, its banner, its package and the mod after it'; Groups = @(
             'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod') }
+    'itb-ne4nad'          = @{ Title = 'Report ITB-NE4NAD, the installation that failed on Linux and Steam Deck: its tests and counterproofs on Windows and on a case-sensitive file system in UbuntuBuild'; Groups = @(
+            'itb-ne4nad-windows', 'itb-ne4nad-mutations', 'linux-itb-ne4nad') }
     'linux-all'           = @{ Title = 'The native Linux launcher: pages, controller, its own Python, Steam, Proton, start, saves, installation, prepared scripts, update, reports, package and parity; needs UbuntuBuild'; Groups = $script:ItoLinuxGroups }
     'linux-proton-real'   = @{ Title = 'The launcher''s start through a real GE-Proton in the real Steam Linux Runtime, with a program of Windows in the game''s place: 60 seconds, errors after 20 seconds, processes, paths, saves, the environment of an AppImage and 22 counter-proofs; needs UbuntuBuild'; Groups = $script:ItoProtonGroups }
     'release-all'         = @{ Title = 'Everything a release needs but the game''s own compiler; refuses to start without a folder of every supported version'; Except = $script:ItoCompileGroups + $script:ItoNamedGroups; EveryVersion = $true }
@@ -64,7 +66,7 @@ $script:ItoIssues = @{
     1 = @{ Title = 'Linux and Steam Deck: the native launcher, Proton, the AppImage and the same results as on Windows'; Groups = @(
             'python-version', 'launcher', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-deck', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client',
             'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod', 'steam-detection', 'game-discovery', 'version-detection', 'installation', 'install-safety',
-            'mod-management', 'script-cache', 'fast-start', 'start-times', 'session-log', 'log-privacy', 'multiversion', 'runner-groups') + $script:ItoLinuxGroups; PerVersion = @(); Build = $true }
+            'mod-management', 'script-cache', 'fast-start', 'start-times', 'session-log', 'log-privacy', 'multiversion', 'runner-groups', 'itb-ne4nad-windows', 'itb-ne4nad-mutations') + $script:ItoLinuxGroups; PerVersion = @(); Build = $true }
     2 = @{ Title = 'Vacuum platform and hose, bug report facts and Capture Bug Report in the menu'; Groups = @(
             'issue-2', 'issue-2-mutations', 'report-toast', 'piston-hold', 'control', 'companion-autonomy', 'menu', 'debug-hud', 'puzzle-report', 'bug-report-f5', 'launcher-info',
             'script-lint', 'import-graph', 'patch-compatibility', 'api-compatibility'); PerVersion = @('api-compatibility') }
