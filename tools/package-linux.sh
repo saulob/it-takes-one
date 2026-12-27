@@ -111,7 +111,7 @@ name=$(package name)
 ARCH=x86_64 "$tool" --appimage-extract-and-run --runtime-file "$runtime" "$own/AppDir" "$own/$name" >"$own/tool.log" 2>&1 || { cat "$own/tool.log" >&2; die 'appimagetool failed'; }
 chmod 755 -- "$own/$name"
 (cd "$own" && sha256sum "$name" >"$name.sha256")
-package check-image "$own/$name" --runtime "$runtime"
+package check-image "$own/$name" --runtime "$runtime" --staged "$own/AppDir"
 
 mkdir -p -- "$root/dist"
 for file in "$name" "$name.sha256"; do

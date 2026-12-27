@@ -9,7 +9,7 @@ from test_fast_start import FastStartCase
 import fast_start
 import overlay
 
-NEXT = "0.2.0"
+NEXT = "{}.{}.0".format(common.MOD_VERSION.split(".")[0], int(common.MOD_VERSION.split(".")[1]) + 1)
 
 
 class NewVersion:
@@ -88,7 +88,7 @@ class LauncherUpdateTests(FastStartCase):
         with NewVersion():
             self.mod_changes()
             self.assertEqual(self.installed()["mod_outdated"], 1)
-            self.assertEqual(self.installed()["mod"], "0.1.0", "what is installed is still the earlier version")
+            self.assertEqual(self.installed()["mod"], common.MOD_VERSION, "what is installed is still the earlier version")
             backend.update(self.layout, self.log)
             self.assertEqual((self.installed()["mod"], self.installed()["mod_outdated"]), (NEXT, 0))
             self.assertTrue(self.is_fast())

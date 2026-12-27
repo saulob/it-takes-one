@@ -393,11 +393,14 @@ output and the compiler jobs; a rebuild keeps `user` and `logs`. `package_launch
 .\tools\test.ps1 -UpdaterUI        # tries an update by hand, from this PC alone
 ```
 
-1. Raise `MOD_VERSION` in `tools/common.py`, the only place with the version, and run `release-all` and `release-compile` (see Tests).
+1. Raise `MOD_VERSION` in `tools/common.py`, the source of the version, and `mod_version` in `mod/manifest.json`; write
+   `docs/RELEASE_NOTES_v<version>.md`, put the new file names in the two download badges of `README.md` and run `release-all`
+   and `release-compile` (see Tests).
 2. Run `package-release.ps1`. `package_release.py` takes only the files named in `app\files.txt` and checks that the files
    `launcher/src/update_config.cpp` requires are among them. It also looks into every file: game files, long parts of an original
    script, personal folders, credentials and addresses of tests are refused. `-Check <zip>` repeats this for a finished package.
-3. For Linux, run `.\tools\build.ps1 -LinuxPackage` and `.\tools\test.ps1 -Filter linux-appimage-final`.
+3. For Linux, run `.\tools\build.ps1 -LinuxPackage` and `.\tools\test.ps1 -Filter linux-appimage-final`. Then put the sizes and SHA-256 of
+   both packages in the release notes; `.\tools\test.ps1 -Filter release-metadata` compares them.
 4. Create the GitHub release `v<version>` with the zip, the AppImage and the `.sha256` of each, all with their names unchanged. A draft or prerelease
    reaches nobody.
 

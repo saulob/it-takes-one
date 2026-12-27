@@ -2,11 +2,12 @@
 
 # It Takes One - Solo Campaign Mod
 
-### Experience It Takes Two on your own with an automated companion, character switching, puzzle assistance, fullscreen camera adaptations and a dedicated launcher
+### Experience It Takes Two on your own with an automated companion, character switching, puzzle assistance, fullscreen camera adaptations and a dedicated launcher, on Windows and, experimentally, on Linux and Steam Deck
 
 [![Latest release](https://img.shields.io/github/v/release/saulob/it-takes-one?style=for-the-badge&label=release&color=b8321f&labelColor=542719&include_prereleases&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/total?style=for-the-badge&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
-![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20Experimental%20%7C%20Steam%20Deck%20Experimental-b8321f?style=for-the-badge&labelColor=542719)
+[![Windows downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/ItTakesOne-v0.2.0-windows-x64.zip?displayAssetName=false&style=for-the-badge&label=Windows%20v0.2.0%20downloads&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
+[![Linux downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/ItTakesOne-v0.2.0-x86_64.AppImage?displayAssetName=false&style=for-the-badge&label=Linux%20v0.2.0%20downloads&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20Experimental%20%7C%20Steam%20Deck%20Experimental-b8321f?style=for-the-badge&labelColor=542719)
 
 <sub><b>It Takes Two must be installed separately.</b> This free, unofficial mod uses your existing game installation, keeps its own saves and leaves your original game files unchanged. No original game files are included.</sub>
 
@@ -42,10 +43,12 @@
 - **Dedicated launcher**: install, reinstall, remove and play, with keyboard, mouse or controller, on Windows and, experimentally, as
   a native program on Linux and Steam Deck
 - **Automatic game detection**: finds the Steam copy and recognizes the game version
+- **Linux and Steam Deck (experimental)**: one AppImage with its own Python, Steam and Proton detection, saves kept apart and controller navigation
 - **Faster startup**: the launcher prepares the mod's scripts once, so the game does not have to at every start
 - **Separate save files**: your original saves are never changed by the mod
 - **Automatic updates**: new versions are installed from inside the launcher
-- **Built-in bug reporting**: preview the report, send it and follow the developer's replies
+- **Built-in bug reporting**: capture a problem in the game with F5 or from the Mod Menu, preview the report, send it and
+  follow the developer's replies
 
 ## What you need
 
@@ -61,9 +64,14 @@ No Python or development tools are needed. The mod uses your existing game insta
 
 ### [Download the latest release](https://github.com/saulob/it-takes-one/releases/latest)
 
-On Windows, get the `windows-x64.zip` file. On Linux and Steam Deck, get the `x86_64.AppImage` file; a release without that file is for
-Windows only. Every version and its notes are on the [Releases](https://github.com/saulob/it-takes-one/releases)
-page. Download only from there.
+| Your system | File to download | Then follow |
+|---|---|---|
+| Windows x64 | `ItTakesOne-v<version>-windows-x64.zip` | [Installing](#installing) |
+| Linux x86_64 (experimental) | `ItTakesOne-v<version>-x86_64.AppImage` | [Linux](#linux-experimental) |
+| Steam Deck (experimental) | `ItTakesOne-v<version>-x86_64.AppImage` | [Steam Deck](#steam-deck-experimental) |
+
+The `.sha256` file beside each download holds its checksum. Every version and its notes are on the
+[Releases](https://github.com/saulob/it-takes-one/releases) page. Download only from there.
 
 ## Screenshots
 
@@ -137,12 +145,14 @@ real Linux PCs. Please send a [bug report](#bug-report) with what you find.
    chmod +x ItTakesOne-v*-x86_64.AppImage
    ```
 
-4. Open it, click **Detect Steam** or select your It Takes Two game folder, then **Install Mod** and **PLAY**. Keep Steam open.
+4. Open the AppImage itself, not through Proton. Click **Detect Steam** or select your It Takes Two game folder, then
+   **Install Mod** and **PLAY**. Keep Steam open.
 
 - **Steam**: the system's own Steam and the Flatpak version are searched, with every library Steam knows, also on other drives and
   memory cards. Any other copy can be selected by hand.
-- **Proton**: the launcher uses the version you chose for the game in Steam (**Properties > Compatibility**), official or
-  GE-Proton. It never changes that choice, and says so when that version is not installed.
+- **Proton**: the game needs Proton and the Steam Linux Runtime that this Proton asks for, both installed by Steam. The launcher
+  uses the version you chose for the game in Steam (**Properties > Compatibility**), official or GE-Proton. It never changes that
+  choice, and says so when that version is not installed.
 - **Separate from Steam's own Proton folder**: the mod runs in a Proton folder of its own, so your original saves stay untouched. It is
   made at the first installation. Launch options you typed in Steam are not used.
 - **Your files**: saves, settings and logs are in a folder named `ItTakesOne` beside the AppImage. When the AppImage is somewhere that
@@ -277,7 +287,8 @@ and extract it over the It Takes One folder, keeping `user` and `logs`. What hap
 ## Bug Report
 
 Capture the problem in the game at the moment it happens if you can: press **F5**, or open the **Mod Menu** and choose
-**Capture Bug Report** with the keyboard, the mouse or a controller. The menu closes first, so the screenshot shows the game. A short
+**Capture Bug Report** with the keyboard, the mouse or a controller. The menu closes first, so the screenshot shows the game;
+when you opened it over the pause menu, close the pause menu first. A short
 message confirms it with the report's ID, or says why it was not possible. It saves the chapter, checkpoint and puzzle you are in,
 only on your PC. Then open **Bug Report** in It Takes One:
 

@@ -56,6 +56,7 @@ FORBIDDEN_NAMES = {"user", "logs", "saves", "__pycache__", ".git", ".claude", "s
 FOREIGN = re.compile(r"(ge-)?proton([ _-]|\d)|steamlinuxruntime|pressure-vessel|wine(\d*|server)$|ito-proton", re.I)  # a Proton or the programs that test one
 HOME = re.compile(rb"/mnt/[a-z]/|/(?:home|Users)/(?!user\b|player\b|username\b)[A-Za-z][\w.-]*/", re.I)
 FILLED = (".digest_md5", ".upd_info", ".sha256_sig", ".sig_key")  # written by appimagetool
+OF_THE_BUILD = (PROGRAM, "AppRun", METAINFO)  # differ between two builds of the same sources
 
 
 class PackageError(Exception):
@@ -133,8 +134,20 @@ def libraries_of(program: Path) -> dict[str, Path]:
 
 
 def _need(appdir: Path, family: str) -> str:
-    found = [elf_file.newest(elf_file.read(path.read_bytes()), family) for path in (appdir / PROGRAM, *(appdir / "usr/lib").glob("*.so*"))]
+    found = [elf_file.newest(elf_file.read(path.read_bytes()), family) for path in (appdir / PROGRAM, *(appdir / "usr/lib").glob("*.so*")) if not path.is_symlink()]
     return max(found, key=elf_file.version_key, default="") or "0"
+
+
+def _entry(appdir: Path) -> bytes:
+    text = (SOURCES / "AppRun").read_text(encoding="utf-8")
+    for mark, value in (("@GLIBCXX_NEED@", _need(appdir, "GLIBCXX").rpartition(".")[2]), ("@GCC_NEED@", _need(appdir, "GCC").partition(".")[0])):
+        text = text.replace(mark, value)
+    return text.encode()
+
+
+def _about(version: str, date: str) -> bytes:
+    text = (SOURCES / f"{APP_ID}.appdata.xml").read_text(encoding="utf-8")
+    return text.replace("@VERSION@", version).replace("@DATE@", date).encode()
 
 
 def stage(appdir: Path, launcher: Path, python: Path, python_sha256: str, fonts: Path, licenses: list[tuple[str, Path]], version: str = MOD_VERSION, date: str = "") -> None:
@@ -158,18 +171,14 @@ def stage(appdir: Path, launcher: Path, python: Path, python_sha256: str, fonts:
     for path in (share / "runtime").rglob("*"):
         if path.is_file() and not path.is_symlink() and path.stat().st_mode & 0o100:
             _tool("strip", "--strip-unneeded", path)
-    entry = (SOURCES / "AppRun").read_text(encoding="utf-8")
-    for mark, value in (("@GLIBCXX_NEED@", _need(appdir, "GLIBCXX").rpartition(".")[2]), ("@GCC_NEED@", _need(appdir, "GCC").partition(".")[0])):
-        entry = entry.replace(mark, value)
-    _put(appdir / "AppRun", entry.encode(), 0o755)
+    _put(appdir / "AppRun", _entry(appdir), 0o755)
     desktop = (SOURCES / f"{APP_ID}.desktop").read_bytes()
     _put(appdir / f"{APP_ID}.desktop", desktop)
     _put(appdir / "usr/share/applications" / f"{APP_ID}.desktop", desktop)
     _put(appdir / f"{ICON}.png", icon())
     _put(appdir / ICON_FILE, icon())
     (appdir / ".DirIcon").symlink_to(f"{ICON}.png")
-    about = (SOURCES / f"{APP_ID}.appdata.xml").read_text(encoding="utf-8")
-    _put(appdir / METAINFO, about.replace("@VERSION@", version).replace("@DATE@", date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")).encode())
+    _put(appdir / METAINFO, _about(version, date or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")))
     for folder, _names, _files in os.walk(appdir):
         os.chmod(folder, 0o755)
 
@@ -299,13 +308,22 @@ def _check_description(appdir: Path) -> list[str]:
         values = dict(line.split("=", 1) for line in desktop.read_text(encoding="utf-8").splitlines() if "=" in line)
         wanted = {"Type": "Application", "Name": "It Takes One", "Exec": "AppRun", "Icon": ICON, "Terminal": "false"}
         problems += [f"the desktop entry says {name}={values.get(name)}" for name, value in wanted.items() if values.get(name) != value]
-    if (appdir / METAINFO).is_file() and not re.search(rf'<release version="{re.escape(MOD_VERSION)}" date="\d{{4}}-\d\d-\d\d"/>', (appdir / METAINFO).read_text(encoding="utf-8")):
-        problems.append(f"the description does not name version {MOD_VERSION}")
+    if (appdir / METAINFO).is_file():
+        about = (appdir / METAINFO).read_bytes()
+        release = re.search(rf'<release version="{re.escape(MOD_VERSION)}" date="(\d{{4}}-\d\d-\d\d)"/>'.encode(), about)
+        if not release:
+            problems.append(f"the description does not name version {MOD_VERSION}")
+        elif about != _about(MOD_VERSION, release[1].decode()):
+            problems.append("the description is not the one of the project")
     for name in (f"{ICON}.png", ICON_FILE):
         if (appdir / name).is_file() and (appdir / name).read_bytes()[:24] != b"\x89PNG\r\n\x1a\n" + struct.pack(">I4sII", 13, b"IHDR", 256, 256):
             problems.append(f"{name} is not a PNG of 256x256")
-    if (appdir / "AppRun").is_file() and b"@" in re.sub(rb'"\$@"', b"", (appdir / "AppRun").read_bytes()):
-        problems.append("AppRun was not filled in")
+    if (appdir / "AppRun").is_file() and (appdir / PROGRAM).is_file():
+        try:
+            if (appdir / "AppRun").read_bytes() != _entry(appdir):
+                problems.append("AppRun is not the one of the project")
+        except elf_file.ElfError:
+            pass  # the unreadable file is reported on its own
     return problems
 
 
@@ -327,6 +345,24 @@ def check(appdir: Path) -> list[str]:
     return sorted(set(problems))
 
 
+def _tree(folder: Path) -> dict[str, tuple]:
+    found = {}
+    for path in folder.rglob("*"):
+        mode = stat.S_IMODE(path.lstat().st_mode)
+        entry = ("link", os.readlink(path)) if path.is_symlink() else ("file", mode, sha256_of(path)) if path.is_file() else ("folder", mode)
+        found[path.relative_to(folder).as_posix()] = entry
+    return found
+
+
+def differences(appdir: Path, staged: Path, but: tuple[str, ...] = ()) -> list[str]:
+    """Where an AppDir is not the staged one; the names in `but` only have to be there."""
+    found, wanted = _tree(appdir), _tree(staged)
+    problems = [f"{name} was not staged" for name in found.keys() - wanted.keys()]
+    problems += [f"{name} was staged and is not there" for name in wanted.keys() - found.keys()]
+    problems += [f"{name} is not as it was staged" for name in found.keys() & wanted.keys() if name not in but and found[name] != wanted[name]]
+    return sorted(problems)
+
+
 def requirements(appdir: Path) -> dict[str, str]:
     """The newest version of each family that some file of the package asks for."""
     result = dict.fromkeys(("GLIBC", *COMPILER), "")
@@ -345,8 +381,8 @@ def _without_filled(data: bytes) -> bytes:
     return bytes(text)
 
 
-def check_image(image: Path, runtime: Path, sums: Path | None = None) -> list[str]:
-    """A finished AppImage: its runtime, its checksum file and what it holds."""
+def check_image(image: Path, runtime: Path, sums: Path | None = None, staged: Path | None = None, but: tuple[str, ...] = ()) -> list[str]:
+    """A finished AppImage: its runtime, its checksum file and what it holds, file by file when a staged AppDir is given."""
     pinned, data = runtime.read_bytes(), image.read_bytes()
     if sha256_bytes(pinned) != pins("packaging/linux/appimage.txt")["runtime_sha256"]:
         return ["the runtime to compare with is not the pinned one"]
@@ -363,7 +399,7 @@ def check_image(image: Path, runtime: Path, sums: Path | None = None) -> list[st
             _tool("unsquashfs", "-no-progress", "-offset", len(pinned), "-dest", appdir, image)
         except PackageError as error:
             return [*problems, str(error)]
-        return problems + check(appdir)
+        return problems + check(appdir) + (differences(appdir, staged, but) if staged else [])
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -381,6 +417,8 @@ def main(argv: list[str] | None = None) -> int:
     finished = commands.add_parser("check-image", help="check an AppImage")
     finished.add_argument("image", type=Path)
     finished.add_argument("--runtime", type=Path, required=True)
+    finished.add_argument("--staged", type=Path, required=True, help="the AppDir the image has to hold, file by file")
+    finished.add_argument("--other-build", action="store_true", help="the staged AppDir has another launcher: it, AppRun and the release day are not compared")
     commands.add_parser("name", help="the name of the AppImage")
     args = parser.parse_args(argv)
     try:
@@ -392,7 +430,11 @@ def main(argv: list[str] | None = None) -> int:
             stage(args.appdir.resolve(), args.launcher, args.python, pins("launcher/python-runtime-linux.txt")["sha256"], args.fonts, licenses, date=args.date)
             print(f"AppDir of It Takes One {MOD_VERSION} ready")
             return 0
-        problems = check(args.appdir.resolve()) if args.command == "check" else check_image(args.image, args.runtime, args.image.with_name(args.image.name + ".sha256"))
+        if args.command == "check":
+            problems = check(args.appdir.resolve())
+        else:
+            sums = args.image.with_name(args.image.name + ".sha256")
+            problems = check_image(args.image, args.runtime, sums, args.staged.resolve(strict=True), OF_THE_BUILD if args.other_build else ())
         if args.command == "check" and not problems:
             print("needs " + ", ".join(f"{family} {found or 'nothing'}" for family, found in requirements(args.appdir.resolve()).items()))
     except (PackageError, elf_file.ElfError, OSError, ValueError, tarfile.TarError, subprocess.TimeoutExpired) as error:

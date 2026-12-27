@@ -19,7 +19,7 @@ $script:ItoToolGroups = $script:ItoLinuxGroups + $script:ItoNamedGroups + @('pyt
     'incremental', 'original-safety', 'progress', 'build-cli', 'session-log', 'log-privacy', 'runner-groups', 'real-compile', 'overlay-compile',
     'launcher', 'title-screen', 'launcher-build', 'launcher-run', 'start-watch', 'launcher-ui', 'launcher-deck', 'launcher-info', 'bug-report-ui', 'bug-report', 'bug-report-privacy', 'bug-report-client', 'bug-report-history', 'bug-report-feedback', 'bug-report-f5', 'bug-report-crash',
     'bug-report-integration', 'bug-report-mutations', 'issue-2-mutations', 'worker', 'worker-api', 'worker-admin', 'worker-storage', 'worker-security', 'worker-ps1',
-    'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod',
+    'updater', 'updater-ui', 'updater-config', 'updater-install', 'updater-package', 'updater-mod', 'release-metadata',
     'steam-detection', 'game-discovery', 'version-detection', 'installation', 'install-safety', 'mod-management', 'script-cache', 'fast-start', 'start-times', 'engine-prepare', 'multiversion', 'real-installs', 'patch-compatibility', 'title-screen-parity')
 
 # They start the game's executable without a window, so they exist only with -RealCompile.

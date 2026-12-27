@@ -2,27 +2,6 @@ The AppImage begins with the AppImage runtime, the program that mounts or unpack
 (tag 20251108, commit dd6cebedcbddde9c82f89b011e8e1d40b6e43868) with the patch 0001-extract-and-run-when-fuse-fails.patch, statically linked
 with the components below.
 
-============================
-
-The Linux AppImage holds odin_sphere_leifthrasir, built from the same sources as the Windows program: it contains every
-component that THIRD-PARTY-LICENSES.txt lists as compiled into odin_sphere_leifthrasir.exe, with OpenSSL's libcrypto in
-place of Windows CNG for the game installer's hashes and package decryption.
-
-Its shared libraries (usr/lib) come from the Ubuntu 20.04 build system or from the pinned sources that
-packaging/linux/ci-deps.sh builds. SYSTEM-PACKAGES.txt, next to this file, names the package or source of each one, and
-the system folder holds their licence texts. libstdc++.so.6 and libgcc_s.so.1 (usr/lib/compat) are the build system's
-GNU C++ runtime under the GCC Runtime Library Exception, used only when the player's own copies are older. glibc, the
-Vulkan loader, the graphics drivers, X11/Wayland and the audio libraries come from the player's system and are not
-bundled.
-
-The AppImage also begins with the AppImage runtime, the program that mounts or unpacks it before the game starts. The
-project builds it from AppImage/type2-runtime (tag 20251108, commit dd6cebe) with one patch kept in the source
-repository (patches/appimage-runtime), using tools/build-appimage-runtime.sh, which records the exact component versions
-of each build. The runtime is statically linked and contains the components listed under "AppImage runtime" below.
-
-The AppImage also carries the application icon, Game Console Ecommerce (CC0), as a PNG file. Its source is listed in
-THIRD-PARTY-LICENSES.txt.
-
 ========================================================================
 AppImage runtime: type2-runtime (the runtime itself)
 ========================================================================

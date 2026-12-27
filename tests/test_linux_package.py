@@ -200,11 +200,47 @@ class RefusalTests(PackageCase):
         desktop = (APPDIR / f"{package.APP_ID}.desktop").read_bytes()
         self.refused(lambda appdir: self.replace(appdir / f"{package.APP_ID}.desktop", desktop.replace(b"Exec=AppRun", b"Exec=/usr/bin/it_takes_one")), "the desktop entry says Exec=/usr")
         self.refused(lambda appdir: self.replace(appdir / package.METAINFO, b"<component/>"), "does not name version")
-        self.refused(lambda appdir: self.replace(appdir / "AppRun", (ROOT / "packaging/linux/AppRun").read_bytes(), 0o755), "AppRun was not filled in")
+        self.refused(lambda appdir: self.replace(appdir / "AppRun", (ROOT / "packaging/linux/AppRun").read_bytes(), 0o755), "AppRun is not the one of the project")
         self.refused(lambda appdir: (appdir / "usr/lib/libz.so").symlink_to("/lib/x86_64-linux-gnu/libz.so.1"), r"libz\.so leads out of the package")
         self.refused(lambda appdir: (appdir / "usr/lib/libz.so").symlink_to("gone.so"), r"libz\.so leads nowhere")
         self.refused(lambda appdir: self.replace(appdir / package.PROGRAM, (APPDIR / package.PROGRAM).read_bytes(), 0o644), "it_takes_one is not executable")
         self.refused(lambda appdir: self.replace(appdir / f"{APP}/config/mod.json", (APPDIR / f"{APP}/config/mod.json").read_bytes(), 0o600), "has the permissions 600")
+
+    def test_a_changed_start_or_description_is_refused(self):
+        for name, reason in (("AppRun", "AppRun is not the one of the project"), (package.METAINFO, "the description is not the one of the project")):
+            data = (APPDIR / name).read_bytes() + b"<!-- added -->\n"
+            with self.subTest(name=name):
+                self.refused(lambda appdir, name=name, data=data: self.replace(appdir / name, data, 0o755 if name == "AppRun" else 0o644), reason)
+
+    def test_only_what_was_staged_is_accepted(self):
+        """Each of these passes the check of the contents, which is why a finished image is compared file by file."""
+        module, library = f"{package.RUNTIME}/lib/{package.PYTHON}/os.py", "usr/lib/compat/libgcc_s.so.1"
+        plants = ((f"{APP}/tools/extra.py", b"print(1)\n", 0o644, "was not staged"), (module, (APPDIR / module).read_bytes() + b"# changed\n", 0o644, "is not as it was staged"),
+                  ("usr/lib/libextra.so.1", (APPDIR / library).read_bytes(), 0o755, "was not staged"), ("usr/bin/helper", (APPDIR / package.PROGRAM).read_bytes(), 0o755, "was not staged"),
+                  (module, (APPDIR / module).read_bytes(), 0o755, "is not as it was staged"))
+        for name, data, mode, reason in plants:
+            with self.subTest(name=name, mode=mode):
+                appdir = self.copy()
+                self.replace(appdir / name, data, mode)
+                self.assertEqual(package.differences(appdir, APPDIR), [f"{name} {reason}"])
+                shutil.rmtree(appdir)
+        appdir = self.copy()
+        self.assertEqual(package.differences(appdir, APPDIR), [])
+        (appdir / module).unlink()
+        (appdir / ".DirIcon").unlink()
+        (appdir / ".DirIcon").symlink_to("AppRun")
+        self.assertEqual(package.differences(appdir, APPDIR), [".DirIcon is not as it was staged", f"{module} was staged and is not there"])
+        self.replace(appdir / package.PROGRAM, b"another build", 0o755)
+        self.assertNotIn(f"{package.PROGRAM} is not as it was staged", package.differences(appdir, APPDIR, package.OF_THE_BUILD))
+        (appdir / package.PROGRAM).unlink()
+        self.assertIn(f"{package.PROGRAM} was staged and is not there", package.differences(appdir, APPDIR, package.OF_THE_BUILD))
+
+    def test_the_notices_speak_of_this_package(self):
+        notices = sorted((ROOT / "packaging/linux/licenses").glob("*.txt"))
+        self.assertTrue(notices)
+        for path in notices:
+            with self.subTest(notice=path.name):
+                self.assertNotRegex(path.read_text(encoding="utf-8"), r"(?i)odin|leifthrasir|THIRD-PARTY-LICENSES|SYSTEM-PACKAGES|\.exe\b|ci-deps")
 
     def test_an_appdir_with_files_is_never_staged_over(self):
         (self.temp / "x").write_text("mine")
@@ -322,10 +358,15 @@ class ImageTests(PackageCase):
             self.assertEqual(package.check_image(self.image(folder, bytes(filled)), RUNTIME), ["the runtime in the AppImage is not the pinned one"])
             self.assertEqual(package.check_image(self.image(folder, synthetic_elf() + bytes(100)), RUNTIME), ["not a type 2 AppImage"])
         self.assertTrue(any("is missing" in problem for problem in package.check_image(self.image(folder), RUNTIME)), "the contents are really checked")
+        image = self.image(folder)
+        with mock.patch.object(package, "check", lambda appdir: []):
+            self.assertEqual(package.check_image(image, RUNTIME, staged=folder), [])
+            (folder / "later").write_text("changed after the image was written")
+            self.assertEqual(package.check_image(image, RUNTIME, staged=folder), ["later was staged and is not there"])
 
     def test_the_check_of_the_finished_file_starts_it(self):
         """tests/check_appimage.sh itself, on an AppImage with the stand-in for the launcher."""
-        check = lambda image: run("bash", ROOT / "tests/check_appimage.sh", image, sys.executable, RUNTIME, cwd=ROOT, env={**os.environ, "TMPDIR": str(self.temp)})
+        check = lambda image: run("bash", ROOT / "tests/check_appimage.sh", image, sys.executable, RUNTIME, APPDIR, cwd=ROOT, env={**os.environ, "TMPDIR": str(self.temp)})
         image = self.image(APPDIR, name="Whole.AppImage")
         sums = image.with_name(image.name + ".sha256")
         self.addCleanup(lambda: sums.unlink(missing_ok=True))
@@ -339,6 +380,16 @@ class ImageTests(PackageCase):
         done = check(image)
         self.assertEqual(done.returncode, 1)
         self.assertIn("runtime, checksum and contents ... FAIL", done.stdout)
+        sums.unlink()
+        planted = self.copy("planted")
+        self.replace(planted / APP / "tools/extra.py", b"print(1)\n")
+        image = self.image(planted, name="Planted.AppImage")
+        sums = image.with_name(image.name + ".sha256")
+        self.addCleanup(lambda: sums.unlink(missing_ok=True))
+        sums.write_text(f"{common.sha256_of(image)}  {image.name}\n", encoding="ascii")
+        done = check(image)
+        self.assertEqual(done.returncode, 1)
+        self.assertIn(f"{APP}/tools/extra.py was not staged", done.stdout)
 
 
 class NameTests(unittest.TestCase):

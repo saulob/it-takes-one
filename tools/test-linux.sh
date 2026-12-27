@@ -94,7 +94,7 @@ command_of() {
             (($#)) || exec "$python" -I -B -u tests/run.py "$module"
             ITO_GAME=$1 ITO_GAMES=$(IFS=:; echo "${*:1:distinct}") ITO_FOLDERS=$(IFS=:; echo "$*") exec "$python" -I -B -u tests/run.py "$module" ;;
         facts) exec "$python" -I -B tests/parity_facts.py ;;
-        image) exec bash tests/check_appimage.sh "$2" "$python" "$(echo "$UB_RUNTIME_STORE/$(pin packaging/linux/appimage.txt runtime_sha256)/runtime-x86_64")" ;;
+        image) exec bash tests/check_appimage.sh "$2" "$python" "$(echo "$UB_RUNTIME_STORE/$(pin packaging/linux/appimage.txt runtime_sha256)/runtime-x86_64")" "$ITO_TEST_APPDIR" ;;
         *) echo "unknown command: $1"; exit 2 ;;
     esac
 }

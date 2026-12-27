@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Checks the finished AppImage: its runtime, checksum and contents, and its start through FUSE and extracted. No window is opened.
-#   check_appimage.sh FILE PYTHON RUNTIME
+#   check_appimage.sh FILE PYTHON RUNTIME STAGED_APPDIR
 set -euo pipefail
-image=$1 python=$2 runtime=$3 failed=0
+image=$1 python=$2 runtime=$3 staged=$4 failed=0
 own=$TMPDIR/'My games é'
 copy=$own/$(basename -- "$image")
 mkdir -p -- "$own"
@@ -15,7 +15,7 @@ run() { # name command...
     if "$@"; then echo "$name ... ok (0 ms)"; else echo "$name ... FAIL (0 ms)"; failed=1; fi
 }
 
-contents() { "$python" -I -B tools/linux_package.py check-image "$image" --runtime "$runtime"; }
+contents() { "$python" -I -B tools/linux_package.py check-image "$image" --runtime "$runtime" --staged "$staged" --other-build; }
 
 starts() { # options...
     local said

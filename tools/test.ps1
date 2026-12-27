@@ -34,7 +34,7 @@
   older than their sources.
 .PARAMETER UpdaterUI
   Manual test, run by a person: it OPENS THE LAUNCHER. Builds ito-updater-ui and trg-updater and updates a throwaway launcher folder under
-  the temporary folder from a pretended release 0.2.0 served on 127.0.0.1, then checks what the update left. Nothing else runs.
+  the temporary folder from a pretended newer release served on 127.0.0.1, then checks what the update left. Nothing else runs.
 .PARAMETER Game
   Game folders to test against; they are only read and nothing in them is started. The groups about the game itself run once for each
   version, and the version groups compare all of them. Folders with the same scripts, bindings and paks are one version, checked
@@ -239,6 +239,8 @@ $steps = @(
         Invoke-UnitModule 'test_updater_package' } },
     @{ Name = 'updater-mod'; Title = 'The installed mod after an update of the launcher: pak and prepared scripts kept when the mod is the same, the usual update when it is not, other versions of the game, no mod installed'; Run = {
         Invoke-UnitModule 'test_launcher_update' } },
+    @{ Name = 'release-metadata'; Title = 'The release: one version, newer than the earlier ones, the four file names the updaters ask for, release notes and README, the packages in build\release and dist against their checksums and the notes'; Run = {
+        Invoke-UnitModule 'test_release_metadata' } },
     @{ Name = 'launcher-info'; Title = 'What the launcher says: shortcuts against the menu, the input file and the default settings, links, credits against the shipped licenses, the bug report service and nothing else on the network, no message about where a copy comes from'; Run = {
         Invoke-UnitModule 'test_launcher_info' } },
     @{ Name = 'bug-report'; Title = 'Bug report: the newest logs, one per session, diagnostics of the same session only, technical details, the preview is exactly what is sent'; Run = {

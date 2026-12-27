@@ -23,7 +23,7 @@ import package_release  # noqa: E402
 import processes  # noqa: E402
 from common import MOD_VERSION, sha256_of  # noqa: E402
 
-NEW = "0.2.0"
+NEW = "{}.{}.0".format(MOD_VERSION.split(".")[0], int(MOD_VERSION.split(".")[1]) + 1)
 SECONDS = 8  # of the download, so that the progress bar can be watched
 MINUTES = 30
 QUIET_SECONDS = 10
