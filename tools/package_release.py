@@ -16,6 +16,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import MOD_VERSION, ROOT, has_reparse_point, sha256_of  # noqa: E402
 from package_launcher import EXE, FILES, PLATFORM, UPDATER  # noqa: E402
 
+DIST = ROOT / "dist"
+STAGING = ROOT / "build" / "release"
 LIST = f"app/{FILES}"
 UPDATE_CONFIG = ROOT / "launcher" / "src" / "update_config.cpp"
 # %TEMP%\ito-update-<pid>-<time>\staging\ comes before each path while an update is prepared, and Windows stops at 260.
@@ -113,7 +115,9 @@ def build(folder: Path, out: Path, version: str = MOD_VERSION) -> Path:
     names = read_list(listed.read_text(encoding="ascii"))
     out.mkdir(parents=True, exist_ok=True)
     archive = out / f"{package_name(version)}.zip"
-    partial = archive.with_name(archive.name + ".new")
+    # Beside the folder, so that nothing unfinished is ever in `out`.
+    partial = folder.parent / (archive.name + ".new")
+    checksum = folder.parent / (archive.name + ".sha256.new")
     try:
         with zipfile.ZipFile(partial, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as package:
             for name in sorted(names):
@@ -125,11 +129,35 @@ def build(folder: Path, out: Path, version: str = MOD_VERSION) -> Path:
                 entry.external_attr = 0o100644 << 16
                 package.writestr(entry, source.read_bytes())
         check(partial)
+        checksum.write_text(f"{sha256_of(partial)}  {archive.name}\n", encoding="ascii", newline="\n")
         partial.replace(archive)
+        checksum.replace(archive.with_name(archive.name + ".sha256"))
     finally:
         partial.unlink(missing_ok=True)
-    archive.with_name(archive.name + ".sha256").write_text(f"{sha256_of(archive)}  {archive.name}\n", encoding="ascii", newline="\n")
+        checksum.unlink(missing_ok=True)
     return archive
+
+
+def migrate(staging: Path = STAGING, dist: Path = DIST) -> tuple[list[str], list[str]]:
+    """(moved, problems) of the archives earlier releases left in the staging folder; nothing in `dist` is ever replaced."""
+    moved, problems = [], []
+    for archive in sorted(staging.glob("ItTakesOne-v*-windows-x64.zip")):
+        pair = [archive, archive.with_name(archive.name + ".sha256")]
+        if not pair[1].is_file() or pair[1].read_text(encoding="ascii", errors="replace").split() != [sha256_of(archive), archive.name]:
+            problems.append(f"does not match its checksum, left where it is: {archive.name}")
+            continue
+        differing = [path.name for path in pair if (dist / path.name).exists() and not ((dist / path.name).is_file() and sha256_of(dist / path.name) == sha256_of(path))]
+        if differing:
+            problems.append(f"a different file is already in dist, both are kept: {', '.join(differing)}")
+            continue
+        dist.mkdir(parents=True, exist_ok=True)
+        for path in pair:
+            if (dist / path.name).exists():
+                path.unlink()
+            else:
+                path.rename(dist / path.name)
+            moved.append(path.name)
+    return moved, problems
 
 
 def check(archive: Path) -> int:
@@ -159,8 +187,13 @@ def main(argv: list[str] | None = None) -> int:
     make.add_argument("--version", default=MOD_VERSION)
     verify = commands.add_parser("check", help="check an archive")
     verify.add_argument("archive", type=Path)
+    commands.add_parser("migrate", help="move the archives of earlier releases from build/release to dist")
     args = parser.parse_args(argv)
     try:
+        if args.command == "migrate":
+            moved, problems = migrate()
+            print("\n".join([f"moved to dist: {name}" for name in moved] + [f"error: {problem}" for problem in problems]))
+            return 1 if problems else 0
         archive = build(args.folder, args.out, args.version) if args.command == "build" else args.archive
         count = check(archive)
     except (ReleaseError, OSError, ValueError, zipfile.BadZipFile) as error:

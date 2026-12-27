@@ -12,6 +12,7 @@
 set -euo pipefail
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 . "$root/tools/_linux_env.sh"
+. "$root/tools/_publish.sh"
 all=("$@") build=1 jobs=4 date='' stage='' launcher='' fetch=()
 while (($#)); do
     case $1 in
@@ -113,9 +114,5 @@ chmod 755 -- "$own/$name"
 (cd "$own" && sha256sum "$name" >"$name.sha256")
 package check-image "$own/$name" --runtime "$runtime" --staged "$own/AppDir"
 
-mkdir -p -- "$root/dist"
-for file in "$name" "$name.sha256"; do
-    cp -- "$own/$file" "$root/dist/$file.new"
-    mv -f -- "$root/dist/$file.new" "$root/dist/$file"
-done
+publish "$root" "$own" "$name"
 printf '\nAPPIMAGE READY (nothing was published or started)\n  %s\n  SHA-256 %s\n' "$root/dist/$name" "$(cut -d' ' -f1 "$own/$name.sha256")"

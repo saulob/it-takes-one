@@ -12,8 +12,8 @@ import package_release
 VERSION = common.MOD_VERSION
 NOTES = (ROOT / "docs" / f"RELEASE_NOTES_v{VERSION}.md").read_text(encoding="utf-8")
 README = (ROOT / "README.md").read_text(encoding="utf-8")
-ZIP = ROOT / "build" / "release" / f"{package_release.package_name()}.zip"
-APPIMAGE = ROOT / "dist" / linux_package.package_name()
+ZIP = package_release.DIST / f"{package_release.package_name()}.zip"
+APPIMAGE = package_release.DIST / linux_package.package_name()
 # What the released 0.1.0 asks GitHub for and needs in the archive; it cannot change any more.
 ASKED_BY_0_1_0 = ("ItTakesOne-v{}-windows-x64.zip", "ItTakesOne-v{}-windows-x64.zip.sha256")
 NEEDED_BY_0_1_0 = ("it_takes_one.exe", "trg-updater.exe", "app/files.txt", "app/tools/launcher_backend.py", "app/config/profiles.json", "app/config/mod.json", "app/mod/manifest.json",
@@ -69,7 +69,7 @@ class DocumentationTests(unittest.TestCase):
 
 
 class PackageTests(unittest.TestCase):
-    """Against the packages in build\\release and dist; skipped where they were not made."""
+    """Against the packages in dist; skipped where they were not made."""
 
     def check(self, package):
         if not package.is_file():

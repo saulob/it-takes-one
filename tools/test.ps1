@@ -239,7 +239,9 @@ $steps = @(
         Invoke-UnitModule 'test_updater_package' } },
     @{ Name = 'updater-mod'; Title = 'The installed mod after an update of the launcher: pak and prepared scripts kept when the mod is the same, the usual update when it is not, other versions of the game, no mod installed'; Run = {
         Invoke-UnitModule 'test_launcher_update' } },
-    @{ Name = 'release-metadata'; Title = 'The release: one version, newer than the earlier ones, the four file names the updaters ask for, release notes and README, the packages in build\release and dist against their checksums and the notes'; Run = {
+    @{ Name = 'release-dist'; Title = 'tools\package-release.ps1 with stand-ins for both builds: the four files in dist and nothing final in the staging folder, checksums, earlier versions, partial failures, -Check and the move from the old folder'; Run = {
+        Invoke-UnitModule 'test_release_dist' } },
+    @{ Name = 'release-metadata'; Title = 'The release: one version, newer than the earlier ones, the four file names the updaters ask for, release notes and README, the packages in dist against their checksums and the notes'; Run = {
         Invoke-UnitModule 'test_release_metadata' } },
     @{ Name = 'launcher-info'; Title = 'What the launcher says: shortcuts against the menu, the input file and the default settings, links, credits against the shipped licenses, the bug report service and nothing else on the network, no message about where a copy comes from'; Run = {
         Invoke-UnitModule 'test_launcher_info' } },
