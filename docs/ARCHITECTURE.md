@@ -394,7 +394,7 @@ output and the compiler jobs; a rebuild keeps `user` and `logs`. `package_launch
 ```
 
 1. Raise `MOD_VERSION` in `tools/common.py`, the source of the version, and `mod_version` in `mod/manifest.json`; write
-   `docs/RELEASE_NOTES_v<version>.md`, put the new file names in the two download badges of `README.md` and run `release-all`
+   `docs/RELEASE_NOTES_v<version>.md` and run `release-all`
    and `release-compile` (see Tests).
 2. Run `package-release.ps1`. `package_release.py` takes only the files named in `app\files.txt` and checks that the files
    `launcher/src/update_config.cpp` requires are among them. It also looks into every file: game files, long parts of an original

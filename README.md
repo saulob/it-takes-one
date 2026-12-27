@@ -5,8 +5,7 @@
 ### Experience It Takes Two on your own with an automated companion, character switching, puzzle assistance, fullscreen camera adaptations and a dedicated launcher, on Windows and, experimentally, on Linux and Steam Deck
 
 [![Latest release](https://img.shields.io/github/v/release/saulob/it-takes-one?style=for-the-badge&label=release&color=b8321f&labelColor=542719&include_prereleases&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases/latest)
-[![Windows downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/ItTakesOne-v0.2.0-windows-x64.zip?displayAssetName=false&style=for-the-badge&label=Windows%20v0.2.0%20downloads&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
-[![Linux downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/ItTakesOne-v0.2.0-x86_64.AppImage?displayAssetName=false&style=for-the-badge&label=Linux%20v0.2.0%20downloads&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
+[![Downloads](https://img.shields.io/github/downloads/saulob/it-takes-one/total?style=for-the-badge&color=b8321f&labelColor=542719&cacheSeconds=300)](https://github.com/saulob/it-takes-one/releases)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20x64%20%7C%20Linux%20Experimental%20%7C%20Steam%20Deck%20Experimental-b8321f?style=for-the-badge&labelColor=542719)
 
 <sub><b>It Takes Two must be installed separately.</b> This free, unofficial mod uses your existing game installation, keeps its own saves and leaves your original game files unchanged. No original game files are included.</sub>

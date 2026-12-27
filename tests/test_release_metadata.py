@@ -62,9 +62,8 @@ class DocumentationTests(unittest.TestCase):
 
     def test_the_readme_has_each_badge_once(self):
         badges = re.findall(r"!\[([^\]]+)\]\(https://img\.shields\.io", README)
-        self.assertEqual(badges, ["Latest release", "Windows downloads", "Linux downloads", "Platforms"])
-        for name in (f"{package_release.package_name()}.zip", linux_package.package_name()):
-            self.assertIn(f"/github/downloads/saulob/it-takes-one/{name}?", README)
+        self.assertEqual(badges, ["Latest release", "Downloads", "Platforms"])
+        self.assertIn("/github/downloads/saulob/it-takes-one/total?", README)
         self.assertIn("platforms-Windows%20x64%20%7C%20Linux%20Experimental%20%7C%20Steam%20Deck%20Experimental", README)
         self.assertEqual(README.count("alt=\"GitHub Sponsors\""), 1)
 
