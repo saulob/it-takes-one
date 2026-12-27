@@ -40,14 +40,32 @@ logs and chosen game folder stay as they are. If the launcher cannot update itse
 
 ## ⬇️ Downloads
 
-| File | For |
-| --- | --- |
-| `ItTakesOne-v0.2.1-windows-x64.zip` | Windows x64 |
-| `ItTakesOne-v0.2.1-windows-x64.zip.sha256` | Checksum of the ZIP |
-| `ItTakesOne-v0.2.1-x86_64.AppImage` | Linux x86_64 and Steam Deck (experimental) |
-| `ItTakesOne-v0.2.1-x86_64.AppImage.sha256` | Checksum of the AppImage |
+| File | For | Size |
+| --- | --- | --- |
+| `ItTakesOne-v0.2.1-windows-x64.zip` | Windows x64 | 17.60 MiB (18,456,196 bytes) |
+| `ItTakesOne-v0.2.1-windows-x64.zip.sha256` | Checksum of the ZIP | |
+| `ItTakesOne-v0.2.1-x86_64.AppImage` | Linux x86_64 and Steam Deck (experimental) | 17.56 MiB (18,413,888 bytes) |
+| `ItTakesOne-v0.2.1-x86_64.AppImage.sha256` | Checksum of the AppImage | |
 
-Download only from this repository's Releases page.
+## 🔐 File verification
+
+`ItTakesOne-v0.2.1-windows-x64.zip`
+
+```
+1aef8c3d7f759f78e5559249a16c71fb98a49052b31217db4539404d0c7dfe8c
+```
+
+VirusTotal: [No security vendors flagged this file](https://www.virustotal.com/gui/file/1aef8c3d7f759f78e5559249a16c71fb98a49052b31217db4539404d0c7dfe8c?nocache=1)
+
+`ItTakesOne-v0.2.1-x86_64.AppImage`
+
+```
+05d65eee2e01caa7c0046f0f9b0449379c05e7e55c1ee144cd968b2ba4d81431
+```
+
+VirusTotal: [View scan results](https://www.virustotal.com/gui/file/05d65eee2e01caa7c0046f0f9b0449379c05e7e55c1ee144cd968b2ba4d81431?nocache=1)
+
+Download only from this repository's Releases page. A VirusTotal result is one more signal, not a guarantee of safety.
 
 ## Credits and license
 
