@@ -159,12 +159,13 @@ real Linux PCs. Please send a [bug report](#bug-report) with what you find.
 
 ## Steam Deck (Experimental)
 
-The same AppImage is meant for the Steam Deck and other SteamOS devices. It has not been tested on a real Steam Deck yet.
+The same AppImage is meant for the Steam Deck and other SteamOS devices. Community testing on v0.2.1 confirmed Desktop Mode and Gaming Mode support. The full campaign has not yet been verified on Steam Deck.
 
 1. Switch to **Desktop Mode** and follow the [Linux steps](#linux-experimental) up to **Install Mod**.
 2. In Steam, still in Desktop Mode, choose **Games > Add a Non-Steam Game to My Library**, select **Browse** and pick the AppImage.
 3. Return to **Gaming Mode** and start It Takes One from your library, under **Non-Steam**. Leave Proton off for this entry: the
    launcher is a Linux program and starts the game with Proton by itself.
+4. If you hear the game but still see the launcher after pressing **Play**, press the **STEAM** button and switch to the game window.
 
 The whole launcher can be used with the controls: move with the D-pad, choose with A, go back with B and press the main button, such as
 **PLAY**, with Start. In the game, use the Xbox column of the [controls](#controls); LS and RS are pressed as L3 and R3.
