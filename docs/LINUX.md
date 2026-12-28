@@ -1,11 +1,10 @@
 # Linux and Steam Deck
 
 How the Linux launcher is built, packaged and checked, and how it starts the game. For players, see the
-[README](../README.md#linux-experimental).
+[README](../README.md#linux).
 
 The launcher and its tools are native x86_64 Linux programs in one AppImage. The game is the same Windows program as everywhere and runs
-through Steam's Proton. Support is **experimental**: every part below has headless tests, but the game has not been confirmed in play on
-a Linux PC or a Steam Deck.
+through Steam's Proton. The native AppImage has passed automated tests and community testing on Steam Deck in Desktop Mode and Gaming Mode. Full campaign validation on Linux and Steam Deck is still pending.
 
 ## Requirements
 

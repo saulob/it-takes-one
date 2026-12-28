@@ -32,7 +32,7 @@ inline constexpr const char* kInstallFacts[] = {
 inline constexpr char kPlatform[] = "Windows x64";
 inline constexpr char kWaitingForStart[] = "Waiting for Windows to start it.";
 #else
-inline constexpr char kPlatform[] = "Linux x86_64 (experimental)";
+inline constexpr char kPlatform[] = "Linux x86_64";
 inline constexpr char kWaitingForStart[] = "Waiting for Proton to start it.";
 #endif
 

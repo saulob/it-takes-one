@@ -49,7 +49,7 @@ class VersionTests(unittest.TestCase):
 class DocumentationTests(unittest.TestCase):
     def test_the_notes_name_the_files_the_pages_and_the_issues(self):
         self.assertTrue(NOTES.startswith(f"# It Takes One v{VERSION} - Linux and Steam Deck Installation Fix\n"))
-        for part in (*assets(), "https://github.com/saulob/it-takes-one", "https://www.nexusmods.com/ittakestwo/mods/25", "/issues/1", "experimental"):
+        for part in (*assets(), "https://github.com/saulob/it-takes-one", "https://www.nexusmods.com/ittakestwo/mods/25", "/issues/1", "Community testing"):
             self.assertIn(part, NOTES)
 
     def test_the_packages_are_kept_out_of_git(self):
@@ -64,7 +64,7 @@ class DocumentationTests(unittest.TestCase):
         badges = re.findall(r"!\[([^\]]+)\]\(https://img\.shields\.io", README)
         self.assertEqual(badges, ["Latest release", "Downloads", "Platforms"])
         self.assertIn("/github/downloads/saulob/it-takes-one/total?", README)
-        self.assertIn("platforms-Windows%20x64%20%7C%20Linux%20Experimental%20%7C%20Steam%20Deck%20Experimental", README)
+        self.assertIn("platforms-Windows%20x64%20%7C%20Linux%20x64%20%7C%20Steam%20Deck", README)
         self.assertEqual(README.count("alt=\"GitHub Sponsors\""), 1)
 
 

@@ -19,8 +19,7 @@ It Takes One is a free, open source solo campaign mod for It Takes Two on PC.
 
 If the installation failed for you, update to v0.2.1 and click **Install Mod** again. You don't need to reinstall the game.
 
-**Linux and Steam Deck support is still experimental.** This fix is checked by automated tests; play on a real Linux PC or a Steam
-Deck has not been confirmed yet. An exit of the game shortly after its start, reported earlier with the Windows launcher running
+**Linux and Steam Deck are supported through the native AppImage.** Community testing confirmed Desktop Mode and Gaming Mode on Steam Deck. If you hear the game but see the launcher, press the STEAM button and switch to the game window. The full campaign has not yet been verified on Steam Deck. An exit of the game shortly after its start, reported earlier with the Windows launcher running
 inside Proton, has not been explained and is not covered by this fix.
 
 ## 🔄 Updating
@@ -44,7 +43,7 @@ logs and chosen game folder stay as they are. If the launcher cannot update itse
 | --- | --- | --- |
 | `ItTakesOne-v0.2.1-windows-x64.zip` | Windows x64 | 17.60 MiB (18,456,196 bytes) |
 | `ItTakesOne-v0.2.1-windows-x64.zip.sha256` | Checksum of the ZIP | |
-| `ItTakesOne-v0.2.1-x86_64.AppImage` | Linux x86_64 and Steam Deck (experimental) | 17.56 MiB (18,413,888 bytes) |
+| `ItTakesOne-v0.2.1-x86_64.AppImage` | Linux x86_64 and Steam Deck | 17.56 MiB (18,413,888 bytes) |
 | `ItTakesOne-v0.2.1-x86_64.AppImage.sha256` | Checksum of the AppImage | |
 
 ## 🔐 File verification
